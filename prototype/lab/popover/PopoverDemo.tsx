@@ -21,8 +21,10 @@ interface Item {
   meta: string
 }
 
-// The same four cards as the delete demo; the text is the preview card's.
-const ITEMS: Item[] = [
+// Three cards (prototype/demo-count.md): the fewest that show both slide directions, from the
+// middle card up or down, and three detail sizes (two lines, three lines, one line), so the
+// popup visibly grows and shrinks. Base UI's animated multi-trigger demos also use three.
+export const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿', text: '这周做了三件事，最后一件还没收尾。', meta: '改于 2 小时前' },
   {
     id: 'b',
@@ -31,10 +33,27 @@ const ITEMS: Item[] = [
     meta: '改于昨天',
   },
   { id: 'c', name: '旅行清单', text: '证件、充电器、雨伞。', meta: '改于 3 天前' },
+]
+/** The list as it is now, for the comparison page only. */
+export const ITEMS_FOUR: Item[] = [
+  ...ITEMS,
   { id: 'd', name: '待回的邮件', text: '两封要今天回，一封可以等到下周。', meta: '改于上周' },
 ]
 
+/** One line, in the delete demo's tone: what to try, then what to watch for. */
 function Hint() {
+  return (
+    <>
+      <span className={site.OnlyHover}>把鼠标停在“详情”上，再移到上一张或下一张试试：</span>
+      <span className={site.OnlyTouch}>点开一张的“详情”，再点另一张的试试：</span>
+      同一个浮层滑过去，不会关掉再开。
+      <span className={site.OnlyReducedMotion}>（系统开了减弱动态效果，这里只淡入淡出。）</span>
+    </>
+  )
+}
+
+/** The hint the prototype had before, for the comparison page only. */
+function OldHint() {
   return (
     <>
       <span className={site.OnlyHover}>点一下或把鼠标停在按钮上都能打开，</span>
@@ -47,7 +66,7 @@ function Hint() {
 
 // ---------- scene A: a details button on each card ----------
 
-export function CardDetails() {
+export function CardDetails({ items = ITEMS, oldHint = false }: { items?: Item[]; oldHint?: boolean }) {
   const [details] = useState(() => Popover.createHandle<Item>())
   const [opened, setOpened] = useState<string | null>(null)
 
@@ -56,7 +75,7 @@ export function CardDetails() {
       stage={
         <>
           <ul className={site.List}>
-            {ITEMS.map((item) => (
+            {items.map((item) => (
               <li key={item.id} className={site.Card}>
                 <span className={site.CardName}>{item.name}</span>
                 <Popover.Trigger
@@ -107,7 +126,7 @@ export function CardDetails() {
               打开了 <strong>{opened}</strong>。
             </>
           ) : (
-            <Hint />
+            oldHint ? <OldHint /> : <Hint />
           )}
         </p>
       }
