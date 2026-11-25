@@ -16,6 +16,8 @@ const CSS = `
   --diffs-line-height: calc(var(--code-fs) * var(--code-lh));
 }
 [data-diffs-header] { display: none; }
+[data-gutter] { display: none; }
+[data-line]::before { left: 8px; }
 [data-diff] { padding-block: 12px; }`
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
