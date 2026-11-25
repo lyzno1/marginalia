@@ -196,3 +196,4 @@ AI 在文章里能做什么还没定，这一版先不写。
 - `home-b.html`：B 方案的首页（同一栏，宽屏时日期和线道挂在页边），在 `index-thread.html` 上叠加 `width-home.css`。
 - `diff-review.md`：diff 样式复核（代码起点、+/- 位置、上下空），对照图在 `img/diff-review/`，待作者确认。
 - `popover.html`：第二个演示换成 Popover 的可操作原型（两个场景），说明和依据在 `popover.md`，源码在 `lab/popover/`，截图在 `img/popover/`，待作者选场景。
+- `media-query-review.md`：演示里的媒体查询改成由 CSS 负责，悬停交给 Base UI，`Frame` 只管外框。

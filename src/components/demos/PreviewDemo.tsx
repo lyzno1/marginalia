@@ -2,8 +2,8 @@
 // a handle. Moving between titles moves the same popup instead of closing and reopening it.
 
 import { PreviewCard } from '@base-ui/react/preview-card'
-import { useEffect, useState } from 'react'
-import { Frame, usePrefersReducedMotion } from './Frame'
+import { useState } from 'react'
+import { Frame } from './Frame'
 import styles from './demo.module.css'
 
 interface Item {
@@ -32,8 +32,6 @@ const ITEMS: Item[] = [
 
 export default function PreviewDemo() {
   const [preview] = useState(() => PreviewCard.createHandle<Item>())
-  const reduced = usePrefersReducedMotion()
-  const touch = useNoHover()
 
   return (
     <Frame
@@ -86,17 +84,14 @@ export default function PreviewDemo() {
       bar={
         <p className={styles.Status}>
           把鼠标放到一个标题上，再上下移到别的标题：同一张预览卡会滑过去，换位置、换尺寸、换内容。
-          {touch && '（预览卡靠鼠标悬停打开，手机上点不出来，要在电脑上看。）'}
-          {reduced && '（系统开了减弱动态效果，这里改成直接切换。）'}
+          <span className={styles.OnlyTouch}>
+            （预览卡靠鼠标悬停打开，手机上点不出来，要在电脑上看。）
+          </span>
+          <span className={styles.OnlyReducedMotion}>
+            （系统开了减弱动态效果，这里改成直接切换。）
+          </span>
         </p>
       }
     />
   )
-}
-
-/** True on devices whose main pointer can't hover (phones), where a preview card never opens. */
-function useNoHover() {
-  const [noHover, setNoHover] = useState(false)
-  useEffect(() => setNoHover(matchMedia('(hover: none)').matches), [])
-  return noHover
 }

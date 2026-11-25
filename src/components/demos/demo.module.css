@@ -33,6 +33,27 @@
   min-width: 12rem;
   font-variant-numeric: tabular-nums;
 }
+/* Lines in the status bar that apply only to some readers. CSS owns this: the browser picks
+   the right line on the first paint and follows system changes, with no JS and nothing for
+   server rendering to guess. display: none also hides the line from screen readers.
+   "Can hover" is (hover: hover) and (pointer: fine) everywhere on the site. */
+.OnlyReducedMotion,
+.OnlyHover {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .OnlyReducedMotion {
+    display: inline;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .OnlyHover {
+    display: inline;
+  }
+  .OnlyTouch {
+    display: none;
+  }
+}
 .Status strong {
   color: var(--tx);
   font-weight: 600;

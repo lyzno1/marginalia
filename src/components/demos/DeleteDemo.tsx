@@ -7,7 +7,8 @@ import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Tabs } from '@base-ui/react/tabs'
 import { useCallback, useRef, useState, type ComponentProps, type Ref } from 'react'
-import { Frame, useFocusLabel, usePrefersReducedMotion } from './Frame'
+import { Frame } from './Frame'
+import { useFocusLabel } from './useFocusLabel'
 import styles from './demo.module.css'
 
 interface Item {
@@ -30,7 +31,6 @@ export default function DeleteDemo() {
   const [round, setRound] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const focus = useFocusLabel(useCallback(() => root.current, []))
-  const reduced = usePrefersReducedMotion()
 
   const reset = (next: Version = version) => {
     setVersion(next)
@@ -84,7 +84,9 @@ export default function DeleteDemo() {
                 ) : (
                   <>焦点：{focus}</>
                 )}
-                {reduced && '（系统开了减弱动态效果，弹窗不播动画，焦点的区别照样能看到。）'}
+                <span className={styles.OnlyReducedMotion}>
+                  （系统开了减弱动态效果，弹窗不播动画，焦点的区别照样能看到。）
+                </span>
               </p>
               <Button className={styles.TextButton} onClick={() => reset()}>
                 重来
