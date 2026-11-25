@@ -7,14 +7,16 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "deploy": "astro build && wrangler deploy"
   },
   "devDependencies": {
     "@astrojs/markdown-remark": "7.3.10",
     "@astrojs/rss": "4.0.19",
     "@types/node": "^26.6.6",
     "astro": "7.4.13",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "wrangler": "^4.167.0"
   },
   "packageManager": "pnpm@12.23.0"
 }

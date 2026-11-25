@@ -2,9 +2,8 @@ import { unified } from '@astrojs/markdown-remark'
 import { defineConfig } from 'astro/config'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
 
-// No domain yet. Set SITE_URL when deploying so RSS links are absolute and correct.
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'http://localhost:4321',
+  site: 'https://yyh.dev',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   markdown: {
