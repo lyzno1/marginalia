@@ -13,3 +13,9 @@ pnpm install
 pnpm dev
 pnpm build   # dist/；部署时设 SITE_URL，RSS 里的链接才是对的
 ```
+
+提交信息用英文，标题写成 `[Scope] Imperative summary`（scope 随意，最多两个）。克隆后启用检查：
+
+```bash
+git config core.hooksPath scripts/git-hooks
+```
