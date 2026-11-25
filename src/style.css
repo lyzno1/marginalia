@@ -448,11 +448,10 @@ dialog.lightbox img {
   display: block;
   font-weight: 600;
 }
+/* the summary is the author's own words, shown in full like a note; only other sites' link
+   titles are ever cut short */
 .post-excerpt {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  display: block;
   margin-top: 0.25rem;
   color: var(--tx-2);
 }
