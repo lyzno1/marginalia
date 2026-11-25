@@ -91,7 +91,7 @@ function ItemCard({ item }) {
 
 卡片会消失，列表不会。于是把删除弹窗挪到列表上，卡片通过回调告诉列表要删哪一个：
 
-```tsx
+```tsx id="itemlist-state"
 function ItemList({ items }) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [target, setTarget] = useState<Item | null>(null)
@@ -131,7 +131,7 @@ function ItemList({ items }) {
 
 现在回到开头那个 POC。handle 做的事情，就是把"打开哪个弹窗、带着什么数据"这件事从 state 里拿出来：
 
-```tsx
+```tsx diff-from="itemlist-state" diff-label="ItemList"
 function ItemList({ items }) {
   const [editDialog] = useState(() =>
     Dialog.createHandle<Item>(),

@@ -1,10 +1,16 @@
-// Three small Markdown conventions for posts, so a post stays plain Markdown:
+import { renderDiff } from './diff.mjs'
+
+// Small Markdown conventions for posts, so a post stays plain Markdown:
 //
 //   [Title](https://…)          a link alone in its paragraph  -> a link card
 //   ![alt](file.svg "caption")   an image alone in its paragraph -> a bordered figure with a caption
 //   ```css label="之前"          two or more labelled code blocks in a row -> side-by-side code pair
+//   ```tsx id="before"           a code block another one can be compared with
+//   ```tsx diff-from="before"    the same code changed: shown as a diff against "before"
+//                                (diff-label="ItemList" names it in the caption)
+//   `a b`                        inline code with spaces may wrap at the spaces; without, never
 //
-// Everything else is ordinary Markdown. Code is never colour-highlighted.
+// Everything else is ordinary Markdown. Code blocks are highlighted by Shiki (astro.config.mjs).
 
 const el = (tagName, properties, children = []) => ({
   type: 'mdBlock',
@@ -13,10 +19,11 @@ const el = (tagName, properties, children = []) => ({
 })
 const text = (value) => ({ type: 'text', value })
 
-function label(meta) {
-  const m = /label="([^"]*)"/.exec(meta ?? '')
+function attr(meta, name) {
+  const m = new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(meta ?? '')
   return m ? m[1] : undefined
 }
+const label = (meta) => attr(meta, 'label')
 
 const only = (node) => {
   const kids = node.children.filter((c) => !(c.type === 'text' && !c.value.trim()))
@@ -82,6 +89,55 @@ function walk(parent) {
   parent.children = out
 }
 
+function inlineCode(node) {
+  if (node.type === 'inlineCode' && /\s/.test(node.value)) {
+    node.data = { ...node.data, hProperties: { className: ['spaced'] } }
+  }
+  for (const child of node.children ?? []) inlineCode(child)
+}
+
+// Replace each `diff-from` block with the rendered diff against the block it names.
+async function diffs(tree, file) {
+  const byId = new Map()
+  const targets = []
+  const visit = (node, parent) => {
+    if (node.type === 'code') {
+      const id = attr(node.meta, 'id')
+      if (id) byId.set(id, node)
+      if (attr(node.meta, 'diff-from')) targets.push({ node, parent })
+    }
+    for (const child of node.children ?? []) visit(child, node)
+  }
+  visit(tree)
+  const mdx = String(file.path ?? '').endsWith('.mdx')
+  for (const { node, parent } of targets) {
+    const from = attr(node.meta, 'diff-from')
+    const before = byId.get(from)
+    if (!before)
+      throw new Error(`${file.path}: diff-from="${from}" names no code block with id="${from}"`)
+    const html = await renderDiff({
+      before: before.value,
+      after: node.value,
+      lang: node.lang,
+      label: attr(node.meta, 'diff-label'),
+    })
+    // MDX has no raw HTML node, so there it becomes <CodeDiff html=…/>, passed in by the post page.
+    const replacement = mdx
+      ? {
+          type: 'mdxJsxFlowElement',
+          name: 'CodeDiff',
+          attributes: [{ type: 'mdxJsxAttribute', name: 'html', value: html }],
+          children: [],
+        }
+      : { type: 'html', value: html }
+    parent.children[parent.children.indexOf(node)] = replacement
+  }
+}
+
 export function remarkBlocks() {
-  return (tree) => walk(tree)
+  return async (tree, file) => {
+    walk(tree)
+    inlineCode(tree)
+    await diffs(tree, file)
+  }
 }

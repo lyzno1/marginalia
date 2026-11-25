@@ -527,13 +527,12 @@ dialog.lightbox img {
 .prose :not(pre) > code {
   white-space: nowrap;
 }
-/* On a phone a long piece of inline code (a whole JSX tag) would push the page wider than
-   the screen, so there it may wrap at its spaces. */
-@media (max-width: 39.99rem) {
-  .prose :not(pre) > code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+/* Inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
+   it .spaced. A single token never splits. */
+.prose :not(pre) > code.spaced {
+  white-space: normal;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* ---------- home page: one thread lane (from index-thread.html) ---------- */
@@ -702,4 +701,99 @@ dialog.lightbox img {
 /* An island is an inline custom element by default; the demo is a block like a code block. */
 .prose > astro-island {
   display: block;
+}
+
+/* ---------- post page: a 40rem text column; code and demos reach out to 48rem ---------- */
+.page-post {
+  max-width: calc(48rem + 3rem);
+}
+.page-post > .back {
+  margin-left: max(0px, calc((100% - 40rem) / 2));
+}
+.page-post > .sources,
+.page-post > .foot {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.page-post .article {
+  max-width: none;
+  display: grid;
+  grid-template-columns: 1fr min(40rem, 100%) 1fr;
+}
+.page-post .article > *,
+.page-post .prose > * {
+  grid-column: 2;
+  min-width: 0;
+}
+/* the prose's children join the article's grid, so wide blocks can span all three columns */
+.page-post .prose {
+  display: contents;
+}
+.page-post .prose > :first-child {
+  margin-top: 1.75rem;
+}
+.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 48rem;
+  justify-self: center;
+}
+.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
+  margin-top: 1.5rem;
+}
+.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) + * {
+  margin-top: 1.5rem;
+}
+
+/* ---------- code blocks: the one place colour is allowed ---------- */
+.prose pre {
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.astro-code span[style] {
+  color: var(--shiki-light);
+}
+@media (prefers-color-scheme: dark) {
+  .astro-code span[style] {
+    color: var(--shiki-dark);
+  }
+}
+figure.diff diffs-container {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+figure.diff figcaption {
+  max-width: 40rem;
+  margin: 0.5rem auto 0;
+  color: var(--tx-3);
+  font-size: 0.875rem;
+}
+figure.diff figcaption code {
+  white-space: nowrap;
+}
+
+/* phones: code and demos run edge to edge, so long lines get the whole screen */
+@media (max-width: 39.99rem) {
+  .page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
+    width: auto;
+    max-width: none;
+    margin-inline: -1rem;
+    justify-self: stretch;
+  }
+  .page-post .prose pre,
+  .page-post figure.diff diffs-container,
+  .page-post [data-demo-frame] {
+    border-radius: 0;
+    border-inline: 0;
+  }
+  .page-post .prose pre {
+    padding-inline: 1rem;
+    font-size: 0.8125rem;
+  }
+  .page-post figure.diff figcaption,
+  .page-post .code-pair figcaption {
+    padding-inline: 1rem;
+  }
 }

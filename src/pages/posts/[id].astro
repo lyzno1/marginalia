@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
+import CodeDiff from '../../components/CodeDiff.astro'
 import { site } from '../../site'
 import { fullDate, loadSite, monthDay, noteHref, noteStamp, readingMinutes, type Item } from '../../lib/content'
 
@@ -21,7 +22,7 @@ const label = (id: string) => {
   return `${monthDay(s)} ${s.time}`
 }
 ---
-<Base title={`${data.title} · ${site.name}`} description={data.summary}>
+<Base title={`${data.title} · ${site.name}`} description={data.summary} wide>
   <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
 
   <article class="article">
@@ -29,7 +30,7 @@ const label = (id: string) => {
     <p class="date">
       <time datetime={item.stamp.iso}>{fullDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
     </p>
-    <div class="prose"><Content /></div>
+    <div class="prose"><Content components={{ CodeDiff }} /></div>
   </article>
 
   {sources.length > 0 && (

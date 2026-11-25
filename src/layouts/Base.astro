@@ -5,8 +5,10 @@ import { site } from '../site'
 interface Props {
   title: string
   description?: string
+  /** A post page: a 40rem text column whose code and demos may reach out to 48rem. */
+  wide?: boolean
 }
-const { title, description = site.bio } = Astro.props
+const { title, description = site.bio, wide = false } = Astro.props
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -27,7 +29,7 @@ const { title, description = site.bio } = Astro.props
   <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
 </svg>
 
-<div class="page">
+<div class:list={['page', { 'page-post': wide }]}>
   <slot />
 
   <footer class="foot">

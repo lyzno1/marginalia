@@ -1,8 +1,16 @@
 import mdx from '@astrojs/mdx'
 import { unified } from '@astrojs/markdown-remark'
 import react from '@astrojs/react'
+import pierreDark from '@pierre/theme/themes/pierre-dark.json' with { type: 'json' }
+import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'json' }
 import { defineConfig } from 'astro/config'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
+
+// Plain text in a code block takes the site's own text colour, so only real syntax colours stay.
+const PLAIN = {
+  light: pierreLight.colors['editor.foreground'],
+  dark: pierreDark.colors['editor.foreground'],
+}
 
 export default defineConfig({
   site: 'https://marginalia.yyh-labs.workers.dev',
@@ -11,8 +19,27 @@ export default defineConfig({
   // React only for the interactive demos inside .mdx posts; MDX inherits the markdown settings below.
   integrations: [react(), mdx()],
   markdown: {
-    // The design has no accent colour, so code stays monochrome.
-    syntaxHighlight: false,
+    // Code blocks are the one place colour is allowed: Pierre's light and dark themes, emitted
+    // as CSS variables and picked in style.css by the reader's colour scheme.
+    syntaxHighlight: 'shiki',
+    shikiConfig: {
+      themes: { light: pierreLight, dark: pierreDark },
+      defaultColor: false,
+      transformers: [
+        {
+          name: 'marginalia-site-colours',
+          // the block's background and border come from the site, not the theme
+          pre(node) {
+            delete node.properties.style
+          },
+          span(node) {
+            const style = String(node.properties.style ?? '').toLowerCase()
+            if (style === `--shiki-light:${PLAIN.light};--shiki-dark:${PLAIN.dark}`.toLowerCase())
+              delete node.properties.style
+          },
+        },
+      ],
+    },
     // remark, not the default Sätteri, so the post conventions in remark-blocks.mjs can run.
     processor: unified({ remarkPlugins: [remarkBlocks] }),
   },
