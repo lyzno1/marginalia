@@ -4,8 +4,8 @@
 
    Motion follows the Base UI docs' examples: short ease-out transitions on opacity and a
    small scale, driven by data-starting-style / data-ending-style, growing from
-   --transform-origin. With reduced motion the site turns transitions off, so popups simply
-   appear and disappear. */
+   --transform-origin. With reduced motion style.css keeps only the opacity transitions, so
+   popups fade in and out without moving or scaling. */
 
 /* ---------- frame: stage on top, a strip of controls and status below ---------- */
 .Frame {
@@ -32,31 +32,6 @@
   flex: 1;
   min-width: 12rem;
   font-variant-numeric: tabular-nums;
-}
-/* Lines in the status bar that apply only to some readers. CSS owns this: the browser picks
-   the right line on the first paint and follows system changes, with no JS and nothing for
-   server rendering to guess. display: none also hides the line from screen readers.
-   "Can hover" is (hover: hover) and (pointer: fine) everywhere on the site. */
-.OnlyReducedMotion,
-.OnlyHover {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .OnlyReducedMotion {
-    display: inline;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .OnlyHover {
-    display: inline;
-  }
-  .OnlyTouch {
-    display: none;
-  }
-}
-.Status strong {
-  color: var(--tx);
-  font-weight: 600;
 }
 
 /* ---------- buttons (Base UI Button, Menu.Trigger, Dialog.Close) ---------- */
@@ -190,9 +165,11 @@
   flex: 1;
   min-width: 0;
 }
-.Empty {
-  padding: 0.5rem 0;
-  color: var(--tx-3);
+/* With every card deleted the list keeps one card's height, so focus landing on it shows a
+   ring around a visible box and the frame doesn't jump: a card is the 2rem button, 0.5rem
+   padding above and below, and a 1px border. */
+.List:empty {
+  min-height: calc(2rem + 2 * 0.5rem + 2px);
 }
 /* Where focus lands is what this demo is about, so after a mouse delete too the "更多"
    button, or the list, shows the ring keyboard focus gets everywhere else. */
@@ -304,40 +281,28 @@
   margin-top: 1.25rem;
 }
 
-/* ---------- preview card: one popup that slides between triggers ---------- */
-.Titles {
-  display: grid;
-  justify-items: start;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-.Title {
-  border-radius: var(--radius-link);
-  color: var(--tx);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--tx-3);
-  text-underline-offset: 0.2em;
-}
-.Title[data-popup-open] {
-  text-decoration-color: currentColor;
+/* ---------- details popover: one popup that slides between triggers ----------
+   Times and distances are measured, not picked (prototype/popover.md):
+   open      150ms, opacity and a small scale, from the trigger (as the menu and dialogs)
+   close     100ms, faster than opening
+   slide     the positioner's top/left and the popup's width/height, 200ms: the popup lands
+             ~130ms after the pointer stops (350ms, Base UI's example, needs ~230ms and
+             trails a card and a half behind the pointer)
+   content   slides 30% of its height, about the 58px between cards, and fades in half
+             the slide's time (Base UI's ratio)
+   keyboard  Enter/Space opens and Esc closes with data-instant: no animation */
+.DetailTrigger[data-popup-open] {
+  background: var(--hover);
 }
 .Positioner {
   width: var(--positioner-width);
   height: var(--positioner-height);
   max-width: var(--available-width);
-  /* the post's CSS: the positioner follows the new trigger */
   transition:
     top 200ms var(--ease),
     left 200ms var(--ease);
 }
-/* opened by keyboard focus: Base UI marks it instant, so it appears in place */
-.Positioner[data-instant],
-.Preview[data-instant] {
-  transition: none;
-}
-.Preview {
+.Popover {
   position: relative;
   box-sizing: border-box;
   width: var(--popup-width, auto);
@@ -347,18 +312,25 @@
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
+  outline: none;
   transform-origin: var(--transform-origin);
-  /* resizing to the new content; opacity and scale are for opening and closing */
   transition:
     width 200ms var(--ease),
     height 200ms var(--ease),
     opacity 150ms var(--ease),
     scale 150ms var(--ease);
 }
-.Preview[data-starting-style],
-.Preview[data-ending-style] {
+.Popover[data-starting-style],
+.Popover[data-ending-style] {
   opacity: 0;
   scale: 0.96;
+}
+.Popover[data-ending-style] {
+  transition-duration: 100ms;
+}
+.Positioner[data-instant],
+.Popover[data-instant] {
+  transition: none;
 }
 .Viewport {
   position: relative;
@@ -373,38 +345,33 @@
   opacity: 1;
   transition:
     translate 200ms var(--ease),
-    opacity 200ms var(--ease);
+    opacity 100ms var(--ease);
 }
-.Viewport[data-activation-direction~='down'] [data-current][data-starting-style] {
-  translate: 0 30%;
-  opacity: 0;
+.Viewport[data-instant] [data-current],
+.Viewport[data-instant] [data-previous] {
+  transition: none;
 }
-.Viewport[data-activation-direction~='up'] [data-current][data-starting-style] {
-  translate: 0 -30%;
-  opacity: 0;
-}
-.Viewport[data-activation-direction~='down'] [data-previous][data-ending-style] {
-  translate: 0 -30%;
-  opacity: 0;
-}
+.Viewport[data-activation-direction~='down'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='up'] [data-previous][data-ending-style] {
   translate: 0 30%;
   opacity: 0;
 }
-.PreviewBody {
+.Viewport[data-activation-direction~='up'] [data-current][data-starting-style],
+.Viewport[data-activation-direction~='down'] [data-previous][data-ending-style] {
+  translate: 0 -30%;
+  opacity: 0;
+}
+.Detail {
   box-sizing: border-box;
-  width: 15rem;
+  width: max-content;
+  max-width: 15rem;
   padding: 0.75rem var(--pad);
 }
-.PreviewName {
+.DetailName {
+  font-size: 1em;
   font-weight: 600;
 }
-.PreviewText {
+.DetailText {
   margin-top: 0.25rem;
   color: var(--tx-2);
-}
-.PreviewMeta {
-  margin-top: 0.5rem;
-  color: var(--tx-3);
-  font-size: var(--fs-small);
 }

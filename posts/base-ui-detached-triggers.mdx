@@ -4,7 +4,7 @@ summary: 'detached triggers 把“打开哪个弹窗、带着什么数据”从 
 date: "2026-11-25 16:00"
 ---
 import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
-import PreviewDemo from '../src/components/demos/PreviewDemo.tsx'
+import PopoverDemo from '../src/components/demos/PopoverDemo.tsx'
 
 现在相当多的 React 项目都把底层组件库迁到了 Base UI，但 Agent 还是不太会用它。在许多复杂的业务场景里，Base UI 其实已经提供了原生的机制，detached triggers 就是其中一个。
 
@@ -200,42 +200,59 @@ Base UI 的 `FloatingFocusManager` 里有一个栈，每次有浮层打开，就
 
 Dialog 居中显示，它不关心是从哪打开的。Popover、Tooltip、PreviewCard 不一样，它们都有 Positioner，要贴着 Trigger 定位。
 
-还是这列卡片，现在鼠标移到卡片标题上，要在旁边浮出一张预览卡。同样只挂一个 Root：
+还是这列卡片，现在每张卡片上加一个"详情"按钮，点一下就在旁边浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
 
 ```tsx
-const preview = PreviewCard.createHandle<Item>()
+const detail = Popover.createHandle<Item>()
 
-// 每张卡片的标题
-<PreviewCard.Trigger handle={preview} payload={item}>
-  {item.name}
-</PreviewCard.Trigger>
+// 每张卡片上
+<Popover.Trigger handle={detail} payload={item} openOnHover>
+  详情
+</Popover.Trigger>
 
 // 列表上
-<PreviewCard.Root handle={preview}>
+<Popover.Root handle={detail}>
   {({ payload }) => (
-    <PreviewCard.Portal>
-      <PreviewCard.Positioner>
-        <PreviewCard.Popup>
-          <PreviewCard.Viewport>
-            {payload && <ItemPreview item={payload} />}
-          </PreviewCard.Viewport>
-        </PreviewCard.Popup>
-      </PreviewCard.Positioner>
-    </PreviewCard.Portal>
+    <Popover.Portal>
+      <Popover.Positioner side="right" sideOffset={8}>
+        <Popover.Popup>
+          <Popover.Viewport>
+            {payload && <ItemDetail item={payload} />}
+          </Popover.Viewport>
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
   )}
-</PreviewCard.Root>
+</Popover.Root>
 ```
 
-只有一个 popup，从一张卡片的标题移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
+只有一个 popup，从一张卡片的"详情"移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
 
-- Positioner 换位置，给它的 `top`、`left` 加 transition，popup 就会移到新的标题旁边。
-- Popup 换尺寸，给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
+- Positioner 换位置。给它的 `top`、`left` 加 transition，popup 就会移到新的卡片旁边。第一次打开时 Positioner 带着 `data-instant`，这时候不用过渡。
+- Popup 换尺寸。宽高写成 `--popup-width`、`--popup-height`，再给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
 - Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `down`，可以用来做往上或往下的滑动。
 
 ```css
-.Positioner { transition: top 200ms, left 200ms; }
-.Popup { transition: width 200ms, height 200ms; }
-[data-current] { transition: translate 200ms, opacity 200ms; }
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+.Positioner {
+  transition: top 200ms var(--ease), left 200ms var(--ease);
+}
+.Positioner[data-instant] { transition: none; }
+
+.Popup {
+  width: var(--popup-width, auto);
+  height: var(--popup-height, auto);
+  transition:
+    width 200ms var(--ease),
+    height 200ms var(--ease);
+}
+
+[data-current] {
+  transition:
+    translate 200ms var(--ease),
+    opacity 100ms var(--ease);
+}
 [data-activation-direction~='down']
   [data-current][data-starting-style] {
   translate: 0 30%;
@@ -243,9 +260,11 @@ const preview = PreviewCard.createHandle<Item>()
 }
 ```
 
-还有一点和 Dialog 不一样：浮层得贴着某个元素，所以 handle 上没有 `openWithPayload`，`open()` 也必须传一个已挂载 Trigger 的 id。没有 Trigger，它不知道该出现在哪。
+还有一点和 Dialog 不一样：浮层得贴着某个元素，所以 handle 上没有 `openWithPayload`，`open()` 也必须传一个已经挂载的 Trigger 的 id。没有 Trigger，它就不知道该出现在哪。
 
-<PreviewDemo client:visible />
+PreviewCard 也能这么写，API 几乎一样。不过它的内容只在鼠标悬停时出现，手机、键盘和读屏软件都用不了，所以这里用 Popover。
+
+<PopoverDemo client:visible />
 
 ## 最后
 

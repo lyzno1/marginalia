@@ -6,8 +6,8 @@ interface FrameProps {
   top?: ReactNode
   /** The live demo. */
   stage: ReactNode
-  /** Status and secondary actions: below it. */
-  bar: ReactNode
+  /** Status and secondary actions: below it. Left out when there is nothing to show. */
+  bar?: ReactNode
 }
 
 /** A demo block: the stage in the middle, after the Base UI docs' demos, in the site's style.
@@ -17,7 +17,7 @@ export function Frame({ top, stage, bar }: FrameProps) {
     <div className={styles.Frame} data-demo-frame="">
       {top && <div className={styles.Top}>{top}</div>}
       <div className={styles.Stage}>{stage}</div>
-      <div className={styles.Bar}>{bar}</div>
+      {bar && <div className={styles.Bar}>{bar}</div>}
     </div>
   )
 }

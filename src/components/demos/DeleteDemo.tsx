@@ -16,11 +16,12 @@ interface Item {
   name: string
 }
 
+// Three cards, the fewest that show every place focus can go after a delete: the card below
+// (delete the middle one), the card above (delete the bottom one), the list (delete the last).
 const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿' },
   { id: 'b', name: '读书笔记' },
   { id: 'c', name: '旅行清单' },
-  { id: 'd', name: '待回的邮件' },
 ]
 
 type Version = 'inline' | 'handle'
@@ -75,18 +76,7 @@ export default function DeleteDemo() {
           bar={
             <>
               <p className={styles.Status} aria-live="polite">
-                {focus === null ? (
-                  '焦点在哪，这里会写出来。打开“更多”，删一张试试。'
-                ) : focus === 'body' ? (
-                  <>
-                    焦点：<strong>body</strong>。掉出去了，按 Tab 会从页面最上面重新走。
-                  </>
-                ) : (
-                  <>焦点：{focus}</>
-                )}
-                <span className={styles.OnlyReducedMotion}>
-                  （系统开了减弱动态效果，弹窗不播动画，焦点的区别照样能看到。）
-                </span>
+                焦点：{focus ?? '—'}
               </p>
               <Button className={styles.TextButton} onClick={() => reset()}>
                 重来
@@ -115,7 +105,7 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
         ref={triggerRef}
         className={`${styles.Button} ${styles.More}`}
         aria-label={`${item.name}：更多`}
-        data-focus-label={`「${item.name}」的“更多”按钮`}
+        data-focus-label={`「${item.name}」的“更多”`}
       >
         更多
       </Menu.Trigger>
@@ -192,10 +182,6 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
   )
 }
 
-function Empty() {
-  return <li className={styles.Empty}>全删完了。点“重来”再试一次。</li>
-}
-
 // ---------- version 1: the dialogs are written inside each card ----------
 
 function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
@@ -204,7 +190,6 @@ function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
       {items.map((item) => (
         <InlineCard key={item.id} item={item} onRemove={onRemove} />
       ))}
-      {items.length === 0 && <Empty />}
     </ul>
   )
 }
@@ -246,12 +231,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
 
   return (
     <>
-      <ul
-        className={styles.List}
-        ref={list}
-        tabIndex={-1}
-        data-focus-label="列表本身（卡片全删完了）"
-      >
+      <ul className={styles.List} ref={list} tabIndex={-1} data-focus-label="列表">
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
             <span className={styles.CardName}>{item.name}</span>
@@ -266,7 +246,6 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
             />
           </li>
         ))}
-        {items.length === 0 && <Empty />}
       </ul>
 
       <Dialog.Root handle={editDialog}>
