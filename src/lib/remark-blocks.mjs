@@ -62,7 +62,8 @@ function walk(parent) {
     }
     if (node.type === 'code' && label(node.meta) !== undefined) {
       const run = []
-      while (i < kids.length && kids[i].type === 'code' && label(kids[i].meta) !== undefined) run.push(kids[i++])
+      while (i < kids.length && kids[i].type === 'code' && label(kids[i].meta) !== undefined)
+        run.push(kids[i++])
       i--
       if (run.length > 1) {
         out.push(

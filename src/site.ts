@@ -11,8 +11,17 @@ export const site = {
   utcOffset: '+08:00',
   since: 2026,
   stats: [
-    { text: 'langgenius/dify 贡献榜第 1', href: 'https://github.com/langgenius/dify/graphs/contributors' },
-    { text: '1436 个 PR', href: 'https://github.com/langgenius/dify/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1' },
-    { text: 'mui/base-ui 26 个 PR', href: 'https://github.com/mui/base-ui/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1' },
+    {
+      text: 'langgenius/dify 贡献榜第 1',
+      href: 'https://github.com/langgenius/dify/graphs/contributors',
+    },
+    {
+      text: '1436 个 PR',
+      href: 'https://github.com/langgenius/dify/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1',
+    },
+    {
+      text: 'mui/base-ui 26 个 PR',
+      href: 'https://github.com/mui/base-ui/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1',
+    },
   ],
 }

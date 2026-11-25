@@ -26,8 +26,12 @@ export async function GET(context: APIContext) {
         }
       }
       const { data } = item.entry
-      const links = data.links.map(linkCard).map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
-      const images = data.images.map(imageItem).map((i) => `<p><img src="${escape(abs(i.src))}" alt="${escape(i.alt)}"></p>`)
+      const links = data.links
+        .map(linkCard)
+        .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
+      const images = data.images
+        .map(imageItem)
+        .map((i) => `<p><img src="${escape(abs(i.src))}" alt="${escape(i.alt)}"></p>`)
       return {
         title: excerpt(item.entry.body ?? ''),
         link: noteHref(item.id),

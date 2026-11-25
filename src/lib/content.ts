@@ -65,12 +65,19 @@ export function linkCard(link: Note['data']['links'][number]) {
   const url = typeof link === 'string' ? link : link.url
   const u = new URL(url)
   const bare = `${u.host}${u.pathname}`.replace(/\/$/, '')
-  return { url, title: typeof link === 'string' ? bare : link.title, host: u.host.replace(/^www\./, '') }
+  return {
+    url,
+    title: typeof link === 'string' ? bare : link.title,
+    host: u.host.replace(/^www\./, ''),
+  }
 }
 
 export function imageItem(image: Note['data']['images'][number]) {
   const src = typeof image === 'string' ? image : image.src
-  return { src: /^(https?:)?\//.test(src) ? src : `/img/${src}`, alt: typeof image === 'string' ? '' : image.alt }
+  return {
+    src: /^(https?:)?\//.test(src) ? src : `/img/${src}`,
+    alt: typeof image === 'string' ? '' : image.alt,
+  }
 }
 
 // ---------- the feed and its threads ----------
@@ -105,11 +112,23 @@ export async function loadSite() {
   const notes = await getCollection('notes')
   const posts = await getCollection('posts')
   const items: Item[] = [
-    ...notes.map((entry) => ({ kind: 'note' as const, id: entry.id, stamp: noteStamp(entry.id), entry })),
-    ...posts.map((entry) => ({ kind: 'post' as const, id: entry.id, stamp: postStamp(entry), entry })),
+    ...notes.map((entry) => ({
+      kind: 'note' as const,
+      id: entry.id,
+      stamp: noteStamp(entry.id),
+      entry,
+    })),
+    ...posts.map((entry) => ({
+      kind: 'post' as const,
+      id: entry.id,
+      stamp: postStamp(entry),
+      entry,
+    })),
   ]
   // Newest first; a post goes above a note written in the same minute.
-  items.sort((a, b) => (a.stamp.key === b.stamp.key ? (a.kind === 'post' ? -1 : 1) : a.stamp.key < b.stamp.key ? 1 : -1))
+  items.sort((a, b) =>
+    a.stamp.key === b.stamp.key ? (a.kind === 'post' ? -1 : 1) : a.stamp.key < b.stamp.key ? 1 : -1,
+  )
 
   const byKey = new Map(items.map((i) => [keyOf(i), i]))
   const noteById = new Map(notes.map((n) => [n.id, n]))
@@ -136,7 +155,8 @@ export async function loadSite() {
   const grownFrom = new Map<string, Post>() // note id -> the post it grew into
   for (const post of posts) {
     for (const id of post.data.from ?? []) {
-      if (!noteById.has(id)) throw new Error(`posts/${post.id}.md: from lists ${id}, which is not a note`)
+      if (!noteById.has(id))
+        throw new Error(`posts/${post.id}.md: from lists ${id}, which is not a note`)
       if (grownFrom.has(id)) throw new Error(`notes/${id}.md grew into two posts`)
       grownFrom.set(id, post)
       join(`post:${post.id}`, `note:${id}`)
@@ -187,7 +207,10 @@ export async function loadSite() {
     const day = item.stamp.key.slice(0, 10)
     let date: Row['date']
     if (day !== lastDay) {
-      date = { text: monthDay(item.stamp), year: item.stamp.y !== lastYear ? item.stamp.y : undefined }
+      date = {
+        text: monthDay(item.stamp),
+        year: item.stamp.y !== lastYear ? item.stamp.y : undefined,
+      }
       lastDay = day
       lastYear = item.stamp.y
     }
@@ -202,5 +225,14 @@ export async function loadSite() {
     return { item, date, lane, thread: threadOf.get(keyOf(item)) }
   })
 
-  return { items, rows, notes, posts, byKey, noteById, threadOf: (i: Item) => threadOf.get(keyOf(i)), grownFrom }
+  return {
+    items,
+    rows,
+    notes,
+    posts,
+    byKey,
+    noteById,
+    threadOf: (i: Item) => threadOf.get(keyOf(i)),
+    grownFrom,
+  }
 }

@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "prepare": "vp config"
   },
-  "packageManager": "pnpm@12.23.0",
   "devDependencies": {
     "@astrojs/markdown-remark": "7.3.10",
     "@astrojs/rss": "4.0.19",
-    "astro": "7.4.13"
-  }
+    "@types/node": "^26.6.6",
+    "astro": "7.4.13",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.23.0"
 }
