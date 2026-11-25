@@ -716,8 +716,24 @@ figure.diff diffs-container {
   }
 }
 
+/* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and
+   gentler animations, not none; keep opacity, drop movement). The one place this is decided:
+   only opacity may transition, and Base UI's opening/closing states keep their size and
+   place, so a popup doesn't jump to its start scale or offset before fading. (Only scale
+   everywhere: a dialog is centred with translate, so translate is reset just for a popover
+   viewport's sliding content.) */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  *,
+  ::before,
+  ::after {
+    transition-property: opacity !important;
+  }
+  [data-starting-style],
+  [data-ending-style] {
+    scale: none !important;
+  }
+  [data-activation-direction] > [data-starting-style],
+  [data-activation-direction] > [data-ending-style] {
+    translate: none !important;
   }
 }
