@@ -1,0 +1,163 @@
+/* Prototype: the popover for the post's second demo. Every number here already exists in the
+   site's demos or comes from the Base UI docs' "Animating the Popover" example; the reasoning
+   is in prototype/popover.md.
+
+   open      150ms var(--ease), opacity 0 -> 1, scale 0.96 -> 1, from the trigger
+             (the menu and dialogs use the same; Emil: small popovers 125-200ms, ease-out,
+             never from scale(0), transform-origin at the trigger)
+   close     100ms, faster than opening (the menu's exit)
+   move      positioner top/left and popup width/height 200ms var(--ease)
+             (the tabs indicator and the current preview card)
+   content   translate 200ms, opacity 100ms: Base UI fades in half the slide's time; the old
+             content leaves by 50% of its size toward where the pointer came from
+   keyboard  Base UI marks a popover opened with Enter/Space, or closed with Esc, as
+             data-instant: no animation, so repeated keyboard use never waits on motion */
+
+.Trigger {
+  transition: none;
+}
+.Trigger[data-popup-open] {
+  background: var(--hover);
+}
+
+.Positioner {
+  width: var(--positioner-width);
+  height: var(--positioner-height);
+  max-width: var(--available-width);
+  transition:
+    top 200ms var(--ease),
+    left 200ms var(--ease);
+}
+
+.Popup {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--popup-width, auto);
+  height: var(--popup-height, auto);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--tx);
+  box-shadow: var(--float-shadow);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    width 200ms var(--ease),
+    height 200ms var(--ease),
+    opacity 150ms var(--ease),
+    scale 150ms var(--ease);
+}
+.Popup[data-starting-style],
+.Popup[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
+.Popup[data-ending-style] {
+  transition-duration: 100ms;
+}
+.Positioner[data-instant],
+.Popup[data-instant] {
+  transition: none;
+}
+
+.Viewport {
+  position: relative;
+  overflow: clip;
+  width: 100%;
+  height: 100%;
+}
+.Viewport [data-current],
+.Viewport [data-previous] {
+  width: var(--popup-width);
+  translate: 0;
+  opacity: 1;
+  transition:
+    translate 200ms var(--ease),
+    opacity 100ms var(--ease);
+}
+.Viewport[data-instant] [data-current],
+.Viewport[data-instant] [data-previous] {
+  transition: none;
+}
+.Viewport[data-activation-direction~='down'] [data-current][data-starting-style],
+.Viewport[data-activation-direction~='up'] [data-previous][data-ending-style] {
+  translate: 0 50%;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='up'] [data-current][data-starting-style],
+.Viewport[data-activation-direction~='down'] [data-previous][data-ending-style] {
+  translate: 0 -50%;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='right'] [data-current][data-starting-style],
+.Viewport[data-activation-direction~='left'] [data-previous][data-ending-style] {
+  translate: 50% 0;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='left'] [data-current][data-starting-style],
+.Viewport[data-activation-direction~='right'] [data-previous][data-ending-style] {
+  translate: -50% 0;
+  opacity: 0;
+}
+
+/* Reduced motion: nothing moves or grows; it only fades. The site's global rule turns every
+   transition off, so these win by specificity with !important (prototype only; see popover.md). */
+@media (prefers-reduced-motion: reduce) {
+  .Positioner,
+  .Popup,
+  .Viewport [data-current],
+  .Viewport [data-previous] {
+    transition: opacity 150ms var(--ease) !important;
+  }
+  .Popup[data-ending-style] {
+    transition-duration: 100ms !important;
+  }
+  .Popup[data-starting-style],
+  .Popup[data-ending-style] {
+    scale: 1;
+  }
+  .Viewport [data-current][data-starting-style],
+  .Viewport [data-previous][data-ending-style] {
+    translate: 0 !important;
+  }
+  .Positioner[data-instant],
+  .Popup[data-instant],
+  .Viewport[data-instant] [data-current],
+  .Viewport[data-instant] [data-previous] {
+    transition: none !important;
+  }
+}
+
+/* ---------- content ---------- */
+.Body {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 15rem; /* the preview card's width */
+  padding: 0.75rem var(--pad);
+}
+.Title {
+  font-size: 1em;
+  font-weight: 600;
+}
+.Text {
+  margin-top: 0.25rem;
+  color: var(--tx-2);
+}
+.Meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  color: var(--tx-3);
+  font-size: var(--fs-small);
+}
+.Choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.Toolbar {
+  display: flex;
+  gap: 0.5rem;
+}

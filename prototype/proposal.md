@@ -195,3 +195,4 @@ AI 在文章里能做什么还没定，这一版先不写。
 - `width-a.html` / `width-b.html` / `width-c.html`：版面宽度的三个对照稿（一栏 40rem 16px / 一栏 680px 17px / 框挂出内边距），用第一篇文章的真实内容和演示的静态示意；样式在 `width.css`，由 `lab/build-width.mjs` 生成。
 - `home-b.html`：B 方案的首页（同一栏，宽屏时日期和线道挂在页边），在 `index-thread.html` 上叠加 `width-home.css`。
 - `diff-review.md`：diff 样式复核（代码起点、+/- 位置、上下空），对照图在 `img/diff-review/`，待作者确认。
+- `popover.html`：第二个演示换成 Popover 的可操作原型（两个场景），说明和依据在 `popover.md`，源码在 `lab/popover/`，截图在 `img/popover/`，待作者选场景。
