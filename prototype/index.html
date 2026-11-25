@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>yyh · marginalia</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Sample notes for the prototype only; real ones come from notes/*.md -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-rss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="card">
+    <div class="card-head">
+      <img class="avatar" src="https://avatars.githubusercontent.com/u/92089059?v=4" alt="yyh 的头像" width="56" height="56">
+      <div>
+        <h1 class="name">yyh</h1>
+        <p class="bio">Still figuring things out.</p>
+      </div>
+    </div>
+    <nav class="card-links" aria-label="联系">
+      <a href="https://github.com/lyzno1"><svg class="icon"><use href="#i-github"/></svg>GitHub</a>
+      <a href="mailto:you@example.com"><svg class="icon"><use href="#i-mail"/></svg>邮箱</a>
+      <a href="#rss"><svg class="icon"><use href="#i-rss"/></svg>RSS</a>
+    </nav>
+  </header>
+
+  <main class="feed">
+    <section class="day">
+      <h2 class="day-date"><span class="year">2026</span>11月25日</h2>
+      <div class="entries">
+        <article class="entry" id="p-why-margins">
+          <a class="post-row" href="post.html"><svg class="icon"><use href="#i-doc"/></svg><span class="post-title">为什么只记页边</span></a>
+          <p class="meta"><span>长自 3 条碎念</span></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="day">
+      <h2 class="day-date">11月24日</h2>
+      <div class="entries">
+        <article class="entry" id="n-2026-11-24-2340">
+          <p>决定了：不写正经文章，只记页边的东西。名字就叫 marginalia。</p>
+          <p class="meta">
+            <a href="#n-2026-11-24-2340"><time datetime="2026-11-24T23:40">23:40</time></a>
+            <span class="sep"></span><a href="#n-2026-11-20-2205">接 11月20日</a>
+            <span class="sep"></span><a href="post.html">已长成《为什么只记页边》</a>
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="day">
+      <h2 class="day-date">11月23日</h2>
+      <div class="entries">
+        <article class="entry" id="n-2026-11-23-1810">
+          <p>下班路上的天，一张拍不下。</p>
+          <div class="gallery n3">
+            <button type="button" aria-label="看大图"><img src="img/sky-1.svg" alt="傍晚的天，从蓝色过渡到橙色"></button>
+            <button type="button" aria-label="看大图"><img src="img/sky-2.svg" alt="天色更暗一些"></button>
+            <button type="button" aria-label="看大图"><img src="img/sky-3.svg" alt="云层变淡"></button>
+          </div>
+          <p class="meta"><a href="#n-2026-11-23-1810"><time datetime="2026-11-23T18:10">18:10</time></a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="day">
+      <h2 class="day-date">11月22日</h2>
+      <div class="entries">
+        <article class="entry" id="n-2026-11-22-1430">
+          <p>看了两个人的个人网站。一个从头到尾只用一种字号，一个首屏就很热闹。我好像更想要前一种。</p>
+          <div class="links">
+            <a class="link" href="https://github.com/hyoban/hyoban.cc/blob/main/apps/web/DESIGN.md"><svg class="icon"><use href="#i-link"/></svg><span class="link-title">hyoban.cc / DESIGN.md</span><span class="link-host">github.com</span></a>
+            <a class="link" href="https://innei.in"><svg class="icon"><use href="#i-link"/></svg><span class="link-title">Innei</span><span class="link-host">innei.in</span></a>
+          </div>
+          <p class="meta"><a href="#n-2026-11-22-1430"><time datetime="2026-11-22T14:30">14:30</time></a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="day">
+      <h2 class="day-date">11月20日</h2>
+      <div class="entries">
+        <article class="entry" id="n-2026-11-20-2205">
+          <p>AI 代写的东西我自己都不想看。那网站上能放的，就只有我的原话，哪怕很短。</p>
+          <p class="meta">
+            <a href="#n-2026-11-20-2205"><time datetime="2026-11-20T22:05">22:05</time></a>
+            <span class="sep"></span><a href="#n-2026-11-18-2340">接 11月18日</a>
+            <span class="sep"></span><a href="post.html">已长成《为什么只记页边》</a>
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="day">
+      <h2 class="day-date">11月18日</h2>
+      <div class="entries">
+        <article class="entry" id="n-2026-11-18-2340">
+          <p>一直想要个人网站，但每次都卡在“写不出好文章”。也许卡住我的不是网站。</p>
+          <p class="meta">
+            <a href="#n-2026-11-18-2340"><time datetime="2026-11-18T23:40">23:40</time></a>
+            <span class="sep"></span><a href="post.html">已长成《为什么只记页边》</a>
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p><a href="https://github.com/langgenius/dify/graphs/contributors">langgenius/dify 贡献榜第 1</a> · <a href="https://github.com/langgenius/dify/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1">1436 个 PR</a> · <a href="https://github.com/mui/base-ui/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1">mui/base-ui 26 个 PR</a></p>
+    <p>© 2026 yyh</p>
+  </footer>
+</div>
+
+<dialog class="lightbox" aria-label="大图"><img alt=""></dialog>
+<script>
+  const box = document.querySelector('.lightbox');
+  const big = box.querySelector('img');
+  document.querySelectorAll('.gallery button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const img = b.querySelector('img');
+      big.src = img.src; big.alt = img.alt;
+      box.showModal();
+    });
+  });
+  box.addEventListener('click', () => box.close());
+</script>
+</body>
+</html>
