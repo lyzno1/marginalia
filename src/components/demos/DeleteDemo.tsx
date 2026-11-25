@@ -75,9 +75,7 @@ export default function DeleteDemo() {
           }
           bar={
             <>
-              <p className={styles.Status} aria-live="polite">
-                焦点：{focus ?? '—'}
-              </p>
+              <p className={styles.Status}>焦点：{focus ?? '—'}</p>
               <Button className={styles.TextButton} onClick={() => reset()}>
                 重来
               </Button>
@@ -183,7 +181,7 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
 
 function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
   return (
-    <ul className={styles.List}>
+    <ul role="list" className={styles.List}>
       {items.map((item) => (
         <InlineCard key={item.id} item={item} onRemove={onRemove} />
       ))}
@@ -228,7 +226,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
 
   return (
     <>
-      <ul className={styles.List} ref={list} tabIndex={-1} data-focus-label="列表">
+      <ul role="list" className={styles.List} ref={list} tabIndex={-1} data-focus-label="列表">
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
             <span className={styles.CardName}>{item.name}</span>

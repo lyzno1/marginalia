@@ -33,7 +33,7 @@ export default function PopoverDemo() {
     <Frame
       stage={
         <>
-          <ul className={styles.List}>
+          <ul role="list" className={styles.List}>
             {ITEMS.map((item) => (
               <li key={item.id} className={styles.Card}>
                 <span className={styles.CardName}>{item.name}</span>
