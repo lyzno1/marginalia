@@ -10,6 +10,8 @@
   --line: #e7e4df;
   --inline: #f4f2ee;
   --hover: #efece7;
+  --code-mark: #ebe8e2; /* a highlighted code line: a band a step past --hover */
+  --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
 
   /* type: one size for text and headings; small grey text and code are the only others */
   --sans:
@@ -20,7 +22,9 @@
   --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
   --fs-small: calc(var(--fs) * 0.875); /* meta, captions, footer */
   --code-fs: 15px; /* the longest line in the first post, 63 characters, is 569px */
-  --code-lh: 1.7;
+  /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
+     (15 x 1.55 = 23.25). 23/15 = 1.53 here, 20/13 = 1.54 on phones, as Base UI's 13/20. */
+  --code-lh: 23px;
 
   /* layout: 40 characters of body text a line (17px x 40 = 680px), the clreq and WCAG limit */
   --col: calc(var(--fs) * 40);
@@ -59,6 +63,7 @@
     --line: #2b2a28;
     --inline: #1d1c1b;
     --hover: #242321;
+    --code-mark: #282725;
     --float-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
     --scrim: rgb(0 0 0 / 0.56);
   }
@@ -68,11 +73,13 @@
     --gutter: 1.5rem;
   }
 }
-/* phones: boxes reach the screen edges and pad by the page gutter, so code starts where text does */
+/* phones: boxes stay in the column with their border and radius, as on a wide screen
+   (prototype/codeblock.md); only the padding and the code get smaller */
 @media (max-width: 39.99rem) {
   :root {
-    --pad: var(--gutter);
+    --pad: 1rem;
     --code-fs: 13px;
+    --code-lh: 20px;
   }
 }
 
@@ -115,14 +122,18 @@ a:hover {
 }
 /* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
    root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
-   --focus-offset only; data-focus-ring="always" keeps the ring after a mouse action too,
-   for places where showing focus is the point. */
+   --focus-offset only. Only keyboard focus shows a ring, never a mouse action. */
 :focus-visible,
 .gallery button:focus-visible /* `.gallery button { all: unset }` outranks plain :focus-visible */ {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
-[data-focus-ring='always']:focus {
+/* A code block's <pre> scrolls, so Shiki makes it a Tab stop: the ring goes round the whole
+   box, header included, not round the bare <pre> inside it. */
+.code-block > pre:focus-visible {
+  outline: none;
+}
+.code-block:has(> pre:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
@@ -186,7 +197,7 @@ figcaption {
 /* ---------- boxes: one frame for code, diff, demos, link and post cards ---------- */
 .link,
 .post-block,
-.prose pre,
+.code-block,
 figure.diff diffs-container,
 [data-demo-frame] {
   border: var(--border);
@@ -660,10 +671,10 @@ dialog.lightbox img {
 }
 
 /* boxes in running text get a little more room than paragraphs */
-.prose > :is(pre, .code-pair, figure.diff, astro-island, .links) {
+.prose > :is(.code-block, .code-pair, figure.diff, astro-island, .links) {
   margin-top: var(--space-block);
 }
-.prose > :is(pre, .code-pair, figure.diff, astro-island, .links) + * {
+.prose > :is(.code-block, .code-pair, figure.diff, astro-island, .links) + * {
   margin-top: var(--space-block);
 }
 /* an island is an inline custom element by default; a demo is a block like a code block */
@@ -671,18 +682,56 @@ dialog.lightbox img {
   display: block;
 }
 
-/* code blocks: the one place colour is allowed (Shiki, Pierre themes) */
-.prose pre {
-  padding: 1rem var(--pad);
+/* ---------- code blocks: the one place colour is allowed (Shiki, Pierre themes) ----------
+   Built by src/lib/code-block.mjs, as on Base UI's docs: a block with label="…" is a
+   <figure> whose <figcaption> is a 2.5rem header bar (label left, copy button right); a block
+   without one, and a diff, has no header and no button, just 1rem of padding all round. */
+figure.code-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+figure.code-block > figcaption {
+  min-width: 0;
+  padding: 0 0.5rem 0 var(--pad);
+  overflow: hidden;
+  color: var(--tx-2);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-block > pre {
+  padding-block: 1rem;
   overflow-x: auto;
+  /* a sideways swipe at the end of the code doesn't become the browser's back gesture */
+  overscroll-behavior-x: contain;
   font: var(--code-fs) / var(--code-lh) var(--mono);
   tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--code-scrollbar) transparent;
 }
-.prose pre code {
+figure.code-block > pre {
+  grid-column: 1 / -1;
+  border-top: var(--border);
+}
+.code-block > pre > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
   padding: 0;
   border: 0;
   background: none;
   font-size: inherit;
+}
+/* Each line is as wide as the box or the longest line, padded by --pad, so a highlighted
+   line's band runs edge to edge and keeps going when the block scrolls sideways. */
+.code-block .line {
+  display: inline-block;
+  min-width: 100%;
+  padding-inline: var(--pad);
+}
+.code-block .line.highlighted {
+  background: var(--code-mark);
 }
 .astro-code span[style] {
   color: var(--shiki-light);
@@ -696,27 +745,64 @@ dialog.lightbox img {
   display: grid;
   gap: 0.75rem;
 }
-.code-pair figure > figcaption {
-  margin-bottom: 0.25rem;
-}
 figure.diff diffs-container {
   display: block;
   overflow: hidden;
 }
 
-/* phones: code, diff and demos reach the screen edges; inside, --pad equals the gutter */
-@media (max-width: 39.99rem) {
-  .prose > :is(pre, .code-pair, figure.diff, astro-island) {
-    margin-inline: calc(-1 * var(--gutter));
+/* The copy button: the demos' ghost icon button (24px, a transparent border so forced colours
+   draw it, --hover under a mouse), centred in the header, 0.5rem in from the box's edge. */
+.code-copy {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--tx-2);
+  cursor: default;
+  transition:
+    background-color 120ms,
+    color 120ms;
+  /* the ring sits just outside the button, inside the header */
+  --focus-offset: 0px;
+}
+.code-copy .icon {
+  width: 1rem;
+  height: 1rem;
+}
+/* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused */
+.code-copy:not([data-copied]) .icon:not([data-icon='copy']),
+.code-copy[data-copied='done'] .icon:not([data-icon='done']),
+.code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
+  display: none;
+}
+.code-copy[data-copied] {
+  color: var(--tx);
+}
+@media (hover: hover) and (pointer: fine) {
+  .code-copy:hover {
+    background: var(--hover);
+    color: var(--tx);
   }
-  .prose pre,
-  figure.diff diffs-container,
-  [data-demo-frame] {
-    border-radius: 0;
-    border-inline: 0;
-  }
-  .prose .code-pair figcaption {
-    padding-inline: var(--gutter);
+}
+.code-copy:active {
+  background: var(--line);
+}
+/* touch: a 44 x 44 hit area round the same 24px button, ending at the box's inner edge */
+@media (pointer: coarse) {
+  .code-copy::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 1.375rem);
+    right: -0.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 

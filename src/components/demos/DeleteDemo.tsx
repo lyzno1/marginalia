@@ -242,13 +242,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
 
   return (
     <>
-      <ul
-        role="list"
-        className={styles.Grid}
-        ref={list}
-        tabIndex={-1}
-        data-focus-label="列表"
-      >
+      <ul role="list" className={styles.Grid} ref={list} tabIndex={-1} data-focus-label="列表">
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
             <span className={styles.CardName}>{item.name}</span>

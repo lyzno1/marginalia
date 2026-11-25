@@ -3,7 +3,9 @@ import { unified } from '@astrojs/markdown-remark'
 import react from '@astrojs/react'
 import pierreDark from '@pierre/theme/themes/pierre-dark.json' with { type: 'json' }
 import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'json' }
+import { transformerNotationHighlight } from '@shikijs/transformers'
 import { defineConfig } from 'astro/config'
+import { transformerCodeBlock } from './src/lib/code-block.mjs'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
 
 // Plain text in a code block takes the site's own text colour, so only real syntax colours stay.
@@ -38,6 +40,10 @@ export default defineConfig({
               delete node.properties.style
           },
         },
+        // `// [!code highlight]` marks a line (CONTENT.md); the comment itself is removed
+        transformerNotationHighlight(),
+        // the frame: an optional label header and a copy button (src/lib/code-block.mjs)
+        transformerCodeBlock(),
       ],
     },
     // remark, not the default Sätteri, so the post conventions in remark-blocks.mjs can run.

@@ -12,6 +12,12 @@ import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 // No line numbers (a unified diff mixes old and new ones), so the gutter, which is left 4px
 // wide for the 'bars' indicator we don't use, is hidden.
 //
+// Line height and scrollbar match a code block (style.css): the same --code-lh, a thin
+// scrollbar in the site's grey, shown only when a line is too long (the library's
+// overflow-x: scroll would draw an empty track on systems with classic scrollbars), and a
+// sideways swipe at its end doesn't turn into the browser's back gesture. A diff has no title,
+// so, like a code block without one, no header and no copy button.
+//
 // When a line is longer than the box, [data-code] scrolls and browsers make it a Tab stop.
 // style.css's focus rule can't reach into the shadow root and the library sets outline: none,
 // so the site's ring goes on the host, where it sits like a code block's: outside the
@@ -24,12 +30,19 @@ const CSS = `
   --diffs-dark: var(--tx);
   --diffs-font-family: var(--mono);
   --diffs-font-size: var(--code-fs);
-  --diffs-line-height: calc(var(--code-fs) * var(--code-lh));
+  --diffs-line-height: var(--code-lh);
+  --diffs-overflow-override: auto;
 }
 [data-diffs-header] { display: none; }
 [data-gutter] { display: none; }
 [data-diff] { padding-block: 0; }
-[data-code] { padding-block: 1rem; scrollbar-gutter: auto; }
+[data-code] {
+  padding-block: 1rem;
+  scrollbar-gutter: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--code-scrollbar) transparent;
+}
 [data-line] { padding-inline: var(--pad); }
 [data-line]::before { left: calc((var(--pad) - 1ch) / 2); }
 :host:has([data-code]:focus-visible) {

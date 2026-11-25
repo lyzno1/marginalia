@@ -1,11 +1,13 @@
+import { attr } from './code-block.mjs'
 import { renderDiff } from './diff.mjs'
 
 // Small Markdown conventions for posts, so a post stays plain Markdown:
 //
 //   [Title](https://…)          a link alone in its paragraph  -> a link card
 //   ![alt](file.svg "caption")   an image alone in its paragraph -> a bordered figure with a caption
-//   ```css label="之前"          two or more labelled code blocks in a row -> a code pair, stacked,
-//                                each block with its label above it
+//   ```css label="之前"          a code block with a header bar holding the label (code-block.mjs);
+//                                two or more in a row -> a code pair, stacked
+//   const a = 1 // [!code highlight]   that line gets a background band (Shiki notation)
 //   ```tsx id="before"           a code block another one can be compared with
 //   ```tsx diff-from="before"    the same code changed: shown as a diff against "before"
 //   `a b`                        inline code with spaces may wrap at the spaces; without, never
@@ -19,10 +21,6 @@ const el = (tagName, properties, children = []) => ({
 })
 const text = (value) => ({ type: 'text', value })
 
-function attr(meta, name) {
-  const m = new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(meta ?? '')
-  return m ? m[1] : undefined
-}
 const label = (meta) => attr(meta, 'label')
 
 const only = (node) => {
@@ -73,13 +71,8 @@ function walk(parent) {
         run.push(kids[i++])
       i--
       if (run.length > 1) {
-        out.push(
-          el(
-            'div',
-            { className: ['code-pair'] },
-            run.map((c) => el('figure', {}, [el('figcaption', {}, [text(label(c.meta))]), c])),
-          ),
-        )
+        // each block draws its own label in its header (the Shiki transformer in code-block.mjs)
+        out.push(el('div', { className: ['code-pair'] }, run))
         continue
       }
     }
