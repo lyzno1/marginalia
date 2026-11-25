@@ -1,5 +1,6 @@
-// "删一张试试": the same card list twice. In one the dialogs live inside each card and die with
-// it; in the other one Root per dialog lives on the list and cards open it through a handle.
+// "删一张试试": the same three cards twice, in a row. In one the dialogs live inside each card
+// and die with it; in the other one Root per dialog lives on the list and cards open it through
+// a handle. Layout: prototype/grid.md.
 
 import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { Button } from '@base-ui/react/button'
@@ -16,8 +17,9 @@ interface Item {
   name: string
 }
 
-// Three cards, the fewest that show every place focus can go after a delete: the card below
-// (delete the middle one), the card above (delete the bottom one), the list (delete the last).
+// Three cards, the fewest that show every place focus can go after a delete: the card on the
+// right (delete the middle one), the card on the left (delete the last one), the list (delete
+// them all).
 const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿' },
   { id: 'b', name: '读书笔记' },
@@ -103,15 +105,16 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
     <Menu.Root>
       <Menu.Trigger
         ref={triggerRef}
-        className={styles.Button}
+        className={styles.IconButton}
         aria-label={`${item.name}：更多`}
         // where focus lands after a delete is the point, so the ring shows after a click too
         data-focus-ring="always"
         data-focus-label={`「${item.name}」的“更多”`}
       >
-        更多
+        <MoreIcon />
       </Menu.Trigger>
       <Menu.Portal>
+        {/* the button is at the card's right edge: the menu lines up with it there */}
         <Menu.Positioner sideOffset={4} align="end">
           <Menu.Popup className={styles.MenuPopup} data-demo-popup="" data-focus-label="打开的菜单">
             <Menu.Item className={styles.Item} onClick={onEdit} data-focus-label="菜单里的“编辑”">
@@ -124,6 +127,17 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
+  )
+}
+
+/** Three dots, in the text colour. Decorative: the button's name is its aria-label. */
+function MoreIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="3" cy="8" r="1.25" />
+      <circle cx="8" cy="8" r="1.25" />
+      <circle cx="13" cy="8" r="1.25" />
+    </svg>
   )
 }
 
@@ -185,7 +199,7 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
 
 function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
   return (
-    <ul role="list" className={styles.List}>
+    <ul role="list" className={styles.Grid}>
       {items.map((item) => (
         <InlineCard key={item.id} item={item} onRemove={onRemove} />
       ))}
@@ -232,7 +246,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
     <>
       <ul
         role="list"
-        className={styles.List}
+        className={styles.Grid}
         ref={list}
         tabIndex={-1}
         data-focus-label="列表"
@@ -265,7 +279,8 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
               item={payload}
               onConfirm={() => confirmDelete(payload)}
               // Cancelled: the default, back to "更多". Deleted: that button is gone, so the
-              // next card's, or the list itself when nothing is left.
+              // next card's (the one on the right, else the left), or the list itself when
+              // nothing is left.
               finalFocus={() => {
                 const target = focusAfterDelete.current
                 focusAfterDelete.current = null

@@ -14,7 +14,7 @@ detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的�
 
 ## 从一张卡片开始
 
-一列卡片，每张卡片上有个"编辑"按钮，点了弹一个编辑弹窗。
+一排卡片，每张卡片上有个"编辑"按钮，点了弹一个编辑弹窗。
 
 ```tsx
 function ItemCard({ item }) {
@@ -35,7 +35,7 @@ function ItemCard({ item }) {
 
 ## 加一个菜单
 
-后来卡片上的操作多了，"编辑"挪进了右上角的"更多"菜单，菜单里还多了一个"删除"。
+后来卡片上的操作多了，"编辑"挪进了右边的"更多"菜单，菜单里还多了一个"删除"。
 
 菜单项不能当 Trigger 用。菜单项点完菜单就关了，它自己也跟着卸载；硬套上 Trigger，它的 role 还会从 `menuitem` 变成 `button`。那就只能加 state 了：
 
@@ -200,21 +200,21 @@ Base UI 的 `FloatingFocusManager` 里有一个栈，每次有浮层打开，就
 
 Dialog 居中显示，它不关心是从哪打开的。Popover、Tooltip、PreviewCard 不一样，它们都有 Positioner，要贴着 Trigger 定位。
 
-还是这列卡片，现在每张卡片上加一个"详情"按钮，点一下就在旁边浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
+还是这排卡片，现在点一下卡片，就在它下面浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
 
 ```tsx
 const detail = Popover.createHandle<Item>()
 
 // 每张卡片上
 <Popover.Trigger handle={detail} payload={item} openOnHover>
-  详情
+  {item.name}
 </Popover.Trigger>
 
 // 列表上
 <Popover.Root handle={detail}>
   {({ payload }) => (
     <Popover.Portal>
-      <Popover.Positioner side="right" sideOffset={8}>
+      <Popover.Positioner side="bottom" sideOffset={8}>
         <Popover.Popup>
           <Popover.Viewport>
             {payload && <ItemDetail item={payload} />}
@@ -226,11 +226,11 @@ const detail = Popover.createHandle<Item>()
 </Popover.Root>
 ```
 
-只有一个 popup，从一张卡片的"详情"移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
+只有一个 popup，从一张卡片移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
 
-- Positioner 换位置。给它的 `top`、`left` 加 transition，popup 就会移到新的卡片旁边。第一次打开时 Positioner 带着 `data-instant`，这时候不用过渡。
+- Positioner 换位置。给它的 `top`、`left` 加 transition，popup 就会移到新的卡片下面。第一次打开时 Positioner 带着 `data-instant`，这时候不用过渡。
 - Popup 换尺寸。宽高写成 `--popup-width`、`--popup-height`，再给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
-- Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `down`，可以用来做往上或往下的滑动。
+- Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `right`，可以用来做往左或往右的滑动。
 
 ```css
 :root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
@@ -253,9 +253,9 @@ const detail = Popover.createHandle<Item>()
     translate 200ms var(--ease),
     opacity 100ms var(--ease);
 }
-[data-activation-direction~='down']
+[data-activation-direction~='right']
   [data-current][data-starting-style] {
-  translate: 0 30%;
+  translate: 30% 0;
   opacity: 0;
 }
 ```

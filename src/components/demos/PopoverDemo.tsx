@@ -1,7 +1,8 @@
-// "换成需要锚点定位的浮层": one Popover Root on the list, opened from every card's "详情" button
-// through a handle. It opens on click, Enter or Space, and on hover with a mouse (Base UI's
-// openOnHover ignores touch). Moving between buttons moves the one popup to the new anchor
-// instead of closing and reopening it. Design: prototype/popover.md, prototype/demo-count.md.
+// "换成需要锚点定位的浮层": one Popover Root on the list, opened from every card through a
+// handle: the whole card is the trigger. It opens on click, Enter or Space, and on hover with a
+// mouse (Base UI's openOnHover ignores touch). Moving between cards moves the one popup to the
+// new anchor instead of closing and reopening it. Design: prototype/popover.md,
+// prototype/demo-count.md, prototype/grid.md.
 
 import { Popover } from '@base-ui/react/popover'
 import { useState } from 'react'
@@ -14,8 +15,8 @@ interface Item {
   text: string
 }
 
-// Three cards, the same as the delete demo's: from the middle one the popup can slide up or
-// down. The details are two lines, three lines and one line, so it visibly grows and shrinks.
+// Three cards, the same as the delete demo's: from the middle one the popup can slide left or
+// right. The details are two lines, three lines and one line, so it visibly grows and shrinks.
 const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
   {
@@ -33,18 +34,17 @@ export default function PopoverDemo() {
     <Frame
       stage={
         <>
-          <ul role="list" className={styles.List}>
+          <ul role="list" className={styles.Grid}>
             {ITEMS.map((item) => (
-              <li key={item.id} className={styles.Card}>
-                <span className={styles.CardName}>{item.name}</span>
+              <li key={item.id}>
+                {/* named by its visible text; Base UI adds aria-haspopup and aria-expanded */}
                 <Popover.Trigger
                   handle={detail}
                   payload={item}
                   openOnHover
-                  className={`${styles.Button} ${styles.DetailTrigger}`}
-                  aria-label={`${item.name}：详情`}
+                  className={styles.CardTrigger}
                 >
-                  详情
+                  {item.name}
                 </Popover.Trigger>
               </li>
             ))}
@@ -53,9 +53,8 @@ export default function PopoverDemo() {
           <Popover.Root handle={detail}>
             {({ payload }) => (
               <Popover.Portal>
-                {/* right of the button; where there is no room (narrow windows, phones) Base UI
-                    flips it to the left */}
-                <Popover.Positioner side="right" sideOffset={8} className={styles.Positioner}>
+                {/* under the card, centred on it, so moving one card over moves it one column */}
+                <Popover.Positioner side="bottom" sideOffset={8} className={styles.Positioner}>
                   <Popover.Popup className={styles.Popover} data-demo-popup="">
                     <Popover.Viewport className={styles.Viewport}>
                       {payload && (
