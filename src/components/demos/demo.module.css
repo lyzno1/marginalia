@@ -7,32 +7,13 @@
    --transform-origin. With reduced motion the site turns transitions off, so popups simply
    appear and disappear. */
 
-.Frame,
-.MenuPopup,
-.Dialog,
-.Backdrop,
-.Positioner {
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* floating layers: the site's border, plus a shadow just strong enough to lift them */
-  --float-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
-}
-@media (prefers-color-scheme: dark) {
-  .Frame,
-  .MenuPopup,
-  .Dialog,
-  .Positioner {
-    --float-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-  }
-}
-
 /* ---------- frame: stage on top, a strip of controls and status below ---------- */
 .Frame {
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  /* border, radius and background: the shared box rule in style.css ([data-demo-frame]) */
   overflow: clip;
 }
 .Stage {
-  padding: 1.25rem 1rem;
+  padding: 1.25rem var(--pad);
   background: var(--bg);
 }
 .Bar {
@@ -40,10 +21,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem 0.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem var(--pad);
   background: var(--inline);
-  border-top: 1px solid var(--line);
-  font-size: 0.875rem;
+  border-top: var(--border);
+  font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--tx-2);
 }
@@ -66,8 +47,8 @@
   justify-content: center;
   height: 2rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border: var(--border);
+  border-radius: var(--radius-control);
   background: var(--inline);
   color: var(--tx);
   font: inherit;
@@ -97,7 +78,7 @@
   appearance: none;
   padding: 0;
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-link);
   background: none;
   color: var(--tx-2);
   font: inherit;
@@ -112,10 +93,10 @@
 
 /* ---------- versions as tabs (Base UI Tabs), above the stage ---------- */
 .Top {
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem var(--pad);
   background: var(--inline);
-  border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
+  border-bottom: var(--border);
+  font-size: var(--fs-small);
   line-height: 1.6;
 }
 .TabList {
@@ -124,15 +105,15 @@
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border: var(--border);
+  border-radius: var(--radius-control);
   background: var(--bg);
 }
 .Tab {
   appearance: none;
   padding: 0.125rem 0.625rem;
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--tx-2);
   font: inherit;
@@ -154,14 +135,14 @@
   left: var(--active-tab-left);
   width: var(--active-tab-width);
   height: var(--active-tab-height);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   background: var(--hover);
   transition:
     left 200ms var(--ease),
     width 200ms var(--ease);
 }
 .Panel {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
 }
 .Panel:focus-visible {
   outline-offset: 6px;
@@ -173,15 +154,15 @@
   gap: 0.5rem;
   padding: 0;
   list-style: none;
-  border-radius: 0.625rem;
+  border-radius: var(--radius-sm);
 }
 .Card {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.5rem 0.5rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border: var(--border);
+  border-radius: var(--radius-sm);
   background: var(--bg);
 }
 .CardName {
@@ -205,8 +186,8 @@
   box-sizing: border-box;
   min-width: 7.5rem;
   padding: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border: var(--border);
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
@@ -229,7 +210,7 @@
   align-items: center;
   height: 2rem;
   padding: 0 0.625rem;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-xs);
   outline: none;
   cursor: default;
   user-select: none;
@@ -242,13 +223,8 @@
 .Backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.24);
+  background: var(--scrim);
   transition: opacity 200ms var(--ease);
-}
-@media (prefers-color-scheme: dark) {
-  .Backdrop {
-    background: rgb(0 0 0 / 0.56);
-  }
 }
 .Backdrop[data-starting-style],
 .Backdrop[data-ending-style] {
@@ -260,9 +236,9 @@
   left: 50%;
   box-sizing: border-box;
   width: min(22rem, calc(100vw - 2rem));
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  padding: var(--pad);
+  border: var(--border);
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
@@ -291,8 +267,8 @@
   height: 2.25rem;
   margin-top: 0.75rem;
   padding: 0 0.625rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border: var(--border);
+  border-radius: var(--radius-control);
   background: var(--inline);
   color: var(--tx);
   font: inherit;
@@ -316,7 +292,7 @@
   list-style: none;
 }
 .Title {
-  border-radius: 0.25rem;
+  border-radius: var(--radius-link);
   color: var(--tx);
   font-weight: 600;
   text-decoration: underline;
@@ -345,8 +321,8 @@
   box-sizing: border-box;
   width: var(--popup-width, auto);
   height: var(--popup-height, auto);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border: var(--border);
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
@@ -397,7 +373,7 @@
 .PreviewBody {
   box-sizing: border-box;
   width: 15rem;
-  padding: 0.75rem 0.875rem;
+  padding: 0.75rem var(--pad);
 }
 .PreviewName {
   font-weight: 600;
@@ -409,5 +385,5 @@
 .PreviewMeta {
   margin-top: 0.5rem;
   color: var(--tx-3);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }

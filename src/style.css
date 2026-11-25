@@ -1,5 +1,8 @@
-/* marginalia prototype — one column, one size, no accent color */
+/* marginalia: one column, one type size, no accent colour.
+   Every page shares one column and these tokens (prototype/proposal.md, section 4, plan B).
+   Pages don't carry their own numbers: a value used twice lives here. */
 :root {
+  /* colour */
   --bg: #fbfaf8;
   --tx: #1f1e1c;
   --tx-2: #6b6862;
@@ -7,10 +10,44 @@
   --line: #e7e4df;
   --inline: #f4f2ee;
   --hover: #efece7;
+
+  /* type: one size for text and headings; small grey text and code are the only others */
+  --sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  --fs: 17px;
+  --lh: 1.8;
+  --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
+  --fs-small: calc(var(--fs) * 0.875); /* meta, captions, footer */
+  --code-fs: 15px; /* the longest line in the first post, 63 characters, is 569px */
+  --code-lh: 1.7;
+
+  /* layout: 40 characters of body text a line (17px x 40 = 680px), the clreq and WCAG limit */
+  --col: calc(var(--fs) * 40);
+  --gutter: 1rem; /* page edge */
+  --pad: 1.25rem; /* inside every box: code, diff, demo, link card, post card */
+  --space-block: 1.5rem; /* above and below a box in running text */
+
+  /* shape */
+  --border: 1px solid var(--line);
+  --rule: 2px solid var(--line); /* quote and source lists: a line down the left */
+  --radius: 0.75rem; /* boxes: code, diff, demo frame, link and post cards, images, dialogs */
+  --radius-sm: 0.625rem; /* things inside a box, and menus */
+  --radius-control: 0.5rem; /* buttons, inputs, the tab list */
+  --radius-xs: 0.375rem; /* inline code, tabs, menu items */
+  --radius-link: 0.25rem; /* the focus ring around a text link or a text-like button */
+
+  /* floating layers lift off the page with the border plus this */
+  --float-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
+  --scrim: rgb(0 0 0 / 0.24); /* behind a dialog */
+  --scrim-photo: rgb(0 0 0 / 0.72); /* behind a photo opened large */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   /* Keyboard focus: the secondary text colour, so no accent colour. It is about 5:1 against
      the page in both themes, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
   --focus-ring: 2px solid var(--tx-2);
   --focus-offset: 2px;
+
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -22,6 +59,20 @@
     --line: #2b2a28;
     --inline: #1d1c1b;
     --hover: #242321;
+    --float-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+    --scrim: rgb(0 0 0 / 0.56);
+  }
+}
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+/* phones: boxes reach the screen edges and pad by the page gutter, so code starts where text does */
+@media (max-width: 39.99rem) {
+  :root {
+    --pad: var(--gutter);
+    --code-fs: 13px;
   }
 }
 
@@ -36,17 +87,12 @@ html {
 body {
   background: var(--bg);
   color: var(--tx);
-  font:
-    16px/1.75 -apple-system,
-    BlinkMacSystemFont,
-    'SF Pro Text',
-    'PingFang SC',
-    'Helvetica Neue',
-    sans-serif;
+  font: var(--fs) / var(--lh) var(--sans);
   -webkit-font-smoothing: antialiased;
   text-autospace: normal;
 }
-p {
+p,
+li {
   text-wrap: pretty;
 }
 img {
@@ -68,6 +114,9 @@ a {
     text-decoration-color 140ms,
     background-color 140ms;
 }
+a:hover {
+  text-decoration-color: currentColor;
+}
 /* One focus style for everything that can take focus, shown only for keyboard focus. An
    element's own border-radius shapes the ring; plain text links get a small one. */
 :focus-visible,
@@ -76,13 +125,7 @@ a {
   outline-offset: var(--focus-offset);
 }
 a:not([class]):focus-visible {
-  border-radius: 0.25rem;
-}
-a:hover {
-  text-decoration-color: currentColor;
-}
-.plain {
-  text-decoration: none;
+  border-radius: var(--radius-link);
 }
 
 .icon {
@@ -91,16 +134,148 @@ a:hover {
   flex: none;
   vertical-align: -0.12em;
 }
-
-.page {
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 0 1rem;
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-@media (min-width: 40rem) {
-  .page {
-    padding: 0 1.5rem;
-  }
+
+/* ---------- the one column ---------- */
+.page {
+  max-width: calc(var(--col) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* small grey text: dates, meta lines, captions */
+.meta,
+.date,
+.back,
+.sources h2,
+.day-date,
+.foot,
+figcaption {
+  font-size: var(--fs-small);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  color: var(--tx-3);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.meta a {
+  color: var(--tx-3);
+  text-decoration: none;
+}
+.meta a:hover {
+  color: var(--tx-2);
+}
+.meta .sep::before {
+  content: '·';
+}
+
+/* ---------- boxes: one frame for code, diff, demos, link and post cards ---------- */
+.link,
+.post-block,
+.prose pre,
+figure.diff diffs-container,
+[data-demo-frame] {
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--inline);
+}
+
+/* link preview */
+.links {
+  display: grid;
+  gap: 0.5rem;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.5rem var(--pad);
+  text-decoration: none;
+  line-height: 1.5;
+}
+.link:hover {
+  background: var(--hover);
+}
+.link .icon {
+  color: var(--tx-3);
+}
+.link-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.link-host {
+  flex: none;
+  margin-left: auto;
+  padding-left: 0.5rem;
+  color: var(--tx-3);
+  font-size: var(--fs-small);
+}
+
+/* images: no cap on count */
+.gallery {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(3, 1fr);
+}
+.gallery.n1 {
+  grid-template-columns: 1fr;
+  max-width: 22rem;
+}
+.gallery.n2,
+.gallery.n4 {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 28rem;
+}
+.gallery button {
+  all: unset;
+  cursor: zoom-in;
+  display: block;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--inline);
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 200ms;
+}
+.gallery.n1 img {
+  aspect-ratio: 4 / 3;
+}
+.gallery button:hover img {
+  transform: scale(1.025);
+}
+
+dialog.lightbox {
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(92vw, 60rem);
+  max-height: 90vh;
+}
+dialog.lightbox::backdrop {
+  background: var(--scrim-photo);
+}
+dialog.lightbox img {
+  max-height: 90vh;
+  border-radius: var(--radius);
+  cursor: zoom-out;
 }
 
 /* ---------- card ---------- */
@@ -121,7 +296,7 @@ a:hover {
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 50%;
-  border: 1px solid var(--line);
+  border: var(--border);
 }
 .name {
   font-size: 1em;
@@ -149,395 +324,7 @@ a:hover {
   color: var(--tx);
 }
 
-/* ---------- feed ---------- */
-.feed {
-  margin-top: 3.5rem;
-}
-.day {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.5rem;
-  padding-bottom: 2.5rem;
-}
-.day-date {
-  color: var(--tx-3);
-  font-size: 0.875rem;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.75;
-}
-.day-date .year {
-  display: block;
-}
-.entries {
-  display: grid;
-  gap: 1.75rem;
-}
-@media (min-width: 40rem) {
-  .day {
-    grid-template-columns: 5.5rem 1fr;
-    gap: 1.5rem;
-  }
-  .day-date {
-    position: sticky;
-    top: 1.5rem;
-    align-self: start;
-    font-size: 1em;
-    padding-top: 0;
-  }
-}
-
-.entry {
-  position: relative;
-  border-radius: 0.75rem;
-  margin: -0.5rem -0.75rem;
-  padding: 0.5rem 0.75rem;
-  transition: background-color 600ms;
-}
-.entry:target {
-  background: var(--hover);
-}
-.entry > * + * {
-  margin-top: 0.625rem;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-  color: var(--tx-3);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
-}
-.meta a {
-  color: var(--tx-3);
-  text-decoration: none;
-}
-.meta a:hover {
-  color: var(--tx-2);
-}
-.meta .sep::before {
-  content: '·';
-}
-
-/* link preview */
-.links {
-  display: grid;
-  gap: 0.5rem;
-}
-.link {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--inline);
-  text-decoration: none;
-  line-height: 1.5;
-  min-width: 0;
-}
-.link:hover {
-  background: var(--hover);
-}
-.link .icon {
-  color: var(--tx-3);
-}
-.link-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.link-host {
-  color: var(--tx-3);
-  font-size: 0.875rem;
-  flex: none;
-  margin-left: auto;
-  padding-left: 0.5rem;
-}
-
-/* images: no cap on count */
-.gallery {
-  display: grid;
-  gap: 0.375rem;
-  grid-template-columns: repeat(3, 1fr);
-}
-.gallery.n1 {
-  grid-template-columns: 1fr;
-  max-width: 22rem;
-}
-.gallery.n2,
-.gallery.n4 {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: 28rem;
-}
-.gallery button {
-  all: unset;
-  cursor: zoom-in;
-  display: block;
-  border-radius: 0.625rem;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  background: var(--inline);
-}
-.gallery img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  transition: transform 200ms;
-}
-.gallery.n1 img {
-  aspect-ratio: 4 / 3;
-}
-.gallery button:hover img {
-  transform: scale(1.025);
-}
-
-/* article row in the feed */
-.post-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-.post-row .icon {
-  color: var(--tx-3);
-  align-self: center;
-}
-.post-row:hover .post-title {
-  text-decoration: underline;
-  text-decoration-color: var(--tx-3);
-  text-underline-offset: 0.2em;
-}
-
-/* lightbox */
-dialog.lightbox {
-  margin: auto;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  max-width: min(92vw, 60rem);
-  max-height: 90vh;
-}
-dialog.lightbox::backdrop {
-  background: rgb(0 0 0 / 0.72);
-}
-dialog.lightbox img {
-  max-height: 90vh;
-  border-radius: 0.75rem;
-  cursor: zoom-out;
-}
-
-/* ---------- footer ---------- */
-.foot {
-  margin: 1rem 0 0;
-  padding: 1.5rem 0 3rem;
-  color: var(--tx-3);
-  font-size: 0.8125rem;
-  line-height: 1.8;
-}
-.foot::before {
-  content: '· · ·';
-  display: block;
-  text-align: center;
-  letter-spacing: 0.25em;
-  margin-bottom: 1.5rem;
-}
-.foot a {
-  color: var(--tx-2);
-}
-
-/* ---------- article page ---------- */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-top: 3rem;
-  color: var(--tx-2);
-  text-decoration: none;
-  font-size: 0.875rem;
-}
-.back:hover {
-  color: var(--tx);
-}
-.article {
-  max-width: 36rem;
-  margin-top: 2rem;
-}
-.article h1 {
-  font-size: 1em;
-  font-weight: 500;
-  text-wrap: balance;
-}
-.article .date {
-  color: var(--tx-3);
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-  font-variant-numeric: tabular-nums;
-}
-.prose {
-  margin-top: 1.75rem;
-}
-.prose > * + * {
-  margin-top: 1.25em;
-}
-.prose blockquote {
-  padding-left: 1rem;
-  border-left: 2px solid var(--line);
-  color: var(--tx-2);
-}
-.sources {
-  max-width: 36rem;
-  margin-top: 3rem;
-}
-.sources h2 {
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: var(--tx-3);
-  margin-bottom: 1rem;
-}
-.sources ul {
-  display: grid;
-  gap: 1rem;
-}
-.sources li {
-  padding-left: 1rem;
-  border-left: 2px solid var(--line);
-}
-.sources .meta {
-  margin-top: 0.125rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
-
-.foot a {
-  white-space: nowrap;
-}
-@media (max-width: 39.99rem) {
-  .day-date .year {
-    display: inline;
-  }
-  .day-date .year::after {
-    content: ' 年 ';
-  }
-}
-
-/* ---------- long-form prose (post.html) ---------- */
-:root {
-  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-}
-.article .summary {
-  color: var(--tx-2);
-  margin-top: 0.75rem;
-}
-.prose h2 {
-  font-size: 1em;
-  font-weight: 600;
-  margin-top: 2.5em;
-}
-.prose h3 {
-  font-size: 1em;
-  font-weight: 500;
-  color: var(--tx-2);
-  margin-top: 2em;
-}
-.prose h2 + *,
-.prose h3 + * {
-  margin-top: 0.5em;
-}
-/* lists written in Markdown have no class; a demo's own lists are left alone */
-.prose ul:not([class]),
-.prose ol:not([class]) {
-  padding-left: 1.25rem;
-}
-.prose ul:not([class]) {
-  list-style: disc;
-}
-.prose ol:not([class]) {
-  list-style: decimal;
-}
-.prose :is(ul, ol):not([class]) > li + li {
-  margin-top: 0.25em;
-}
-.prose li::marker {
-  color: var(--tx-3);
-}
-.prose code {
-  font-family: var(--mono);
-  font-size: 0.875em;
-  background: var(--inline);
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  padding: 0.05em 0.35em;
-}
-.prose pre {
-  background: var(--inline);
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  padding: 0.75rem 1rem;
-  overflow-x: auto;
-  font: 0.875rem/1.7 var(--mono);
-  tab-size: 2;
-}
-.prose pre code {
-  font-size: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-}
-.code-pair {
-  display: grid;
-  gap: 0.75rem;
-}
-.code-pair figcaption,
-.prose figure > figcaption {
-  color: var(--tx-3);
-  font-size: 0.875rem;
-}
-.code-pair figure > figcaption {
-  margin-bottom: 0.25rem;
-}
-.prose figure.media > figcaption {
-  margin-top: 0.5rem;
-  text-align: center;
-}
-.prose figure.media img,
-.prose figure.media svg {
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--inline);
-}
-.prose .links {
-  margin-top: 1em;
-}
-.sample-note {
-  color: var(--tx-3);
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-}
-.prose :not(pre) > code {
-  white-space: nowrap;
-}
-/* Inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
-   it .spaced. A single token never splits. */
-.prose :not(pre) > code.spaced {
-  white-space: normal;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-/* ---------- home page: one thread lane (from index-thread.html) ---------- */
-/* Thread variant: a lane between date and text draws notes that reply to each other
-     as one line, ending in the post they grew into. Everything else is index.html. */
+/* ---------- home: the feed and its one thread lane ---------- */
 .t {
   margin-top: 3.5rem;
 }
@@ -547,61 +334,77 @@ dialog.lightbox img {
   grid-template-areas: 'lane date' 'lane body';
   column-gap: 0.75rem;
 }
-@media (min-width: 40rem) {
-  .row {
-    grid-template-columns: 5.5rem 1.25rem 1fr;
-    grid-template-areas: 'date lane body';
-    column-gap: 0.75rem;
-  }
-}
-.row .day-date {
+.day-date {
   grid-area: date;
-  position: static;
-  line-height: 1.75rem;
+  color: var(--tx-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-h);
 }
-.row .day-date:empty {
-  display: none;
+.day-date .year {
+  display: block;
+}
+/* phones: the date sits above the note, on one line */
+@media (max-width: 39.99rem) {
+  .day-date .year {
+    display: inline;
+  }
+  .day-date .year::after {
+    content: ' 年 ';
+  }
 }
 .row .body {
   grid-area: body;
-  padding-bottom: 2.25rem;
   min-width: 0;
+  padding-bottom: 2.25rem;
 }
 .row:last-child .body {
   padding-bottom: 0.5rem;
 }
+
+.entry {
+  position: relative;
+  margin: -0.5rem -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  transition: background-color 600ms;
+}
 .row:target .entry {
   background: var(--hover);
 }
+.entry > * + * {
+  margin-top: 0.625rem;
+}
 
-/* the lane: a 1px line and a dot on the first line of the row */
+/* the lane: a 1px line, and a dot level with the middle of the row's first line */
 .lane {
+  --dot-y: calc(var(--line-h) / 2);
   grid-area: lane;
   position: relative;
 }
 .lane::before {
   content: '';
   position: absolute;
+  top: 0;
+  bottom: 0;
   left: 50%;
   width: 1px;
   margin-left: -0.5px;
   background: var(--tx-3);
-  top: 0;
-  bottom: 0;
 }
 .lane.none::before {
   display: none;
 }
 .lane.top::before {
-  top: 0.875rem;
-} /* newest end of a thread */
+  top: var(--dot-y); /* newest end of a thread */
+}
 .lane.bottom::before {
   bottom: auto;
-  height: 0.875rem;
-} /* where the thread began */
+  height: var(--dot-y); /* where the thread began */
+}
 .lane i {
   position: absolute;
-  top: 0.875rem;
+  top: var(--dot-y);
   left: 50%;
   width: 7px;
   height: 7px;
@@ -633,54 +436,135 @@ dialog.lightbox img {
 
 /* articles are blocks, not a line of small print */
 .post-block {
+  --title-y: calc(1px + 0.75rem); /* border + top padding: where the title's line starts */
   display: block;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--inline);
+  padding: 0.75rem var(--pad);
   text-decoration: none;
 }
 .post-block:hover {
   background: var(--hover);
 }
-.post-block .post-title {
+.post-title {
   display: block;
   font-weight: 600;
 }
-.post-block .post-excerpt {
+.post-excerpt {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: var(--tx-2);
   margin-top: 0.25rem;
+  color: var(--tx-2);
 }
 .entry > .post-block + .meta {
   margin-top: 0.5rem;
 }
+
 @media (min-width: 40rem) {
-  /* desktop: put the post node level with the title inside the block */
-  /* 1px border + 0.75rem padding + half a 1.75rem line = the title's middle */
-  .row.is-post .lane i,
-  .row.is-post .lane.top::before {
-    top: calc(1.625rem + 1px);
+  .row {
+    grid-template-columns: 5.5rem 1.25rem 1fr;
+    grid-template-areas: 'date lane body';
+  }
+  .day-date {
+    font-size: 1em;
+  }
+  /* a post's dot and date sit level with the title inside its block */
+  .row.is-post .lane {
+    --dot-y: calc(1px + 0.75rem + var(--line-h) / 2);
   }
   .row.is-post .day-date {
-    padding-top: calc(0.75rem + 1px);
+    padding-top: calc(1px + 0.75rem);
   }
 }
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+/* Wide screens: the date and the lane hang in the left margin, so notes, post blocks and
+   the card all start at the column's edge, like an article's text. */
+@media (min-width: 64rem) {
+  .row {
+    display: block;
+    position: relative;
+  }
+  /* as a block, the entry's -0.5rem top margin would collapse through .body */
+  .row .body {
+    display: flow-root;
+  }
+  .row .day-date {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 2.75rem);
+    width: 6rem;
+    text-align: right;
+  }
+  .row .lane {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(100% + 0.75rem);
+    width: 1.25rem;
+  }
+}
+/* ---------- footer ---------- */
+.foot {
+  margin: 1rem 0 0;
+  padding: 1.5rem 0 3rem;
+  color: var(--tx-3);
+}
+.foot::before {
+  content: '· · ·';
+  display: block;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  letter-spacing: 0.25em;
+}
+.foot a {
+  color: var(--tx-2);
   white-space: nowrap;
 }
 
-/* ---------- a note's own page (no prototype; built from the pieces above) ---------- */
+/* ---------- article and note pages ---------- */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 3rem;
+  color: var(--tx-2);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--tx);
+}
+.article {
+  margin-top: 2rem;
+}
+.article h1 {
+  font-size: 1em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.date {
+  margin-top: 0.25rem;
+  color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+}
 .note-page .note > * + * {
   margin-top: 0.625rem;
+}
+
+/* notes a post grew from; a note page's thread */
+.sources {
+  margin-top: 3rem;
+}
+.sources h2 {
+  margin-bottom: 1rem;
+  font-weight: 400;
+  color: var(--tx-3);
+}
+.sources ul {
+  display: grid;
+  gap: 1rem;
+}
+.sources li {
+  padding-left: 1rem;
+  border-left: var(--rule);
 }
 .sources li.current {
   border-left-color: var(--tx-2);
@@ -688,67 +572,114 @@ dialog.lightbox img {
 .sources li.grown p:first-child a {
   font-weight: 600;
 }
-
-/* ---------- a sample post's disclaimer, written as <p class="sample-note"> at the top ---------- */
-.prose:has(> .sample-note:first-child) {
-  margin-top: 0.25rem;
+.sources .meta {
+  margin-top: 0.125rem;
 }
-.prose > .sample-note + * {
+
+/* ---------- long-form prose ---------- */
+.prose {
   margin-top: 1.75rem;
 }
+.prose > * + * {
+  margin-top: 1.25em;
+}
+.prose h2 {
+  font-size: 1em;
+  font-weight: 600;
+  margin-top: 2.5em;
+}
+.prose h3 {
+  font-size: 1em;
+  font-weight: 500;
+  color: var(--tx-2);
+  margin-top: 2em;
+}
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.5em;
+}
+.prose blockquote {
+  padding-left: 1rem;
+  border-left: var(--rule);
+  color: var(--tx-2);
+}
+/* lists written in Markdown have no class; a demo's own lists are left alone */
+.prose ul:not([class]),
+.prose ol:not([class]) {
+  padding-left: 1.25em;
+}
+.prose ul:not([class]) {
+  list-style: disc;
+}
+.prose ol:not([class]) {
+  list-style: decimal;
+}
+.prose :is(ul, ol):not([class]) > li + li {
+  margin-top: 0.375em;
+}
+.prose li::marker {
+  color: var(--tx-3);
+}
+.prose figure > figcaption {
+  color: var(--tx-3);
+}
+.prose figure.media > figcaption {
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.prose figure.media img,
+.prose figure.media svg {
+  width: 100%;
+  height: auto;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--inline);
+}
 
-/* ---------- interactive demos in .mdx posts ---------- */
-/* An island is an inline custom element by default; the demo is a block like a code block. */
+/* inline code: monochrome, 0.875 of the text */
+.prose code {
+  padding: 0.05em 0.35em;
+  border: var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--inline);
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+.prose :not(pre) > code {
+  white-space: nowrap;
+}
+/* inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
+   it .spaced. A single token never splits. */
+.prose :not(pre) > code.spaced {
+  white-space: normal;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* boxes in running text get a little more room than paragraphs */
+.prose > :is(pre, .code-pair, figure.diff, astro-island, .links) {
+  margin-top: var(--space-block);
+}
+.prose > :is(pre, .code-pair, figure.diff, astro-island, .links) + * {
+  margin-top: var(--space-block);
+}
+/* an island is an inline custom element by default; a demo is a block like a code block */
 .prose > astro-island {
   display: block;
 }
 
-/* ---------- post page: a 40rem text column; code and demos reach out to 48rem ---------- */
-.page-post {
-  max-width: calc(48rem + 3rem);
-}
-.page-post > .back {
-  margin-left: max(0px, calc((100% - 40rem) / 2));
-}
-.page-post > .sources,
-.page-post > .foot {
-  max-width: 40rem;
-  margin-inline: auto;
-}
-.page-post .article {
-  max-width: none;
-  display: grid;
-  grid-template-columns: 1fr min(40rem, 100%) 1fr;
-}
-.page-post .article > *,
-.page-post .prose > * {
-  grid-column: 2;
-  min-width: 0;
-}
-/* the prose's children join the article's grid, so wide blocks can span all three columns */
-.page-post .prose {
-  display: contents;
-}
-.page-post .prose > :first-child {
-  margin-top: 1.75rem;
-}
-.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 48rem;
-  justify-self: center;
-}
-.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
-  margin-top: 1.5rem;
-}
-.page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) + * {
-  margin-top: 1.5rem;
-}
-
-/* ---------- code blocks: the one place colour is allowed ---------- */
+/* code blocks: the one place colour is allowed (Shiki, Pierre themes) */
 .prose pre {
-  border-radius: 0.75rem;
-  padding: 1rem 1.25rem;
+  padding: 1rem var(--pad);
+  overflow-x: auto;
+  font: var(--code-fs) / var(--code-lh) var(--mono);
+  tab-size: 2;
+}
+.prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
 }
 .astro-code span[style] {
   color: var(--shiki-light);
@@ -758,42 +689,43 @@ dialog.lightbox img {
     color: var(--shiki-dark);
   }
 }
+.code-pair {
+  display: grid;
+  gap: 0.75rem;
+}
+.code-pair figure > figcaption {
+  margin-bottom: 0.25rem;
+}
 figure.diff diffs-container {
   display: block;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
   overflow: hidden;
 }
 figure.diff figcaption {
-  max-width: 40rem;
-  margin: 0.5rem auto 0;
+  margin-top: 0.5rem;
   color: var(--tx-3);
-  font-size: 0.875rem;
 }
 figure.diff figcaption code {
   white-space: nowrap;
 }
 
-/* phones: code and demos run edge to edge, so long lines get the whole screen */
+/* phones: code, diff and demos reach the screen edges; inside, --pad equals the gutter */
 @media (max-width: 39.99rem) {
-  .page-post .prose > :is(pre, .code-pair, figure.diff, astro-island) {
-    width: auto;
-    max-width: none;
-    margin-inline: -1rem;
-    justify-self: stretch;
+  .prose > :is(pre, .code-pair, figure.diff, astro-island) {
+    margin-inline: calc(-1 * var(--gutter));
   }
-  .page-post .prose pre,
-  .page-post figure.diff diffs-container,
-  .page-post [data-demo-frame] {
+  .prose pre,
+  figure.diff diffs-container,
+  [data-demo-frame] {
     border-radius: 0;
     border-inline: 0;
   }
-  .page-post .prose pre {
-    padding-inline: 1rem;
-    font-size: 0.8125rem;
+  .prose :is(.code-pair, figure.diff) figcaption {
+    padding-inline: var(--gutter);
   }
-  .page-post figure.diff figcaption,
-  .page-post .code-pair figcaption {
-    padding-inline: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

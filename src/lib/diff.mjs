@@ -2,7 +2,8 @@
 // is declarative shadow DOM, so no client script is loaded for it.
 import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 
-// Inside the diff's shadow root: the site's code-block colours and type, and no file header,
+// Inside the diff's shadow root: the site's code-block colours and type (the tokens inherit
+// through the shadow boundary, so phones get the smaller code size too), and no file header,
 // whose icon and +/- counts would put colour outside the code.
 const CSS = `
 :host {
@@ -11,8 +12,8 @@ const CSS = `
   --diffs-light: var(--tx);
   --diffs-dark: var(--tx);
   --diffs-font-family: var(--mono);
-  --diffs-font-size: 13.5px;
-  --diffs-line-height: 23px;
+  --diffs-font-size: var(--code-fs);
+  --diffs-line-height: calc(var(--code-fs) * var(--code-lh));
 }
 [data-diffs-header] { display: none; }
 [data-diff] { padding-block: 12px; }`
