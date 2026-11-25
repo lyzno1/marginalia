@@ -162,9 +162,6 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
       <AlertDialog.Backdrop className={styles.Backdrop} />
       <AlertDialog.Popup className={styles.Dialog} data-demo-popup="" finalFocus={finalFocus}>
         <AlertDialog.Title className={styles.DialogTitle}>删除「{item.name}」？</AlertDialog.Title>
-        <AlertDialog.Description className={styles.DialogText}>
-          删了之后，这张卡片会从列表里消失。
-        </AlertDialog.Description>
         <div className={styles.Actions}>
           <AlertDialog.Close className={styles.Button} data-focus-label="确认弹窗里的“取消”">
             取消
