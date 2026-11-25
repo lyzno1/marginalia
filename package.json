@@ -1,0 +1,17 @@
+{
+  "name": "marginalia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "packageManager": "pnpm@12.23.0",
+  "devDependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/rss": "4.0.19",
+    "astro": "7.4.13"
+  }
+}

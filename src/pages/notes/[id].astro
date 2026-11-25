@@ -1,0 +1,56 @@
+---
+// One note on its own page: the address its time links to.
+import { render } from 'astro:content'
+import Base from '../../layouts/Base.astro'
+import NoteExtras from '../../components/NoteExtras.astro'
+import { site } from '../../site'
+import { excerpt, fullDate, loadSite, monthDay, noteHref, postHref, type Item } from '../../lib/content'
+
+export async function getStaticPaths() {
+  const s = await loadSite()
+  return s.items.filter((i) => i.kind === 'note').map((item) => ({ params: { id: item.id }, props: { item } }))
+}
+
+const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
+const { threadOf } = await loadSite()
+const thread = threadOf(item)
+const { Content } = await render(item.entry)
+---
+<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} description={excerpt(item.entry.body ?? '', 80)}>
+  <a class="back" href={`/#n-${item.id}`}><span aria-hidden="true">←</span>{site.name}</a>
+
+  <article class="article note-page">
+    <div class="note">
+      <Content />
+      <NoteExtras note={item.entry} />
+      <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
+    </div>
+  </article>
+
+  {thread && (
+    <section class="sources">
+      <h2>{thread.post ? '这条线' : '这条线，还在接着说'}</h2>
+      <ul>
+        {thread.items.map((t) =>
+          t.kind === 'post' ? (
+            <li class="grown">
+              <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
+              <p class="meta"><span>长成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
+            </li>
+          ) : (
+            <li class:list={{ current: t.id === item.id }} aria-current={t.id === item.id ? 'true' : undefined}>
+              <Fragment set:html={t.entry.rendered?.html} />
+              <p class="meta">
+                {t.id === item.id ? (
+                  <span>{monthDay(t.stamp)} {t.stamp.time} · 这一条</span>
+                ) : (
+                  <a href={noteHref(t.id)}>{monthDay(t.stamp)} {t.stamp.time}</a>
+                )}
+              </p>
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
+  )}
+</Base>

@@ -1,0 +1,22 @@
+---
+// A note's optional links and images, under its text.
+import { imageItem, linkCard, type Note } from '../lib/content'
+
+const { note } = Astro.props as { note: Note }
+const links = note.data.links.map(linkCard)
+const images = note.data.images.map(imageItem)
+---
+{links.length > 0 && (
+  <div class="links">
+    {links.map((l) => (
+      <a class="link" href={l.url}><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg><span class="link-title">{l.title}</span><span class="link-host">{l.host}</span></a>
+    ))}
+  </div>
+)}
+{images.length > 0 && (
+  <div class={`gallery n${images.length}`}>
+    {images.map((img) => (
+      <button type="button" aria-label="看大图"><img src={img.src} alt={img.alt} loading="lazy" /></button>
+    ))}
+  </div>
+)}
