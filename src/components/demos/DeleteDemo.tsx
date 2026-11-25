@@ -2,8 +2,11 @@
 // it; in the other one Root per dialog lives on the list and cards open it through a handle.
 
 import { AlertDialog } from '@base-ui/react/alert-dialog'
+import { Button } from '@base-ui/react/button'
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
+import { Toggle } from '@base-ui/react/toggle'
+import { ToggleGroup } from '@base-ui/react/toggle-group'
 import { useCallback, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { Frame, useFocusLabel, usePrefersReducedMotion } from './Frame'
 import styles from './demo.module.css'
@@ -49,28 +52,26 @@ export default function DeleteDemo() {
         }
         bar={
           <>
-            <span className={styles.Tabs} role="group" aria-label="写法">
-              <button
-                type="button"
-                className={styles.Tab}
-                aria-pressed={version === 'inline'}
-                onClick={() => reset('inline')}
-              >
+            <ToggleGroup
+              className={styles.Toggles}
+              aria-label="写法"
+              value={[version]}
+              onValueChange={(value) => {
+                const next = value[0] as Version | undefined
+                if (next && next !== version) reset(next)
+              }}
+            >
+              <Toggle className={styles.Toggle} value="inline">
                 弹窗写在卡片里
-              </button>
-              <button
-                type="button"
-                className={styles.Tab}
-                aria-pressed={version === 'handle'}
-                onClick={() => reset('handle')}
-              >
+              </Toggle>
+              <Toggle className={styles.Toggle} value="handle">
                 Root 挂在列表上
-              </button>
-            </span>
+              </Toggle>
+            </ToggleGroup>
             <span className={styles.Spacer} />
-            <button type="button" className={styles.TextButton} onClick={() => reset()}>
+            <Button className={styles.TextButton} onClick={() => reset()}>
               重来
-            </button>
+            </Button>
             <p className={styles.Status} aria-live="polite">
               {focus === null ? (
                 '焦点在哪，这里会写出来。打开“更多”，删一张试试。'
@@ -104,7 +105,7 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
     <Menu.Root>
       <Menu.Trigger
         ref={triggerRef}
-        className={styles.Button}
+        className={`${styles.Button} ${styles.More}`}
         aria-label={`${item.name}：更多`}
         data-focus-label={`「${item.name}」的“更多”按钮`}
       >

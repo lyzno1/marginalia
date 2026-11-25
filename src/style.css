@@ -7,6 +7,10 @@
   --line: #e7e4df;
   --inline: #f4f2ee;
   --hover: #efece7;
+  /* Keyboard focus: the secondary text colour, so no accent colour. It is about 5:1 against
+     the page in both themes, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
+  --focus-ring: 2px solid var(--tx-2);
+  --focus-offset: 2px;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -63,6 +67,16 @@ a {
     color 140ms,
     text-decoration-color 140ms,
     background-color 140ms;
+}
+/* One focus style for everything that can take focus, shown only for keyboard focus. An
+   element's own border-radius shapes the ring; plain text links get a small one. */
+:focus-visible,
+.gallery button:focus-visible /* its `all: unset` would otherwise win */ {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+a:not([class]):focus-visible {
+  border-radius: 0.25rem;
 }
 a:hover {
   text-decoration-color: currentColor;
@@ -267,10 +281,6 @@ a:hover {
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--inline);
-}
-.gallery button:focus-visible {
-  outline: 2px solid var(--tx-2);
-  outline-offset: 2px;
 }
 .gallery img {
   width: 100%;
