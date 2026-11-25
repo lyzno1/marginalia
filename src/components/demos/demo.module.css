@@ -10,6 +10,7 @@
 /* ---------- frame: stage on top, a strip of controls and status below ---------- */
 .Frame {
   /* border, radius and background: the shared box rule in style.css ([data-demo-frame]) */
+  container: frame / inline-size;
   overflow: clip;
 }
 .Stage {
@@ -137,6 +138,18 @@
   --focus-offset: 0px;
 }
 /* the selected tab's background slides to the newly selected one */
+/* The narrowest phones (320): the two tabs take 262px and the frame leaves 254 inside its
+   padding. The strips above and below the stage come in to 12px, the tabs to 8px a side,
+   so each label stays on one line (258px in 262). */
+@container frame (width < 18.5rem) {
+  .Top,
+  .Bar {
+    --pad: 0.75rem;
+  }
+  .Tab {
+    padding-inline: 0.5rem;
+  }
+}
 .TabIndicator {
   position: absolute;
   z-index: -1;
@@ -212,6 +225,16 @@
   /* the 4px gap: a 2px ring 1px out keeps clear of the neighbour and the screen edge */
   .CardTrigger {
     --focus-offset: 1px;
+  }
+}
+/* Below 360 (a 274px stage at 340, 254 at 320) three 100px cards with a button no longer fit
+   even with the stage's padding taken: 3 x 100 + 2 x 4 = 308px, against 298 and 278. The
+   cards with a button go two to a row, back inside the stage's padding (125px at 320), so no
+   name breaks; the details cards, names only, still fit three (68px in 90). */
+@container stage (width < 17.75rem) {
+  .Grid:has(> .Card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
   }
 }
 

@@ -89,6 +89,19 @@ function inlineCode(node) {
   for (const child of node.children ?? []) inlineCode(child)
 }
 
+// The code a reader sees, without Shiki's `[!code …]` notation: a line holding only the
+// comment goes, a comment at the end of a line is cut off. The block a diff compares with may
+// highlight its lines; the diff shows neither the comments nor the highlight.
+const NOTATION = String.raw`(?:\/\/|\/\*|\{\/\*)\s*\[!code [^\]]*\]\s*(?:\*\/\}?)?`
+const NOTATION_LINE = new RegExp(`^\\s*${NOTATION}\\s*$`)
+const NOTATION_END = new RegExp(`\\s*${NOTATION}\\s*$`)
+const plain = (code) =>
+  code
+    .split('\n')
+    .filter((line) => !NOTATION_LINE.test(line))
+    .map((line) => line.replace(NOTATION_END, ''))
+    .join('\n')
+
 // Replace each `diff-from` block with the rendered diff against the block it names.
 async function diffs(tree, file) {
   const byId = new Map()
@@ -109,8 +122,8 @@ async function diffs(tree, file) {
     if (!before)
       throw new Error(`${file.path}: diff-from="${from}" names no code block with id="${from}"`)
     const html = await renderDiff({
-      before: before.value,
-      after: node.value,
+      before: plain(before.value),
+      after: plain(node.value),
       lang: node.lang,
     })
     // MDX has no raw HTML node, so there it becomes <CodeDiff html=…/>, passed in by the post page.

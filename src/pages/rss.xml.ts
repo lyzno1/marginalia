@@ -5,6 +5,18 @@ import { excerpt, imageItem, linkCard, loadSite, noteHref, postHref, toDate } fr
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
+// The page's UI has no place in a feed: a code block's copy button (code-block.mjs), and the
+// icons in it and in link cards (remark-blocks.mjs), whose <use href="#i-…"> points at the
+// page's SVG sprite, which a feed reader doesn't have. Both are our own build output, so a
+// pattern on that exact markup is enough.
+const COPY_BUTTON = /<button[^>]*\bclass="code-copy"[^>]*>[\s\S]*?<\/button>/g
+const ICON = /<svg[^>]*\bclass="icon"[^>]*>[\s\S]*?<\/svg>/g
+const forFeed = (html: string, root: string) =>
+  html
+    .replace(COPY_BUTTON, '')
+    .replace(ICON, '')
+    .replace(/(src|href)="\/(?!\/)/g, `$1="${root}`)
+
 export async function GET(context: APIContext) {
   const { items } = await loadSite()
   const origin = context.site!
@@ -25,7 +37,7 @@ export async function GET(context: APIContext) {
           // An .mdx post has interactive demos and no static HTML to put in a feed.
           content: item.entry.filePath?.endsWith('.mdx')
             ? `<p>${escape(item.entry.data.summary)}</p><p>这篇文章里有可以点的演示，<a href="${abs(postHref(item.id))}">到网页上看</a>。</p>`
-            : item.entry.rendered?.html?.replace(/(src|href)="\/(?!\/)/g, `$1="${abs('/')}`),
+            : forFeed(item.entry.rendered?.html ?? '', abs('/')),
         }
       }
       const { data } = item.entry
@@ -39,7 +51,7 @@ export async function GET(context: APIContext) {
         title: excerpt(item.entry.body ?? ''),
         link: noteHref(item.id),
         pubDate: toDate(item.stamp),
-        content: [item.entry.rendered?.html ?? '', ...links, ...images].join(''),
+        content: [forFeed(item.entry.rendered?.html ?? '', abs('/')), ...links, ...images].join(''),
       }
     }),
   })

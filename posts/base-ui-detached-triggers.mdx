@@ -43,7 +43,7 @@ function ItemCard({ item }) {
 type DialogName = 'edit' | 'delete'
 
 function ItemCard({ item }) {
-  const [dialog, setDialog] = useState<DialogName | null>(null)
+  const [dialog, setDialog] = useState<DialogName | null>(null) // [!code highlight]
 
   return (
     <>
@@ -93,7 +93,7 @@ function ItemCard({ item }) {
 
 ```tsx id="itemlist-state"
 function ItemList({ items }) {
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false) // [!code highlight:2]
   const [target, setTarget] = useState<Item | null>(null)
 
   return (
@@ -103,6 +103,7 @@ function ItemList({ items }) {
           key={item.id}
           item={item}
           onDelete={() => {
+            // [!code highlight:2]
             setTarget(item)
             setDeleteOpen(true)
           }}
@@ -203,8 +204,9 @@ Dialog 居中显示，它不关心是从哪打开的。Popover、Tooltip、Previ
 还是这排卡片，现在点一下卡片，就在它下面浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
 
 ```tsx
-const detail = Popover.createHandle<Item>()
+const detail = Popover.createHandle<Item>() // [!code highlight]
 
+// [!code highlight]
 <Popover.Trigger handle={detail} payload={item} openOnHover>
   {item.name}
 </Popover.Trigger>
@@ -213,6 +215,7 @@ const detail = Popover.createHandle<Item>()
 <Popover.Root handle={detail}>
   {({ payload }) => (
     <Popover.Portal>
+      {/* [!code highlight] */}
       <Popover.Positioner side="bottom" sideOffset={8}>
         <Popover.Popup>
           <Popover.Viewport>
@@ -237,7 +240,7 @@ const detail = Popover.createHandle<Item>()
 .Positioner {
   transition: top 200ms var(--ease), left 200ms var(--ease);
 }
-.Positioner[data-instant] { transition: none; }
+.Positioner[data-instant] { transition: none; } /* [!code highlight] */
 
 .Popup {
   width: var(--popup-width, auto);
@@ -255,13 +258,13 @@ const detail = Popover.createHandle<Item>()
     filter 200ms ease;
 }
 [data-previous] { transition-duration: 120ms, 200ms, 120ms; }
-[data-activation-direction~='right']
+[data-activation-direction~='right'] /* [!code highlight] */
   [data-current][data-starting-style] {
   translate: 0.75rem 0;
   opacity: 0;
   filter: blur(2px);
 }
-[data-activation-direction~='right']
+[data-activation-direction~='right'] /* [!code highlight] */
   [data-previous][data-ending-style] {
   translate: -0.75rem 0;
   opacity: 0;
