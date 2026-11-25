@@ -405,10 +405,11 @@
    slide     the positioner's top/left and the popup's width/height, 200ms: the popup lands
              ~130ms after the pointer stops (350ms, Base UI's example, needs ~230ms and
              trails a card and a half behind the pointer)
-   content   slides sideways 30% of its width, 64-73px of a 212-242px popup: less than the
-             popup itself moves between neighbouring cards, even on a phone where the
-             screen edges push it in (prototype/grid.md); fades in half the slide's time
-             (Base UI's ratio)
+   content   a crossfade that only hints at the direction: slides 0.75rem (12px; 30%, Base
+             UI's 64-73px, cut from old to new text within ~40ms with a 100ms fade and read
+             as a flicker). The new text fades in over the whole 200ms, the old out in
+             120ms, with plain ease, so they never sit at half opacity together; a 2px blur
+             on both blends the overlap (Emil Kowalski's crossfade)
    keyboard  Enter/Space opens and Esc closes with data-instant: no animation */
 .Positioner {
   width: var(--positioner-width);
@@ -458,23 +459,43 @@
   width: var(--popup-width);
   translate: 0;
   opacity: 1;
+  filter: none;
+  /* opacity first: under reduced motion style.css keeps only opacity, which then takes the
+     first duration */
   transition:
+    opacity 200ms ease,
     translate 200ms var(--ease),
-    opacity 100ms var(--ease);
+    filter 200ms ease;
 }
-.Viewport[data-instant] [data-current],
-.Viewport[data-instant] [data-previous] {
+.Viewport [data-previous] {
+  transition-duration: 120ms, 200ms, 120ms;
+}
+/* Base UI also marks the viewport data-instant="trigger-change" once a move ends, and under
+   reduced motion (nothing on the positioner to wait for) in the same frame the swap starts:
+   only the keyboard's instant opens skip the fade */
+.Viewport[data-instant]:not([data-instant='trigger-change']) [data-current],
+.Viewport[data-instant]:not([data-instant='trigger-change']) [data-previous] {
   transition: none;
+}
+.Viewport [data-current][data-starting-style],
+.Viewport [data-previous][data-ending-style] {
+  opacity: 0;
+  filter: blur(2px);
 }
 .Viewport[data-activation-direction~='right'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='left'] [data-previous][data-ending-style] {
-  translate: 30% 0;
-  opacity: 0;
+  translate: 0.75rem 0;
 }
 .Viewport[data-activation-direction~='left'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='right'] [data-previous][data-ending-style] {
-  translate: -30% 0;
-  opacity: 0;
+  translate: -0.75rem 0;
+}
+/* reduced motion keeps only the fade (style.css): no blur either, which wouldn't transition */
+@media (prefers-reduced-motion: reduce) {
+  .Viewport [data-current][data-starting-style],
+  .Viewport [data-previous][data-ending-style] {
+    filter: none;
+  }
 }
 .Detail {
   box-sizing: border-box;

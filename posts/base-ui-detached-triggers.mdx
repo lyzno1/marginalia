@@ -247,15 +247,25 @@ const detail = Popover.createHandle<Item>()
     height 200ms var(--ease);
 }
 
-[data-current] {
+[data-current],
+[data-previous] {
   transition:
+    opacity 200ms ease,
     translate 200ms var(--ease),
-    opacity 100ms var(--ease);
+    filter 200ms ease;
 }
+[data-previous] { transition-duration: 120ms, 200ms, 120ms; }
 [data-activation-direction~='right']
   [data-current][data-starting-style] {
-  translate: 30% 0;
+  translate: 0.75rem 0;
   opacity: 0;
+  filter: blur(2px);
+}
+[data-activation-direction~='right']
+  [data-previous][data-ending-style] {
+  translate: -0.75rem 0;
+  opacity: 0;
+  filter: blur(2px);
 }
 ```
 
