@@ -107,8 +107,6 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
         ref={triggerRef}
         className={styles.IconButton}
         aria-label={`${item.name}：更多`}
-        // where focus lands after a delete is the point, so the ring shows after a click too
-        data-focus-ring="always"
         data-focus-label={`「${item.name}」的“更多”`}
       >
         <MoreIcon />
@@ -250,7 +248,6 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
         ref={list}
         tabIndex={-1}
         data-focus-label="列表"
-        data-focus-ring="always"
       >
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
