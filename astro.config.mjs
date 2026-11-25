@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
 
 export default defineConfig({
-  site: 'https://yyh.dev',
+  site: 'https://marginalia.yyh-labs.workers.dev',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   markdown: {
