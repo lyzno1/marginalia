@@ -4,8 +4,9 @@
 // right (delete the middle one), the tile on the left (delete the last one), the grid itself
 // (delete them all).
 //
-// layout  'below'   the name on top, "更多" under it, both on the left
-//         'corner'  "更多" at the top right, the name at the bottom left
+// A tile is one row: the name on the left, "更多" on the right as an icon-only button (three
+// dots). Its accessible name is still "<name>：更多", so the post can keep calling it the
+// "更多" button and the status line still reads 「…」的“更多”.
 
 import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { Button } from '@base-ui/react/button'
@@ -30,9 +31,8 @@ const ITEMS: Item[] = [
 ]
 
 type Version = 'inline' | 'handle'
-export type Layout = 'below' | 'corner'
 
-export default function DeleteGrid({ layout = 'below' }: { layout?: Layout }) {
+export default function DeleteGrid() {
   const [version, setVersion] = useState<Version>('inline')
   const [items, setItems] = useState(ITEMS)
   const [round, setRound] = useState(0)
@@ -48,9 +48,9 @@ export default function DeleteGrid({ layout = 'below' }: { layout?: Layout }) {
 
   const list = (v: Version) =>
     v === 'inline' ? (
-      <InlineGrid key={round} items={items} onRemove={remove} layout={layout} />
+      <InlineGrid key={round} items={items} onRemove={remove} />
     ) : (
-      <HandleGrid key={round} items={items} onRemove={remove} layout={layout} />
+      <HandleGrid key={round} items={items} onRemove={remove} />
     )
 
   return (
@@ -94,31 +94,28 @@ export default function DeleteGrid({ layout = 'below' }: { layout?: Layout }) {
 
 // ---------- shared pieces ----------
 
-const tileClass = (layout: Layout) => (layout === 'corner' ? `${grid.Tile} ${grid.Corner}` : grid.Tile)
-
 interface MoreMenuProps {
   item: Item
-  layout: Layout
   onEdit: () => void
   onDelete: () => void
   triggerRef?: Ref<HTMLButtonElement>
 }
 
-function MoreMenu({ item, layout, onEdit, onDelete, triggerRef }: MoreMenuProps) {
+function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger
         ref={triggerRef}
-        className={styles.Button}
+        className={grid.IconButton}
         aria-label={`${item.name}：更多`}
         data-focus-ring="always"
         data-focus-label={`「${item.name}」的“更多”`}
       >
-        更多
+        <MoreIcon />
       </Menu.Trigger>
       <Menu.Portal>
-        {/* opens away from the tile's edge the button sits on */}
-        <Menu.Positioner sideOffset={4} align={layout === 'corner' ? 'end' : 'start'}>
+        {/* the button is at the tile's right edge: the menu lines up with it there */}
+        <Menu.Positioner sideOffset={4} align="end">
           <Menu.Popup className={styles.MenuPopup} data-demo-popup="" data-focus-label="打开的菜单">
             <Menu.Item className={styles.Item} onClick={onEdit} data-focus-label="菜单里的“编辑”">
               编辑
@@ -130,6 +127,17 @@ function MoreMenu({ item, layout, onEdit, onDelete, triggerRef }: MoreMenuProps)
         </Menu.Positioner>
       </Menu.Portal>
     </Menu.Root>
+  )
+}
+
+/** A horizontal ellipsis, 16px, in the text colour. Decorative: the button has the name. */
+function MoreIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="3" cy="8" r="1.25" />
+      <circle cx="8" cy="8" r="1.25" />
+      <circle cx="13" cy="8" r="1.25" />
+    </svg>
   )
 }
 
@@ -190,29 +198,27 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
 interface GridProps {
   items: Item[]
   onRemove: (id: string) => void
-  layout: Layout
 }
 
 // ---------- version 1: the dialogs are written inside each tile ----------
 
-function InlineGrid({ items, onRemove, layout }: GridProps) {
+function InlineGrid({ items, onRemove }: GridProps) {
   return (
     <ul role="list" className={grid.Grid}>
       {items.map((item) => (
-        <InlineTile key={item.id} item={item} onRemove={onRemove} layout={layout} />
+        <InlineTile key={item.id} item={item} onRemove={onRemove} />
       ))}
     </ul>
   )
 }
 
-function InlineTile({ item, onRemove, layout }: { item: Item; onRemove: (id: string) => void; layout: Layout }) {
+function InlineTile({ item, onRemove }: { item: Item; onRemove: (id: string) => void }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   return (
-    <li className={tileClass(layout)}>
+    <li className={grid.Tile}>
       <span className={grid.Name}>{item.name}</span>
       <MoreMenu
         item={item}
-        layout={layout}
         onEdit={() => setDialog('edit')}
         onDelete={() => setDialog('delete')}
       />
@@ -229,7 +235,7 @@ function InlineTile({ item, onRemove, layout }: { item: Item; onRemove: (id: str
 
 // ---------- version 2: one Root per dialog on the grid, opened through handles ----------
 
-function HandleGrid({ items, onRemove, layout }: GridProps) {
+function HandleGrid({ items, onRemove }: GridProps) {
   const [editDialog] = useState(() => Dialog.createHandle<Item>())
   const [deleteDialog] = useState(() => AlertDialog.createHandle<Item>())
   const list = useRef<HTMLUListElement>(null)
@@ -255,12 +261,11 @@ function HandleGrid({ items, onRemove, layout }: GridProps) {
         data-focus-ring="always"
       >
         {items.map((item) => (
-          <li key={item.id} className={tileClass(layout)}>
+          <li key={item.id} className={grid.Tile}>
             <span className={grid.Name}>{item.name}</span>
             <MoreMenu
               item={item}
-              layout={layout}
-              onEdit={() => editDialog.openWithPayload(item)}
+                    onEdit={() => editDialog.openWithPayload(item)}
               onDelete={() => deleteDialog.openWithPayload(item)}
               triggerRef={(el) => {
                 if (el) moreButtons.current.set(item.id, el)
