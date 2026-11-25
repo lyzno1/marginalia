@@ -5,9 +5,8 @@ import { site } from '../site'
 interface Props {
   title: string
   description?: string
-  stats?: boolean
 }
-const { title, description = site.bio, stats = false } = Astro.props
+const { title, description = site.bio } = Astro.props
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -32,13 +31,6 @@ const { title, description = site.bio, stats = false } = Astro.props
   <slot />
 
   <footer class="foot">
-    {stats && (
-      <p>
-        {site.stats.map((s, n) => (
-          <>{n > 0 && ' · '}<a href={s.href}>{s.text}</a></>
-        ))}
-      </p>
-    )}
     <p>© {site.since} {site.name}</p>
   </footer>
 </div>
