@@ -5,8 +5,7 @@ import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { Button } from '@base-ui/react/button'
 import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
-import { Toggle } from '@base-ui/react/toggle'
-import { ToggleGroup } from '@base-ui/react/toggle-group'
+import { Tabs } from '@base-ui/react/tabs'
 import { useCallback, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { Frame, useFocusLabel, usePrefersReducedMotion } from './Frame'
 import styles from './demo.module.css'
@@ -40,53 +39,60 @@ export default function DeleteDemo() {
   }
   const remove = (id: string) => setItems((list) => list.filter((i) => i.id !== id))
 
+  const list = (v: Version) =>
+    v === 'inline' ? (
+      <InlineList key={round} items={items} onRemove={remove} />
+    ) : (
+      <HandleList key={round} items={items} onRemove={remove} />
+    )
+
   return (
     <div ref={root}>
-      <Frame
-        stage={
-          version === 'inline' ? (
-            <InlineList key={round} items={items} onRemove={remove} />
-          ) : (
-            <HandleList key={round} items={items} onRemove={remove} />
-          )
-        }
-        bar={
-          <>
-            <ToggleGroup
-              className={styles.Toggles}
-              aria-label="写法"
-              value={[version]}
-              onValueChange={(value) => {
-                const next = value[0] as Version | undefined
-                if (next && next !== version) reset(next)
-              }}
-            >
-              <Toggle className={styles.Toggle} value="inline">
+      {/* The two versions are two views of the same list: tabs, with the list as their panel. */}
+      <Tabs.Root value={version} onValueChange={(value) => reset(value as Version)}>
+        <Frame
+          top={
+            <Tabs.List className={styles.TabList} aria-label="写法">
+              <Tabs.Tab className={styles.Tab} value="inline">
                 弹窗写在卡片里
-              </Toggle>
-              <Toggle className={styles.Toggle} value="handle">
+              </Tabs.Tab>
+              <Tabs.Tab className={styles.Tab} value="handle">
                 Root 挂在列表上
-              </Toggle>
-            </ToggleGroup>
-            <span className={styles.Spacer} />
-            <Button className={styles.TextButton} onClick={() => reset()}>
-              重来
-            </Button>
-            <p className={styles.Status} aria-live="polite">
-              {focus === null ? (
-                '焦点在哪，这里会写出来。打开“更多”，删一张试试。'
-              ) : focus === 'body' ? (
-                <>
-                  焦点：<strong>body</strong>。掉出去了，按 Tab 会从页面最上面重新走。
-                </>
-              ) : (
-                <>焦点：{focus}</>
-              )}
-              {reduced && '（系统开了减弱动态效果，弹窗不播动画，焦点的区别照样能看到。）'}
-            </p>
-          </>
-        }
-      />
+              </Tabs.Tab>
+              <Tabs.Indicator className={styles.TabIndicator} />
+            </Tabs.List>
+          }
+          stage={
+            <>
+              <Tabs.Panel className={styles.Panel} value="inline">
+                {version === 'inline' && list('inline')}
+              </Tabs.Panel>
+              <Tabs.Panel className={styles.Panel} value="handle">
+                {version === 'handle' && list('handle')}
+              </Tabs.Panel>
+            </>
+          }
+          bar={
+            <>
+              <p className={styles.Status} aria-live="polite">
+                {focus === null ? (
+                  '焦点在哪，这里会写出来。打开“更多”，删一张试试。'
+                ) : focus === 'body' ? (
+                  <>
+                    焦点：<strong>body</strong>。掉出去了，按 Tab 会从页面最上面重新走。
+                  </>
+                ) : (
+                  <>焦点：{focus}</>
+                )}
+                {reduced && '（系统开了减弱动态效果，弹窗不播动画，焦点的区别照样能看到。）'}
+              </p>
+              <Button className={styles.TextButton} onClick={() => reset()}>
+                重来
+              </Button>
+            </>
+          }
+        />
+      </Tabs.Root>
     </div>
   )
 }

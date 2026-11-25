@@ -1,10 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import styles from './demo.module.css'
 
-/** Stage on top, a strip of controls and status under it (after the Base UI docs' demos). */
-export function Frame({ stage, bar }: { stage: ReactNode; bar: ReactNode }) {
+interface FrameProps {
+  /** Controls that change what the stage shows, such as tabs: above it, read first. */
+  top?: ReactNode
+  /** The live demo. */
+  stage: ReactNode
+  /** Status and secondary actions: below it. */
+  bar: ReactNode
+}
+
+/** A demo block: the stage in the middle, after the Base UI docs' demos, in the site's style. */
+export function Frame({ top, stage, bar }: FrameProps) {
   return (
-    <div className={styles.Frame}>
+    <div className={styles.Frame} data-demo-frame="">
+      {top && <div className={styles.Top}>{top}</div>}
       <div className={styles.Stage}>{stage}</div>
       <div className={styles.Bar}>{bar}</div>
     </div>
