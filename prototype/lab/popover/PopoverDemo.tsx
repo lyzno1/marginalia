@@ -1,6 +1,7 @@
 // Prototype: the post's second demo as a Popover instead of a PreviewCard (prototype/popover.md).
 // One Popover Root opened through a handle from several detached triggers. It opens on click
-// (and Enter/Space), and also on hover where the pointer can hover. Moving between triggers
+// (and Enter/Space), and also on hover: Base UI's openOnHover only listens to a mouse or pen,
+// so a tap on a phone simply opens it like a click. Moving between triggers
 // moves the one popup to the new anchor instead of closing and reopening it.
 //
 // Two scenes, so the author can pick the one that matches the post's new text:
@@ -8,8 +9,8 @@
 //   ListToolbar  three buttons above the list (排序 / 筛选 / 分享), each with its own panel
 
 import { Popover } from '@base-ui/react/popover'
-import { useEffect, useState, type ComponentType } from 'react'
-import { Frame, usePrefersReducedMotion } from '../../../src/components/demos/Frame'
+import { useState, type ComponentType } from 'react'
+import { Frame } from '../../../src/components/demos/Frame'
 import site from '../../../src/components/demos/demo.module.css'
 import styles from './popover.module.css'
 
@@ -33,25 +34,13 @@ const ITEMS: Item[] = [
   { id: 'd', name: '待回的邮件', text: '两封要今天回，一封可以等到下周。', meta: '改于上周' },
 ]
 
-/** Hover can open the popover only where the main pointer really hovers (not on phones). */
-function useFinePointer() {
-  const [fine, setFine] = useState(false)
-  useEffect(() => {
-    const query = matchMedia('(hover: hover) and (pointer: fine)')
-    setFine(query.matches)
-    const onChange = () => setFine(query.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
-  return fine
-}
-
-function Hint({ fine, reduced }: { fine: boolean; reduced: boolean }) {
+function Hint() {
   return (
     <>
-      {fine ? '点一下或把鼠标停在按钮上都能打开，' : '点一下打开，'}
+      <span className={site.OnlyHover}>点一下或把鼠标停在按钮上都能打开，</span>
+      <span className={site.OnlyTouch}>点一下打开，</span>
       再换到相邻的按钮：同一个浮层滑过去，换位置、换尺寸、换内容。键盘：Tab 到按钮，回车打开，再按 Tab 进到浮层里，Esc 关掉。
-      {reduced && '（系统开了减弱动态效果，这里只淡入淡出。）'}
+      <span className={site.OnlyReducedMotion}>（系统开了减弱动态效果，这里只淡入淡出。）</span>
     </>
   )
 }
@@ -61,8 +50,6 @@ function Hint({ fine, reduced }: { fine: boolean; reduced: boolean }) {
 export function CardDetails() {
   const [details] = useState(() => Popover.createHandle<Item>())
   const [opened, setOpened] = useState<string | null>(null)
-  const fine = useFinePointer()
-  const reduced = usePrefersReducedMotion()
 
   return (
     <Frame
@@ -75,7 +62,7 @@ export function CardDetails() {
                 <Popover.Trigger
                   handle={details}
                   payload={item}
-                  openOnHover={fine}
+                  openOnHover
                   className={`${site.Button} ${styles.Trigger}`}
                   aria-label={`${item.name}：详情`}
                 >
@@ -88,9 +75,9 @@ export function CardDetails() {
           <Popover.Root handle={details}>
             {({ payload }) => (
               <Popover.Portal>
-                {/* left of the button: it never covers another card's button, so the pointer
-                    can go straight down the column of buttons, and there is room on a phone */}
-                <Popover.Positioner side="left" align="center" sideOffset={8} className={styles.Positioner}>
+                {/* right of the button, as in the post; where there is no room on the right
+                    (narrow windows, phones) Base UI flips it to the left */}
+                <Popover.Positioner side="right" sideOffset={8} className={styles.Positioner}>
                   <Popover.Popup className={styles.Popup} data-demo-popup="">
                     <Popover.Viewport className={styles.Viewport}>
                       {payload && (
@@ -120,7 +107,7 @@ export function CardDetails() {
               打开了 <strong>{opened}</strong>。
             </>
           ) : (
-            <Hint fine={fine} reduced={reduced} />
+            <Hint />
           )}
         </p>
       }
@@ -175,8 +162,6 @@ const TOOLS: { label: string; Panel: ComponentType }[] = [
 
 export function ListToolbar() {
   const [tools] = useState(() => Popover.createHandle<ComponentType>())
-  const fine = useFinePointer()
-  const reduced = usePrefersReducedMotion()
 
   return (
     <Frame
@@ -187,7 +172,7 @@ export function ListToolbar() {
               key={label}
               handle={tools}
               payload={Panel}
-              openOnHover={fine}
+              openOnHover
               className={`${site.Button} ${styles.Trigger}`}
             >
               {label}
@@ -219,7 +204,7 @@ export function ListToolbar() {
       }
       bar={
         <p className={site.Status}>
-          <Hint fine={fine} reduced={reduced} />
+          <Hint />
         </p>
       }
     />

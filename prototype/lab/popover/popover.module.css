@@ -8,8 +8,13 @@
    close     100ms, faster than opening (the menu's exit)
    move      positioner top/left and popup width/height 200ms var(--ease)
              (the tabs indicator and the current preview card)
-   content   translate 200ms, opacity 100ms: Base UI fades in half the slide's time; the old
-             content leaves by 50% of its size toward where the pointer came from
+   content   translate 200ms, opacity 100ms: Base UI fades in half the slide's time; content
+             moves 30% of its height, about one card (58px) for these popups, which is
+             how far the popup itself moves (measured; 50% would move it further)
+   why 200ms and not the Base UI example's 350ms: measured sweeping the pointer down the
+             buttons, the popup lands ~130ms after the pointer stops at 200ms, ~230ms at
+             350ms, and trails up to 1.5 cards behind; the slide answers the pointer, so it
+             should keep up (prototype/popover.md)
    keyboard  Base UI marks a popover opened with Enter/Space, or closed with Esc, as
              data-instant: no animation, so repeated keyboard use never waits on motion */
 
@@ -81,22 +86,22 @@
 }
 .Viewport[data-activation-direction~='down'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='up'] [data-previous][data-ending-style] {
-  translate: 0 50%;
+  translate: 0 30%;
   opacity: 0;
 }
 .Viewport[data-activation-direction~='up'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='down'] [data-previous][data-ending-style] {
-  translate: 0 -50%;
+  translate: 0 -30%;
   opacity: 0;
 }
 .Viewport[data-activation-direction~='right'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='left'] [data-previous][data-ending-style] {
-  translate: 50% 0;
+  translate: 30% 0;
   opacity: 0;
 }
 .Viewport[data-activation-direction~='left'] [data-current][data-starting-style],
 .Viewport[data-activation-direction~='right'] [data-previous][data-ending-style] {
-  translate: -50% 0;
+  translate: -30% 0;
   opacity: 0;
 }
 
