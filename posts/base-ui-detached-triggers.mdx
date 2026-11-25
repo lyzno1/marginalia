@@ -1,6 +1,6 @@
 ---
 title: Base UI 的 detached triggers
-summary: 这一路的麻烦都出在同一个地方：弹窗写在了一个比它短命的组件里。
+summary: 'detached triggers 把“打开哪个弹窗、带着什么数据”从 state 里拿了出来：入口和 Root 分开写，一个 handle 连起来，在哪都能打开。'
 date: "2026-11-25 16:00"
 ---
 import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
