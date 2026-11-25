@@ -194,3 +194,4 @@ AI 在文章里能做什么还没定，这一版先不写。
 - `post-lab-a.html` / `post-lab-b.html` / `post-lab-c.html`：文章页宽度和代码高亮的三个对照稿，用第一篇文章的真实内容；样式在 `post-lab.css`，由 `lab/build-lab.mjs` 生成。宽度部分已被下面的 `width-*` 取代。
 - `width-a.html` / `width-b.html` / `width-c.html`：版面宽度的三个对照稿（一栏 40rem 16px / 一栏 680px 17px / 框挂出内边距），用第一篇文章的真实内容和演示的静态示意；样式在 `width.css`，由 `lab/build-width.mjs` 生成。
 - `home-b.html`：B 方案的首页（同一栏，宽屏时日期和线道挂在页边），在 `index-thread.html` 上叠加 `width-home.css`。
+- `diff-review.md`：diff 样式复核（代码起点、+/- 位置、上下空），对照图在 `img/diff-review/`，待作者确认。
