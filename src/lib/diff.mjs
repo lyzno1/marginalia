@@ -30,6 +30,7 @@ export async function renderDiff({ before, after, lang, label }) {
       theme: { light: 'pierre-light', dark: 'pierre-dark' },
       diffStyle: 'unified',
       diffIndicators: 'classic',
+      disableLineNumbers: true,
       hunkSeparators: 'simple',
       lineDiffType: 'none',
       expandUnchanged: true,
