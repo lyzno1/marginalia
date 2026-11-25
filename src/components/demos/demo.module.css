@@ -140,8 +140,11 @@
   z-index: -1;
   top: var(--active-tab-top);
   left: var(--active-tab-left);
+  box-sizing: border-box;
   width: var(--active-tab-width);
   height: var(--active-tab-height);
+  /* forced colors drop the background but draw this border, so the selected tab keeps a box */
+  border: 1px solid transparent;
   border-radius: var(--radius-xs);
   background: var(--hover);
   transition:
@@ -211,6 +214,14 @@
 }
 .Item[data-highlighted] {
   background: var(--hover);
+}
+/* items have no ring, and forced colors drop the highlight background: use the system's */
+@media (forced-colors: active) {
+  .Item[data-highlighted] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* ---------- dialogs ---------- */
