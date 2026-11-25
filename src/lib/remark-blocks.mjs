@@ -4,10 +4,10 @@ import { renderDiff } from './diff.mjs'
 //
 //   [Title](https://…)          a link alone in its paragraph  -> a link card
 //   ![alt](file.svg "caption")   an image alone in its paragraph -> a bordered figure with a caption
-//   ```css label="之前"          two or more labelled code blocks in a row -> side-by-side code pair
+//   ```css label="之前"          two or more labelled code blocks in a row -> a code pair, stacked,
+//                                each block with its label above it
 //   ```tsx id="before"           a code block another one can be compared with
 //   ```tsx diff-from="before"    the same code changed: shown as a diff against "before"
-//                                (diff-label="ItemList" names it in the caption)
 //   `a b`                        inline code with spaces may wrap at the spaces; without, never
 //
 // Everything else is ordinary Markdown. Code blocks are highlighted by Shiki (astro.config.mjs).
@@ -119,7 +119,6 @@ async function diffs(tree, file) {
       before: before.value,
       after: node.value,
       lang: node.lang,
-      label: attr(node.meta, 'diff-label'),
     })
     // MDX has no raw HTML node, so there it becomes <CodeDiff html=…/>, passed in by the post page.
     const replacement = mdx

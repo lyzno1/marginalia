@@ -3,8 +3,13 @@
 import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 
 // Inside the diff's shadow root: the site's code-block colours and type (the tokens inherit
-// through the shadow boundary, so phones get the smaller code size too), and no file header,
-// whose icon and +/- counts would put colour outside the code.
+// through the shadow boundary, so phones get the smaller code size and padding too), and no
+// file header, whose icon and +/- counts would put colour outside the code.
+//
+// Laid out like a plain code block (prototype/diff-review.md): the code starts at --pad, the
+// +/- sits centred in that left padding, and there is 1rem above and below. No line numbers
+// (a unified diff mixes old and new ones), so the gutter, which is left 4px wide for the 'bars'
+// indicator we don't use, is hidden.
 const CSS = `
 :host {
   --diffs-light-bg: var(--inline);
@@ -17,13 +22,13 @@ const CSS = `
 }
 [data-diffs-header] { display: none; }
 [data-gutter] { display: none; }
-[data-line]::before { left: 8px; }
-[data-diff] { padding-block: 12px; }`
+[data-diff] { padding-block: 0; }
+[data-code] { padding-block: 1rem max(0px, calc(1rem - var(--diffs-scrollbar-gutter))); }
+[data-line] { padding-inline: var(--pad); }
+[data-line]::before { left: calc((var(--pad) - 1ch) / 2); }`
 
-const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-/** A <figure class="diff"> with the diff and a one-line caption under it. */
-export async function renderDiff({ before, after, lang, label }) {
+/** A <figure class="diff"> holding the diff. */
+export async function renderDiff({ before, after, lang }) {
   const name = `code.${lang || 'txt'}`
   const { prerenderedHTML } = await preloadMultiFileDiff({
     oldFile: { name, contents: before.replace(/\n?$/, '\n') },
@@ -39,9 +44,5 @@ export async function renderDiff({ before, after, lang, label }) {
       unsafeCSS: CSS,
     },
   })
-  const what = label ? ` <code>${escape(label)}</code> ` : '代码'
-  return (
-    `<figure class="diff"><diffs-container><template shadowrootmode="open">${prerenderedHTML}</template></diffs-container>` +
-    `<figcaption>和上一段${what}相比：红色是删掉的，绿色是新加的</figcaption></figure>`
-  )
+  return `<figure class="diff"><diffs-container><template shadowrootmode="open">${prerenderedHTML}</template></diffs-container></figure>`
 }

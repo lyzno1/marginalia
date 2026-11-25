@@ -131,7 +131,7 @@ function ItemList({ items }) {
 
 现在回到开头那个 POC。handle 做的事情，就是把"打开哪个弹窗、带着什么数据"这件事从 state 里拿出来：
 
-```tsx diff-from="itemlist-state" diff-label="ItemList"
+```tsx diff-from="itemlist-state"
 function ItemList({ items }) {
   const [editDialog] = useState(() =>
     Dialog.createHandle<Item>(),
