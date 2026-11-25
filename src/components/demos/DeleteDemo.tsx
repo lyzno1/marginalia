@@ -65,10 +65,12 @@ export default function DeleteDemo() {
           }
           stage={
             <>
-              <Tabs.Panel className={styles.Panel} value="inline">
+              {/* Not a tab stop of its own: it always holds the cards' buttons, or the list,
+                  so Tab goes from the tabs straight to the first "更多" (WAI-ARIA APG). */}
+              <Tabs.Panel value="inline" tabIndex={-1}>
                 {version === 'inline' && list('inline')}
               </Tabs.Panel>
-              <Tabs.Panel className={styles.Panel} value="handle">
+              <Tabs.Panel value="handle" tabIndex={-1}>
                 {version === 'handle' && list('handle')}
               </Tabs.Panel>
             </>
@@ -101,8 +103,10 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
     <Menu.Root>
       <Menu.Trigger
         ref={triggerRef}
-        className={`${styles.Button} ${styles.More}`}
+        className={styles.Button}
         aria-label={`${item.name}：更多`}
+        // where focus lands after a delete is the point, so the ring shows after a click too
+        data-focus-ring="always"
         data-focus-label={`「${item.name}」的“更多”`}
       >
         更多
@@ -226,7 +230,14 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
 
   return (
     <>
-      <ul role="list" className={styles.List} ref={list} tabIndex={-1} data-focus-label="列表">
+      <ul
+        role="list"
+        className={styles.List}
+        ref={list}
+        tabIndex={-1}
+        data-focus-label="列表"
+        data-focus-ring="always"
+      >
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
             <span className={styles.CardName}>{item.name}</span>

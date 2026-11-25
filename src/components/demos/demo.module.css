@@ -87,6 +87,16 @@
   color: var(--tx);
 }
 
+/* ---------- focus: the ring itself is style.css's ---------- */
+/* No ring on popups, which are already the visible context, or on menu items, whose
+   highlight background shows focus. */
+.MenuPopup,
+.Item,
+.Dialog,
+.Popover {
+  outline: none;
+}
+
 /* ---------- versions as tabs (Base UI Tabs), above the stage ---------- */
 .Top {
   padding: 0.5rem var(--pad);
@@ -120,8 +130,9 @@
 .Tab[data-active] {
   color: var(--tx);
 }
-.Tab:focus-visible {
-  outline-offset: 0;
+/* tabs sit 2px apart in the list, so the usual 2px offset would touch the neighbour */
+.Tab {
+  --focus-offset: 0px;
 }
 /* the selected tab's background slides to the newly selected one */
 .TabIndicator {
@@ -136,12 +147,6 @@
   transition:
     left 200ms var(--ease),
     width 200ms var(--ease);
-}
-.Panel {
-  border-radius: var(--radius-control);
-}
-.Panel:focus-visible {
-  outline-offset: 6px;
 }
 
 /* ---------- the card list ---------- */
@@ -171,13 +176,6 @@
 .List:empty {
   min-height: calc(2rem + 2 * 0.5rem + 2px);
 }
-/* Where focus lands is what this demo is about, so after a mouse delete too the "更多"
-   button, or the list, shows the ring keyboard focus gets everywhere else. */
-.More:focus,
-.List:focus {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
 
 /* ---------- menu ---------- */
 .MenuPopup {
@@ -189,7 +187,6 @@
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
-  outline: none;
   transform-origin: var(--transform-origin);
   transition:
     opacity 150ms var(--ease),
@@ -209,7 +206,6 @@
   height: 2rem;
   padding: 0 0.625rem;
   border-radius: var(--radius-xs);
-  outline: none;
   cursor: default;
   user-select: none;
 }
@@ -240,7 +236,6 @@
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
-  outline: none;
   translate: -50% -50%;
   transition:
     opacity 200ms var(--ease),
@@ -266,9 +261,6 @@
   background: var(--inline);
   color: var(--tx);
   font: inherit;
-}
-.Input:focus-visible {
-  outline-offset: 1px;
 }
 .Actions {
   display: flex;
@@ -308,7 +300,6 @@
   background: var(--bg);
   color: var(--tx);
   box-shadow: var(--float-shadow);
-  outline: none;
   transform-origin: var(--transform-origin);
   transition:
     width 200ms var(--ease),

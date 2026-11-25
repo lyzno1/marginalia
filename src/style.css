@@ -117,14 +117,22 @@ a {
 a:hover {
   text-decoration-color: currentColor;
 }
-/* One focus style for everything that can take focus, shown only for keyboard focus. An
-   element's own border-radius shapes the ring; plain text links get a small one. */
+/* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
+   root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
+   --focus-offset only; data-focus-ring="always" keeps the ring after a mouse action too,
+   for places where showing focus is the point. */
 :focus-visible,
-.gallery button:focus-visible /* its `all: unset` would otherwise win */ {
+.gallery button:focus-visible /* `.gallery button { all: unset }` outranks plain :focus-visible */ {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
-a:not([class]):focus-visible {
+[data-focus-ring='always']:focus {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+/* The ring takes the element's own border-radius; a link with none gets a small one. Zero
+   specificity, so any class that sets a radius wins wherever it sits in the file. */
+:where(a:focus-visible) {
   border-radius: var(--radius-link);
 }
 

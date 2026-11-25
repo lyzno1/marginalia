@@ -11,6 +11,11 @@ import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 // room is kept for a scrollbar (the library keeps some, which only showed as uneven spacing).
 // No line numbers (a unified diff mixes old and new ones), so the gutter, which is left 4px
 // wide for the 'bars' indicator we don't use, is hidden.
+//
+// When a line is longer than the box, [data-code] scrolls and browsers make it a Tab stop.
+// style.css's focus rule can't reach into the shadow root and the library sets outline: none,
+// so the site's ring goes on the host, where it sits like a code block's: outside the
+// border, following its radius (the host's overflow: hidden would clip one on the code).
 const CSS = `
 :host {
   --diffs-light-bg: var(--inline);
@@ -26,7 +31,11 @@ const CSS = `
 [data-diff] { padding-block: 0; }
 [data-code] { padding-block: 1rem; scrollbar-gutter: auto; }
 [data-line] { padding-inline: var(--pad); }
-[data-line]::before { left: calc((var(--pad) - 1ch) / 2); }`
+[data-line]::before { left: calc((var(--pad) - 1ch) / 2); }
+:host:has([data-code]:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}`
 
 /** A <figure class="diff"> holding the diff. */
 export async function renderDiff({ before, after, lang }) {

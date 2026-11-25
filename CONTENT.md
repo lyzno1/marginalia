@@ -84,6 +84,7 @@ import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
   - 列表项、浮层里的内容只写一句短话，不写没人看的元信息（比如“改于 2 小时前”）。内容长短不同只是为了尺寸动画看得出来。
 - **减弱动态效果全站只保留淡入淡出**：`src/style.css` 最后那条规则只允许 `opacity` 过渡，位移、缩放、尺寸都不动。演示不用自己处理，也不要在 JS 里读这个设置。
 - **悬停、键盘、焦点这些交互用 Base UI 自带的**，不自己写。比如 `openOnHover` 已经只认鼠标和触控笔，不用判断设备。
+- **焦点框只在 `src/style.css` 里定义**：组件只能改 `--focus-offset`；要在鼠标操作后也显示焦点框，加 `data-focus-ring="always"`。
 
 ## 时间
 
