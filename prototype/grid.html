@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 · 卡片改成网格</title>
+<link rel="stylesheet" href="../src/style.css">
+<link rel="stylesheet" href="grid/app.css">
+</head>
+<body>
+<div class="page">
+  <article class="article">
+    <h1>卡片改成网格（原型）</h1>
+    <p class="date">依据见 grid.md。</p>
+    <div class="prose">
+      <h2>删一张 · 现在</h2>
+      <div id="delete-now"></div>
+      <h2>删一张 · 改成网格（“更多”在下面）</h2>
+      <div id="delete-below"></div>
+      <h2>删一张 · 改成网格（“更多”在右上角）</h2>
+      <div id="delete-corner"></div>
+      <h2>详情 · 现在</h2>
+      <div id="popover-now"></div>
+      <h2>详情 · 改成网格</h2>
+      <div id="popover-grid"></div>
+      <p>（这里是正文的下一段。）</p>
+      <p style="min-height: 60vh"></p>
+    </div>
+  </article>
+</div>
+<script src="grid/app.js"></script>
+</body>
+</html>
