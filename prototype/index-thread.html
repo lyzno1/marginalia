@@ -42,6 +42,17 @@
   /* the thread only passes these notes by: dashed, so solid + dot = part of the thread */
   .lane.pass::before { background: repeating-linear-gradient(to bottom, var(--tx-3) 0 3px, transparent 3px 8px); opacity: 0.7; }
 
+  /* articles are blocks, not a line of small print */
+  .post-block { display: block; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--inline); text-decoration: none; }
+  .post-block:hover { background: var(--hover); }
+  .post-block .post-title { display: block; font-weight: 600; }
+  .post-block .post-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--tx-2); margin-top: 0.25rem; }
+  .entry > .post-block + .meta { margin-top: 0.5rem; }
+  @media (min-width: 40rem) {
+    /* desktop: put the post node level with the title inside the block */
+    .row.is-post .lane i, .row.is-post .lane.top::before { top: 1.625rem; }
+    .row.is-post .day-date { padding-top: 0.75rem; }
+  }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
@@ -71,12 +82,15 @@
   </header>
 
   <main class="t">
-    <article class="row" id="p-why-margins">
+    <article class="row is-post" id="p-why-margins">
       <h2 class="day-date"><span class="year">2026</span>11月25日</h2>
       <div class="lane top"><i class="post"></i></div>
       <div class="body"><div class="entry">
-        <a class="post-row" href="post.html"><span class="post-title">为什么只记页边</span></a>
-        <p class="meta"><span>长自 3 条碎念</span></p>
+        <a class="post-block" href="post-grown.html">
+          <span class="post-title">为什么只记页边</span>
+          <span class="post-excerpt">一直想要个人网站，但每次都卡在“写不出好文章”。后来决定不写正经文章，只记页边的东西。</span>
+        </a>
+        <p class="meta"><span>文章</span><span class="sep"></span><span>约 2 分钟</span><span class="sep"></span><a href="post-grown.html#sources">长自 3 条碎念</a></p>
       </div></div>
     </article>
 
@@ -113,6 +127,18 @@
           <a class="link" href="https://innei.in"><svg class="icon"><use href="#i-link"/></svg><span class="link-title">Innei</span><span class="link-host">innei.in</span></a>
         </div>
         <p class="meta"><a href="#n-2026-11-22-1430"><time datetime="2026-11-22T14:30">14:30</time></a></p>
+      </div></div>
+    </article>
+
+    <article class="row is-post" id="p-css-theme">
+      <h2 class="day-date">11月21日</h2>
+      <div class="lane pass"></div>
+      <div class="body"><div class="entry">
+        <a class="post-block" href="post.html">
+          <span class="post-title">用 CSS 变量做深浅色</span>
+          <span class="post-excerpt">把颜色收成几个变量，深色模式只重新定义这几个变量，组件本身不用关心当前是哪种主题。</span>
+        </a>
+        <p class="meta"><span>文章</span><span class="sep"></span><span>约 6 分钟</span></p>
       </div></div>
     </article>
 

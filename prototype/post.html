@@ -4,42 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>为什么只记页边 · yyh</title>
+<title>用 CSS 变量做深浅色 · yyh</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<!-- Sample article for the prototype: the three notes' own words, plus a few joining sentences -->
+<!-- Sample long-form post: neutral content, only here to show the styles a technical article needs -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+</svg>
 <div class="page">
-  <a class="back" href="index.html"><span aria-hidden="true">←</span>yyh</a>
+  <a class="back" href="index-thread.html"><span aria-hidden="true">←</span>yyh</a>
 
   <article class="article">
-    <h1>为什么只记页边</h1>
-    <p class="date"><time datetime="2026-11-25">2026年11月25日</time></p>
+    <h1>用 CSS 变量做深浅色</h1>
+    <p class="date"><time datetime="2026-11-21">2026年11月21日</time> · 约 6 分钟</p>
+    <p class="sample-note">示例文章，只用来展示排版，内容不代表作者观点。</p>
+
     <div class="prose">
-      <p>一直想要个人网站，但每次都卡在“写不出好文章”。也许卡住我的不是网站。</p>
-      <p>AI 代写的东西我自己都不想看。那网站上能放的，就只有我的原话，哪怕很短。</p>
-      <p>短就短吧。书页边上的批注从来没人要求它成篇，它只是读的时候顺手写下的一句。</p>
-      <p>所以决定了：不写正经文章，只记页边的东西。名字就叫 marginalia。</p>
+      <p>这篇记录一种常见做法：把颜色收成几个 CSS 变量，深色模式只重新定义这几个变量，组件本身不用关心当前是哪种主题。</p>
+
+      <h2>颜色收成变量</h2>
+      <p>先在 <code>:root</code> 上定义浅色的值。组件里只写 <code>var(--tx)</code> 这样的名字，不写具体颜色。</p>
+
+      <h3>改之前和改之后</h3>
+      <div class="code-pair">
+        <figure>
+          <figcaption>之前：颜色写死在组件里</figcaption>
+<pre><code>.card {
+  color: #1f1e1c;
+  background: #fbfaf8;
+}</code></pre>
+        </figure>
+        <figure>
+          <figcaption>之后：组件只引用变量</figcaption>
+<pre><code>:root {
+  --tx: #1f1e1c;
+  --bg: #fbfaf8;
+}
+.card {
+  color: var(--tx);
+  background: var(--bg);
+}</code></pre>
+        </figure>
+      </div>
+
+      <h2>跟随系统</h2>
+      <p>深色模式用媒体查询 <code>prefers-color-scheme</code> 判断，只覆盖变量的值：</p>
+<pre><code>@media (prefers-color-scheme: dark) {
+  :root {
+    --tx: #ecebe8;
+    --bg: #161615;
+  }
+}</code></pre>
+      <p>关系可以画成这样：</p>
+      <figure class="media">
+        <svg viewBox="0 0 560 200" role="img" aria-label="组件读取变量，变量在浅色和深色下取不同的值">
+          <g font-family="-apple-system, PingFang SC, sans-serif" font-size="15" text-anchor="middle">
+            <rect x="24" y="76" width="132" height="48" rx="10" fill="none" stroke="var(--tx-3)"/>
+            <text x="90" y="105" fill="var(--tx)">组件</text>
+            <rect x="214" y="76" width="132" height="48" rx="10" fill="none" stroke="var(--tx-3)"/>
+            <text x="280" y="105" fill="var(--tx)" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="14">--tx / --bg</text>
+            <rect x="404" y="28" width="132" height="48" rx="10" fill="none" stroke="var(--tx-3)"/>
+            <text x="470" y="57" fill="var(--tx-2)">浅色的值</text>
+            <rect x="404" y="124" width="132" height="48" rx="10" fill="none" stroke="var(--tx-3)"/>
+            <text x="470" y="153" fill="var(--tx-2)">深色的值</text>
+            <path d="M156 100 H214 M346 100 C376 100 374 52 404 52 M346 100 C376 100 374 148 404 148" fill="none" stroke="var(--tx-3)"/>
+          </g>
+        </svg>
+        <figcaption>示意图：组件只认变量，变量的值由主题决定</figcaption>
+      </figure>
+
+      <h2>要注意的地方</h2>
+      <ul>
+        <li>给 <code>body</code> 设一个明确的背景色，不要依赖浏览器默认的白色。</li>
+        <li>加上 <code>color-scheme: light dark</code>，滚动条和表单控件才会跟着变。</li>
+      </ul>
+
+      <blockquote>
+        <p>引用长这样：左边一条细线，文字变灰。</p>
+      </blockquote>
+
+      <p>更多细节见 <a href="https://developer.mozilla.org/docs/Web/CSS/@media/prefers-color-scheme">MDN 上的 prefers-color-scheme</a>。重要的外部链接也可以用卡片：</p>
+      <div class="links">
+        <a class="link" href="https://developer.mozilla.org/docs/Web/CSS/Using_CSS_custom_properties"><svg class="icon"><use href="#i-link"/></svg><span class="link-title">Using CSS custom properties</span><span class="link-host">developer.mozilla.org</span></a>
+      </div>
     </div>
   </article>
-
-  <section class="sources">
-    <h2>长自这 3 条碎念</h2>
-    <ul>
-      <li>
-        <p>一直想要个人网站，但每次都卡在“写不出好文章”。也许卡住我的不是网站。</p>
-        <p class="meta"><a href="index.html#n-2026-11-18-2340">11月18日 23:40</a></p>
-      </li>
-      <li>
-        <p>AI 代写的东西我自己都不想看。那网站上能放的，就只有我的原话，哪怕很短。</p>
-        <p class="meta"><a href="index.html#n-2026-11-20-2205">11月20日 22:05</a></p>
-      </li>
-      <li>
-        <p>决定了：不写正经文章，只记页边的东西。名字就叫 marginalia。</p>
-        <p class="meta"><a href="index.html#n-2026-11-24-2340">11月24日 23:40</a></p>
-      </li>
-    </ul>
-  </section>
 
   <footer class="foot">
     <p>© 2026 yyh</p>
