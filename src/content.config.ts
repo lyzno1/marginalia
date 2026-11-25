@@ -20,8 +20,9 @@ const notes = defineCollection({
 })
 
 // posts/css-theme.md: the file name is the address, /posts/css-theme/.
+// A post that needs interactive demos is .mdx and imports them from src/components/demos/.
 const posts = defineCollection({
-  loader: glob({ pattern: '*.md', base: './posts' }),
+  loader: glob({ pattern: '*.{md,mdx}', base: './posts' }),
   schema: z.object({
     title: z.string().min(1),
     summary: z.string().min(1),

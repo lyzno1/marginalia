@@ -22,7 +22,10 @@ export async function GET(context: APIContext) {
           description: item.entry.data.summary,
           link: postHref(item.id),
           pubDate: toDate(item.stamp),
-          content: item.entry.rendered?.html?.replace(/(src|href)="\/(?!\/)/g, `$1="${abs('/')}`),
+          // An .mdx post has interactive demos and no static HTML to put in a feed.
+          content: item.entry.filePath?.endsWith('.mdx')
+            ? `<p>${escape(item.entry.data.summary)}</p><p>这篇文章里有可以点的演示，<a href="${abs(postHref(item.id))}">到网页上看</a>。</p>`
+            : item.entry.rendered?.html?.replace(/(src|href)="\/(?!\/)/g, `$1="${abs('/')}`),
         }
       }
       const { data } = item.entry

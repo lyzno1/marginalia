@@ -1,0 +1,358 @@
+/* Demos inside posts. The frame follows the site: one column wide, the site's colour
+   variables, no accent. Popups are portalled to <body>, so everything here is a CSS Module
+   (global class names with a hash), never an .astro scoped style. */
+
+/* ---------- frame: stage on top, a strip of controls and status below ---------- */
+.Frame {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: clip;
+}
+.Bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--inline);
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--tx-2);
+}
+.Stage {
+  padding: 1.25rem 1rem;
+  background: var(--bg);
+}
+.Status {
+  flex-basis: 100%;
+}
+.Status strong {
+  color: var(--tx);
+  font-weight: 600;
+}
+.Spacer {
+  flex: 1;
+}
+
+/* segmented switch between the two versions */
+.Tabs {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+.Tab {
+  all: unset;
+  cursor: pointer;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.375rem;
+  color: var(--tx-2);
+}
+.Tab[aria-pressed='true'] {
+  background: var(--hover);
+  color: var(--tx);
+}
+.Tab:focus-visible,
+.TextButton:focus-visible {
+  outline: 2px solid var(--tx-2);
+  outline-offset: 1px;
+}
+.TextButton {
+  all: unset;
+  cursor: pointer;
+  color: var(--tx-2);
+  text-decoration: underline;
+  text-decoration-color: var(--tx-3);
+  text-underline-offset: 0.2em;
+}
+.TextButton:hover {
+  color: var(--tx);
+}
+
+/* ---------- the card list ---------- */
+.List {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  outline: none;
+}
+.List:focus-visible,
+.List:focus {
+  outline: 2px solid var(--tx-2);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+.Card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--bg);
+}
+.CardName {
+  flex: 1;
+  min-width: 0;
+}
+.Empty {
+  color: var(--tx-3);
+}
+
+/* buttons: quiet by default; the one that does the thing is the text colour, inverted */
+.Button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--inline);
+  color: var(--tx);
+  white-space: nowrap;
+}
+.Button:hover,
+.Button[data-popup-open] {
+  background: var(--hover);
+}
+.Primary {
+  background: var(--tx);
+  border-color: var(--tx);
+  color: var(--bg);
+}
+.Primary:hover {
+  background: var(--tx);
+  opacity: 0.88;
+}
+/* Focus is the point of the delete demo, so every focus is drawn, not only keyboard focus. */
+.Button:focus,
+.Item[data-highlighted] {
+  outline: 2px solid var(--tx-2);
+  outline-offset: 2px;
+}
+.Item[data-highlighted] {
+  outline-offset: -2px;
+}
+
+/* ---------- menu ---------- */
+.MenuPopup {
+  min-width: 7rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--tx);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.08);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 150ms,
+    transform 150ms;
+}
+.MenuPopup[data-starting-style],
+.MenuPopup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.Item {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 0.375rem;
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+.Item[data-highlighted] {
+  background: var(--hover);
+}
+
+/* ---------- dialogs: slow enough on the way out that a cut-off exit is easy to see ---------- */
+.Backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.32);
+  transition: opacity 320ms;
+}
+@media (prefers-color-scheme: dark) {
+  .Backdrop {
+    background: rgb(0 0 0 / 0.56);
+  }
+}
+.Backdrop[data-starting-style],
+.Backdrop[data-ending-style] {
+  opacity: 0;
+}
+.Dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--bg);
+  color: var(--tx);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.16);
+  translate: -50% -50%;
+  transition:
+    opacity 320ms,
+    scale 320ms;
+}
+.Dialog[data-starting-style],
+.Dialog[data-ending-style] {
+  opacity: 0;
+  scale: 0.92;
+}
+.DialogTitle {
+  font-size: 1em;
+  font-weight: 600;
+}
+.DialogText {
+  margin-top: 0.375rem;
+  color: var(--tx-2);
+}
+.Input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.75rem;
+  height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--inline);
+  color: var(--tx);
+  font: inherit;
+}
+.Input:focus {
+  outline: 2px solid var(--tx-2);
+  outline-offset: 1px;
+}
+.Actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+/* ---------- preview card: one popup that slides between triggers ---------- */
+.Titles {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  list-style: none;
+}
+.Title {
+  font-weight: 600;
+  color: var(--tx);
+  text-decoration: underline;
+  text-decoration-color: var(--tx-3);
+  text-underline-offset: 0.2em;
+  border-radius: 0.25rem;
+}
+.Title[data-popup-open] {
+  text-decoration-color: currentColor;
+}
+.Title:focus-visible {
+  outline: 2px solid var(--tx-2);
+  outline-offset: 2px;
+}
+.Positioner {
+  width: var(--positioner-width);
+  height: var(--positioner-height);
+  max-width: var(--available-width);
+  /* the article's CSS: the positioner moves to the new trigger */
+  transition:
+    top 200ms,
+    left 200ms;
+}
+.Preview {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--popup-width, auto);
+  height: var(--popup-height, auto);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--tx);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.1);
+  transform-origin: var(--transform-origin);
+  /* the popup resizes to the new content */
+  transition:
+    width 200ms,
+    height 200ms,
+    opacity 200ms,
+    scale 200ms;
+}
+.Preview[data-starting-style],
+.Preview[data-ending-style] {
+  opacity: 0;
+  scale: 0.96;
+}
+.Viewport {
+  position: relative;
+  overflow: clip;
+  width: 100%;
+  height: 100%;
+}
+.Viewport [data-current],
+.Viewport [data-previous] {
+  width: var(--popup-width);
+  translate: 0;
+  opacity: 1;
+  transition:
+    translate 200ms,
+    opacity 200ms;
+}
+.Viewport[data-activation-direction~='down'] [data-current][data-starting-style] {
+  translate: 0 30%;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='up'] [data-current][data-starting-style] {
+  translate: 0 -30%;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='down'] [data-previous][data-ending-style] {
+  translate: 0 -30%;
+  opacity: 0;
+}
+.Viewport[data-activation-direction~='up'] [data-previous][data-ending-style] {
+  translate: 0 30%;
+  opacity: 0;
+}
+.PreviewBody {
+  box-sizing: border-box;
+  width: 15rem;
+  padding: 0.75rem 0.875rem;
+}
+.PreviewName {
+  font-weight: 600;
+}
+.PreviewText {
+  margin-top: 0.25rem;
+  color: var(--tx-2);
+}
+.PreviewMeta {
+  margin-top: 0.5rem;
+  color: var(--tx-3);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MenuPopup,
+  .Backdrop,
+  .Dialog,
+  .Positioner,
+  .Preview,
+  .Viewport [data-current],
+  .Viewport [data-previous] {
+    transition: none;
+  }
+}

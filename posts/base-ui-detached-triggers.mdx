@@ -1,0 +1,254 @@
+---
+title: Base UI 的 detached triggers
+summary: 列表里每张卡片都要弹窗时，Root 该挂在谁身上。从卡片里的弹窗写起，一路走到 createHandle，顺带看焦点和动画为什么会跟着变好。
+date: "2026-11-25 16:00"
+---
+import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
+import PreviewDemo from '../src/components/demos/PreviewDemo.tsx'
+
+现在相当多的 React 项目都把底层组件库迁到了 Base UI，但 Agent 还是不太会用它。在许多复杂的业务场景里，Base UI 其实已经提供了原生的机制，detached triggers 就是其中一个。
+
+## 背景
+
+detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的作者 Michał Dudak 提了一个 POC（[mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)）：列表每行一个按钮，打开的是同一种弹窗，只是数据不一样。按原来的写法，每一行都要带一整套 Root；POC 让所有行共用一个，按钮只负责把自己那一行的数据交过去。正式实现（[#2336](https://github.com/mui/base-ui/pull/2336)）落成了 `createHandle()`，现在 Dialog、AlertDialog、Drawer、Menu、Popover、Tooltip、PreviewCard 都有。
+
+## 从一张卡片开始
+
+一列卡片，每张卡片上有个"编辑"按钮，点了弹一个编辑弹窗。
+
+```tsx
+function ItemCard({ item }) {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>编辑</Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Popup>
+          <EditForm item={item} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+```
+
+很干净，一个 state 都没有，开关全交给 Root。
+
+## 加一个菜单
+
+后来卡片上的操作多了，"编辑"挪进了右上角的"更多"菜单，菜单里还多了一个"删除"。
+
+菜单项不能当 Trigger 用。菜单项点完菜单就关了，它自己也跟着卸载；硬套上 Trigger，它的 role 还会从 `menuitem` 变成 `button`。那就只能加 state 了：
+
+```tsx
+type DialogName = 'edit' | 'delete'
+
+function ItemCard({ item }) {
+  const [dialog, setDialog] = useState<DialogName | null>(null)
+
+  return (
+    <>
+      <Menu.Root>
+        <Menu.Trigger>更多</Menu.Trigger>
+        {/* ... */}
+        <Menu.Item onClick={() => setDialog('edit')}>
+          编辑
+        </Menu.Item>
+        <Menu.Item onClick={() => setDialog('delete')}>
+          删除
+        </Menu.Item>
+      </Menu.Root>
+
+      <Dialog.Root
+        open={dialog === 'edit'}
+        onOpenChange={() => setDialog(null)}
+      >
+        …
+      </Dialog.Root>
+      <AlertDialog.Root
+        open={dialog === 'delete'}
+        onOpenChange={() => setDialog(null)}
+      >
+        …
+      </AlertDialog.Root>
+    </>
+  )
+}
+```
+
+也还行，能用。
+
+## 删一张试试
+
+点删除，确认。数据一刷新，这张卡片从列表里没了。
+
+然后你会发现，确认弹窗是"闪没"的，退出动画根本没播。按一下 Tab，焦点从页面最上面开始走。
+
+原因很简单：弹窗写在卡片里，卡片卸载了，弹窗也跟着卸载了。焦点本该回到"更多"按钮，可"更多"按钮也一起没了，焦点只能掉到 `body` 上。
+
+<DeleteDemo client:visible />
+
+## 那就把弹窗挪到列表上
+
+卡片会消失，列表不会。于是把删除弹窗挪到列表上，卡片通过回调告诉列表要删哪一个：
+
+```tsx
+function ItemList({ items }) {
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [target, setTarget] = useState<Item | null>(null)
+
+  return (
+    <>
+      {items.map(item => (
+        <ItemCard
+          key={item.id}
+          item={item}
+          onDelete={() => {
+            setTarget(item)
+            setDeleteOpen(true)
+          }}
+        />
+      ))}
+      <AlertDialog.Root
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      >
+        {/* 用 target 渲染 */}
+      </AlertDialog.Root>
+    </>
+  )
+}
+```
+
+动画回来了，可是列表上多了两个要一起对齐的 state。
+
+关闭的时候 `target` 要不要清？立刻清掉的话，退出动画还没播完，弹窗里的内容就先空了；不清的话，下次打开前得记得覆盖。
+
+编辑弹窗也会遇到同样的事：卡片里一个弹窗、列表上一个弹窗，同一个菜单里有两套写法，看着就难受。挪上来之后，再加一对 `editOpen` 和 `editTarget`。弹窗里的表单草稿还会残留到下一次打开，于是又补了个 `key={target.id}` 去重置它。
+
+我去，就为了一个删除确认，列表上堆了这么多东西。
+
+## 试试 detached triggers
+
+现在回到开头那个 POC。handle 做的事情，就是把"打开哪个弹窗、带着什么数据"这件事从 state 里拿出来：
+
+```tsx
+function ItemList({ items }) {
+  const [editDialog] = useState(() =>
+    Dialog.createHandle<Item>(),
+  )
+  const [deleteDialog] = useState(() =>
+    AlertDialog.createHandle<Item>(),
+  )
+
+  return (
+    <>
+      {items.map(item => (
+        <ItemCard
+          key={item.id}
+          item={item}
+          editDialog={editDialog}
+          deleteDialog={deleteDialog}
+        />
+      ))}
+
+      <AlertDialog.Root handle={deleteDialog}>
+        {({ payload }) => (
+          <AlertDialog.Portal>
+            <AlertDialog.Popup>
+              {payload && <DeleteConfirm item={payload} />}
+            </AlertDialog.Popup>
+          </AlertDialog.Portal>
+        )}
+      </AlertDialog.Root>
+      {/* 编辑弹窗同理 */}
+    </>
+  )
+}
+```
+
+卡片里只剩一行：
+
+```tsx
+<Menu.Item onClick={() => deleteDialog.openWithPayload(item)}>
+  删除
+</Menu.Item>
+```
+
+`open`、`target`、`key` 全都没了。
+
+- 开关归 Root 管。
+- payload 就是这一次打开时的那一项，Base UI 会一直留到退出动画播完，不用操心什么时候清。
+- 表单草稿写在 Popup 里面的组件里，弹窗打开时挂载、关完卸载，每次打开都是新的，不用再靠 `key` 去重置。
+
+如果入口是个普通按钮，也可以直接写 `<Dialog.Trigger handle={editDialog} payload={item}>`，连 `onClick` 都省了。
+
+## 焦点呢？
+
+编辑弹窗关掉之后，焦点会自己回到"更多"按钮上。
+
+Base UI 的 `FloatingFocusManager` 里有一个栈，每次有浮层打开，就用 `WeakRef` 记下当时有焦点的那个元素。关闭的时候从栈顶往回找，跳过已经不在 DOM 里的。从菜单打开弹窗时，栈里先是"更多"按钮，然后是菜单项。菜单项早就卸载了，被跳过，焦点就回到了"更多"按钮。
+
+删除不行。"更多"按钮跟着卡片一起没了，栈里找不到能回去的地方。只有这种时候才需要 `finalFocus`，告诉它交给谁：
+
+```tsx
+<AlertDialog.Popup finalFocus={nextItemRef}>
+```
+
+比如下一张卡片，或者列表本身。
+
+## 换成要贴着 Trigger 的浮层
+
+Dialog 居中显示，它不关心是从哪打开的。Popover、Tooltip、PreviewCard 不一样，它们都有 Positioner，要贴着 Trigger 定位。
+
+还是这列卡片，现在鼠标移到卡片标题上，要在旁边浮出一张预览卡。同样只挂一个 Root：
+
+```tsx
+const preview = PreviewCard.createHandle<Item>()
+
+// 每张卡片的标题
+<PreviewCard.Trigger handle={preview} payload={item}>
+  {item.name}
+</PreviewCard.Trigger>
+
+// 列表上
+<PreviewCard.Root handle={preview}>
+  {({ payload }) => (
+    <PreviewCard.Portal>
+      <PreviewCard.Positioner>
+        <PreviewCard.Popup>
+          <PreviewCard.Viewport>
+            {payload && <ItemPreview item={payload} />}
+          </PreviewCard.Viewport>
+        </PreviewCard.Popup>
+      </PreviewCard.Positioner>
+    </PreviewCard.Portal>
+  )}
+</PreviewCard.Root>
+```
+
+只有一个 popup，从一张卡片的标题移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
+
+- Positioner 换位置，给它的 `top`、`left` 加 transition，popup 就会移到新的标题旁边。
+- Popup 换尺寸，给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
+- Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `down`，可以用来做往上或往下的滑动。
+
+```css
+.Positioner { transition: top 200ms, left 200ms; }
+.Popup { transition: width 200ms, height 200ms; }
+[data-current] { transition: translate 200ms, opacity 200ms; }
+[data-activation-direction~='down']
+  [data-current][data-starting-style] {
+  translate: 0 30%;
+  opacity: 0;
+}
+```
+
+还有一点和 Dialog 不一样：浮层得贴着某个元素，所以 handle 上没有 `openWithPayload`，`open()` 也必须传一个已挂载 Trigger 的 id。没有 Trigger，它不知道该出现在哪。
+
+<PreviewDemo client:visible />
+
+## 最后
+
+回头看，这一路的麻烦都出在同一个地方：弹窗写在了一个比它短命的组件里。把 Root 放到活得更久的地方，入口和 Root 自然就分开了，detached triggers 接住的就是这一步。分开之后也很顺手：一个弹窗有好几个入口，或者要在页面各处、甚至用快捷键打开，拿着同一个 handle 就行。
+
+至于开头说的 Agent，这些做法可以沉淀成规则，变成项目里的默认写法，它照着写就行。
