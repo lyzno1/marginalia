@@ -174,7 +174,6 @@ export async function loadSite() {
     a.stamp.key === b.stamp.key ? (a.kind === 'post' ? -1 : 1) : a.stamp.key < b.stamp.key ? 1 : -1,
   )
 
-  const byKey = new Map(items.map((i) => [keyOf(i), i]))
   const noteById = new Map(notes.map((n) => [n.id, n]))
 
   // Join reply_to and from into threads (union-find over item keys).
@@ -215,24 +214,42 @@ export async function loadSite() {
     if (!groups.has(root)) groups.set(root, [])
     groups.get(root)!.push(item)
   }
-  const threadOf = new Map<string, Thread>()
-  const threads: Thread[] = []
+  const threads = new Map<string, Thread>()
   for (const group of groups.values()) {
     if (group.length < 2) continue
     const thread: Thread = {
       items: [...group].reverse(),
       post: group.find((i) => i.kind === 'post')?.entry as Post | undefined,
     }
-    threads.push(thread)
-    for (const i of group) threadOf.set(keyOf(i), thread)
+    for (const i of group) threads.set(keyOf(i), thread)
   }
+  const threadOf = (i: Item) => threads.get(keyOf(i))
 
-  // The home page draws one lane. Threads that follow one another share it; when two run at
-  // the same time only the newer one is drawn (how to draw both is still undecided).
+  return {
+    items,
+    notes,
+    posts,
+    noteById,
+    threadOf,
+    grownFrom,
+    /**
+     * The feed rows for a list of items, newest first: a day's date on its first row, the year
+     * when it changes, both counted within this list only. With lanes, the list draws one
+     * lane for the threads in it (the notes page); without, none at all (the home page's
+     * latest notes, which are seldom one thread, so a lane would only be stubs).
+     */
+    rows: (list: Item[], { lanes = true } = {}) => feedRows(list, threadOf, lanes),
+  }
+}
+
+function feedRows(items: Item[], threadOf: (i: Item) => Thread | undefined, lanes: boolean): Row[] {
+  // One lane. Threads that follow one another share it; when two run at the same time only
+  // the newer one is drawn (how to draw both is still undecided).
   const index = new Map(items.map((i, n) => [keyOf(i), n]))
-  const spans = threads
+  const threads = new Set(lanes ? items.map(threadOf).filter((t) => !!t) : [])
+  const spans = [...threads]
     .map((t) => {
-      const ns = t.items.map((i) => index.get(keyOf(i))!)
+      const ns = t.items.map((i) => index.get(keyOf(i))).filter((n) => n !== undefined)
       return { thread: t, top: Math.min(...ns), bottom: Math.max(...ns) }
     })
     .sort((a, b) => a.top - b.top)
@@ -240,7 +257,7 @@ export async function loadSite() {
   for (const s of spans) {
     if (drawn.some((d) => s.top <= d.bottom && d.top <= s.bottom)) {
       console.warn(
-        `[marginalia] two threads overlap in time; only the newer one is drawn on the home page (${s.thread.items[0].id} …)`,
+        `[marginalia] two threads overlap in time; only the newer one is drawn on the notes page (${s.thread.items[0].id} …)`,
       )
       continue
     }
@@ -249,7 +266,7 @@ export async function loadSite() {
 
   let lastDay = ''
   let lastYear = 0
-  const rows: Row[] = items.map((item, n) => {
+  return items.map((item, n) => {
     const day = item.stamp.key.slice(0, 10)
     let date: Row['date']
     if (day !== lastDay) {
@@ -263,22 +280,11 @@ export async function loadSite() {
     let lane: Lane = { kind: 'none' }
     const span = drawn.find((d) => n >= d.top && n <= d.bottom)
     if (span) {
-      const on = threadOf.get(keyOf(item)) === span.thread
+      const on = threadOf(item) === span.thread
       lane = on
         ? { kind: 'node', end: n === span.top ? 'top' : n === span.bottom ? 'bottom' : undefined }
         : { kind: 'pass' }
     }
-    return { item, date, lane, thread: threadOf.get(keyOf(item)) }
+    return { item, date, lane, thread: threadOf(item) }
   })
-
-  return {
-    items,
-    rows,
-    notes,
-    posts,
-    byKey,
-    noteById,
-    threadOf: (i: Item) => threadOf.get(keyOf(i)),
-    grownFrom,
-  }
 }

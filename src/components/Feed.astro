@@ -1,0 +1,76 @@
+---
+// The feed: one row per note or post, its date hung beside it, and the thread lane when the
+// rows have one (loadSite().rows). The notes page is the whole feed; the home page shows its
+// latest notes with it, under its own "碎念" heading, so there the dates are one level down.
+import { render } from 'astro:content'
+import NoteExtras from './NoteExtras.astro'
+import { monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row } from '../lib/content'
+
+interface Props {
+  rows: Row[]
+  /** The element: main on the notes page, a div inside the home page's section. */
+  as?: 'main' | 'div'
+  /** The day dates' heading level. */
+  heading?: 'h2' | 'h3'
+  class?: string
+}
+const { rows, as: Tag = 'main', heading: H = 'h2', class: extra } = Astro.props
+// only a note's text is shown in the feed; a post is its title and summary
+const rendered = await Promise.all(
+  rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
+)
+
+const laneClass = (row: Row) =>
+  ['lane', row.lane.kind === 'none' ? 'none' : row.lane.kind === 'pass' ? 'pass' : '', row.lane.end ?? '']
+    .filter(Boolean)
+    .join(' ')
+
+// Screen readers can't see the lane, so a note on a thread says where it connects.
+function threadText(row: Row) {
+  if (row.item.kind !== 'note') return ''
+  const parts: string[] = []
+  const to = row.item.entry.data.reply_to
+  if (to) parts.push(`接 ${monthDay(noteStamp(to))}`)
+  if (row.thread?.post) parts.push(`已长成《${row.thread.post.data.title}》`)
+  return parts.length ? `，${parts.join('，')}` : ''
+}
+---
+<Tag class:list={['t', extra, { 'has-lane': rows.some((row) => row.lane.kind !== 'none') }]}>
+  {rendered.map(({ row, Content }) => {
+    const { item } = row
+    const isPost = item.kind === 'post'
+    return (
+      <article class:list={['row', { 'is-post': isPost }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
+        {row.date && (
+          <H class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</H>
+        )}
+        <div class={laneClass(row)}>{row.lane.kind === 'node' && <i class={isPost ? 'post' : undefined} />}</div>
+        <div class="body"><div class="entry">
+          {item.kind === 'post' ? (
+            <>
+              <a class="post-block" href={postHref(item.id)}>
+                <span class="post-title">{item.entry.data.title}</span>
+                <span class="post-excerpt">{item.entry.data.summary}</span>
+              </a>
+              <p class="meta">
+                <span>文章</span><span class="sep" /><span>约 {readingMinutes(item.entry.body ?? '')} 分钟</span>
+                {item.entry.data.from && (
+                  <><span class="sep" /><a href={`${postHref(item.id)}#sources`}>长自 {item.entry.data.from.length} 条碎念</a></>
+                )}
+              </p>
+            </>
+          ) : (
+            <>
+              {Content && <Content />}
+              <NoteExtras note={item.entry} />
+              <p class="meta">
+                <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{item.stamp.time}</time></a>
+                {threadText(row) && <span class="sr">{threadText(row)}</span>}
+              </p>
+            </>
+          )}
+        </div></div>
+      </article>
+    )
+  })}
+</Tag>

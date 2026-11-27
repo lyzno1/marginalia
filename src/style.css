@@ -174,6 +174,8 @@ a:hover {
 .date,
 .back,
 .sources h2,
+.sec-h,
+.year-h,
 .day-date,
 figcaption {
   font-size: var(--fs-small);
@@ -342,9 +344,112 @@ dialog.lightbox img {
   color: var(--tx);
 }
 
-/* ---------- home: the feed and its one thread lane ---------- */
-.t {
+/* ---------- home: the post list and the latest notes ---------- */
+/* the card is followed by sections 3.5rem apart, each under a small grey label (.sec-h,
+   styled with .sources h2) */
+.home-sec {
   margin-top: 3.5rem;
+}
+/* "全部碎念 →": the inner pages' .back link, 2rem below the last note's text with its 0.5rem */
+.home-sec > .more {
+  margin-top: 1.5rem;
+}
+
+/* One heading per year; the rows under it carry only "11月12日". A group is set off by more
+   than the 0.5rem between rows. */
+.post-years {
+  display: grid;
+  gap: 1.5rem;
+}
+.post-list {
+  display: grid;
+  gap: 0.5rem;
+}
+/* a post title in a list is .sources li.grown's: a link at weight 600 */
+.post-list-title {
+  font-weight: 600;
+  min-width: 0;
+}
+.post-date,
+.year-h {
+  color: var(--tx-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* phones: the year a line of its own, like the label above it; the date to the right of the
+   title, on its first line. On the right, not above, so a post is one line, not two. */
+@media (max-width: 39.99rem) {
+  .year-h {
+    margin-bottom: 0.25rem;
+  }
+  .post-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .post-date {
+    flex: none;
+    font-size: var(--fs-small);
+  }
+}
+/* 40rem to 64rem: the feed's date column (5.5rem, 0.75rem gap), so the posts' dates and the
+   notes' dates below are one column. The year takes its own line in that column, straight
+   above the group's first date as the feed's .day-date .year is; the title column on that
+   line is empty, so every title stays on its date's line. */
+@media (min-width: 40rem) {
+  .year-h {
+    width: 5.5rem;
+    font-size: 1em;
+    line-height: var(--line-h);
+  }
+  .post-list li {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    column-gap: 0.75rem;
+  }
+  .post-list-title {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .post-date {
+    grid-column: 1;
+    grid-row: 1;
+    line-height: var(--line-h);
+  }
+}
+/* Wide screens: the dates and the year hang in the left margin where the feed's .day-date
+   hangs. The year sits one line above the group's first date, so it takes no line of the
+   column and the first title is level with its date. The first year sits beside the "文章"
+   label's gap; later ones in the gap between groups, which is that line plus 0.5rem. */
+@media (min-width: 64rem) {
+  .post-years {
+    gap: calc(var(--line-h) + 0.5rem);
+  }
+  .post-year,
+  .post-list li {
+    position: relative;
+  }
+  .post-list li {
+    display: block;
+  }
+  .post-date,
+  .year-h {
+    position: absolute;
+    top: 0;
+    right: calc(100% + 2.75rem);
+    width: 6rem;
+    text-align: right;
+  }
+  .year-h {
+    top: calc(-1 * var(--line-h));
+  }
+}
+
+/* ---------- the feed and its one thread lane ----------
+   The notes page, and the latest notes on home (which never draw the lane). */
+.notes-feed {
+  margin-top: 2rem; /* below the h1, as .article sits below the back link */
 }
 .row {
   display: grid;
@@ -524,8 +629,9 @@ dialog.lightbox img {
     width: 1.25rem;
   }
 }
-/* Below wide screens the lane takes a column of its own. With no thread on the page there is
-   nothing to draw in it, so the column goes and the feed lines up with the card above. */
+/* Below wide screens the lane takes a column of its own. With no thread in the feed (and
+   never on home) there is nothing to draw in it, so the column goes and the notes line up
+   with what is above them. */
 @media (max-width: 63.99rem) {
   .t:not(.has-lane) .row {
     grid-template-columns: 1fr;
@@ -542,8 +648,9 @@ dialog.lightbox img {
   }
 }
 /* ---------- article and note pages ---------- */
-/* The link home above every page but home itself. The page's end has no second one: it ends
-   with the content, or the pager when there are neighbours (.pager). */
+/* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
+   page's end has no second one: it ends with the content, or the pager when there are
+   neighbours (.pager). */
 .back {
   display: inline-flex;
   align-items: center;
@@ -589,7 +696,8 @@ dialog.lightbox img {
 .sources {
   margin-top: 3rem;
 }
-.sources h2 {
+.sources h2,
+.sec-h {
   margin-bottom: 1rem;
   font-weight: 400;
   color: var(--tx-3);

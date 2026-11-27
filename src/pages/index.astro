@@ -1,29 +1,28 @@
 ---
 import { Image } from 'astro:assets'
-import { render } from 'astro:content'
 import Base from '../layouts/Base.astro'
-import NoteExtras from '../components/NoteExtras.astro'
+import Feed from '../components/Feed.astro'
 import { site } from '../site'
 import avatar from '../assets/avatar.png'
-import { loadSite, monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row } from '../lib/content'
+import { loadSite, monthDay, postHref, type Item } from '../lib/content'
 
-const { rows } = await loadSite()
-const rendered = await Promise.all(rows.map(async (row) => ({ row, Content: (await render(row.item.entry)).Content })))
+const { items, rows } = await loadSite()
 
-const laneClass = (row: Row) =>
-  ['lane', row.lane.kind === 'none' ? 'none' : row.lane.kind === 'pass' ? 'pass' : '', row.lane.end ?? '']
-    .filter(Boolean)
-    .join(' ')
-
-// Screen readers can't see the lane, so a note on a thread says where it connects.
-function threadText(row: Row) {
-  if (row.item.kind !== 'note') return ''
-  const parts: string[] = []
-  const to = row.item.entry.data.reply_to
-  if (to) parts.push(`接 ${monthDay(noteStamp(to))}`)
-  if (row.thread?.post) parts.push(`已长成《${row.thread.post.data.title}》`)
-  return parts.length ? `，${parts.join('，')}` : ''
+// Every post, newest first, under one heading per year; a row's date is only "11月12日".
+// Past 10 posts this becomes the latest 10 and a "全部文章 →" link to a /posts/ page.
+type PostItem = Extract<Item, { kind: 'post' }>
+const years: { y: number; posts: PostItem[] }[] = []
+for (const item of items) {
+  if (item.kind !== 'post') continue
+  const last = years.at(-1)
+  if (last?.y === item.stamp.y) last.posts.push(item)
+  else years.push({ y: item.stamp.y, posts: [item] })
 }
+
+// The latest 3 notes, about a screen on a phone, with no lane (see Feed and loadSite().rows).
+// "全部碎念 →" only when the notes page holds more than these.
+const notes = items.filter((i) => i.kind === 'note')
+const latest = rows(notes.slice(0, 3), { lanes: false })
 ---
 <Base title={site.name}>
   <header class="card">
@@ -41,43 +40,36 @@ function threadText(row: Row) {
     </nav>
   </header>
 
-  <main class:list={['t', { 'has-lane': rendered.some(({ row }) => row.lane.kind !== 'none') }]}>
-    {rendered.map(({ row, Content }) => {
-      const { item } = row
-      const isPost = item.kind === 'post'
-      return (
-        <article class:list={['row', { 'is-post': isPost }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
-          {row.date && (
-            <h2 class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</h2>
-          )}
-          <div class={laneClass(row)}>{row.lane.kind === 'node' && <i class={isPost ? 'post' : undefined} />}</div>
-          <div class="body"><div class="entry">
-            {item.kind === 'post' ? (
-              <>
-                <a class="post-block" href={postHref(item.id)}>
-                  <span class="post-title">{item.entry.data.title}</span>
-                  <span class="post-excerpt">{item.entry.data.summary}</span>
-                </a>
-                <p class="meta">
-                  <span>文章</span><span class="sep" /><span>约 {readingMinutes(item.entry.body ?? '')} 分钟</span>
-                  {item.entry.data.from && (
-                    <><span class="sep" /><a href={`${postHref(item.id)}#sources`}>长自 {item.entry.data.from.length} 条碎念</a></>
-                  )}
-                </p>
-              </>
-            ) : (
-              <>
-                <Content />
-                <NoteExtras note={item.entry} />
-                <p class="meta">
-                  <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{item.stamp.time}</time></a>
-                  {threadText(row) && <span class="sr">{threadText(row)}</span>}
-                </p>
-              </>
-            )}
-          </div></div>
-        </article>
-      )
-    })}
+  <main>
+    {years.length > 0 && (
+      <section class="home-sec" aria-labelledby="h-posts">
+        <h2 class="sec-h" id="h-posts">文章</h2>
+        <div class="post-years">
+          {years.map((group) => (
+            <div class="post-year">
+              <h3 class="year-h">{group.y}</h3>
+              <ul class="post-list">
+                {group.posts.map((post) => (
+                  <li>
+                    <a class="post-list-title" href={postHref(post.id)}>{post.entry.data.title}</a>
+                    <time class="post-date" datetime={post.stamp.iso}>{monthDay(post.stamp)}</time>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {latest.length > 0 && (
+      <section class="home-sec" aria-labelledby="h-notes">
+        <h2 class="sec-h" id="h-notes">碎念</h2>
+        <Feed rows={latest} as="div" heading="h3" />
+        {notes.length > latest.length && (
+          <a class="back more" href="/notes/">全部碎念<span aria-hidden="true">→</span></a>
+        )}
+      </section>
+    )}
   </main>
 </Base>

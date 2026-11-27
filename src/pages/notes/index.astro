@@ -1,0 +1,20 @@
+---
+// Every note, newest first, with the thread lane. A post that grew from a thread is here too,
+// at the thread's end, so the lane ends in it; a post written directly is not.
+import Base from '../../layouts/Base.astro'
+import Feed from '../../components/Feed.astro'
+import { site } from '../../site'
+import { loadSite } from '../../lib/content'
+
+const { items, rows } = await loadSite()
+const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.length))
+---
+<Base title={`碎念 · ${site.name}`} heading="碎念">
+  <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
+
+  <header class="article">
+    <h1>碎念</h1>
+  </header>
+
+  <Feed rows={feed} class="notes-feed" />
+</Base>
