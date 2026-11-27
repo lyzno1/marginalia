@@ -544,13 +544,6 @@ dialog.lightbox img {
   padding: 1.5rem 0 3rem;
   color: var(--tx-3);
 }
-.foot::before {
-  content: '· · ·';
-  display: block;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  letter-spacing: 0.25em;
-}
 .foot a {
   color: var(--tx-2);
   white-space: nowrap;
