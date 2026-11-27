@@ -42,7 +42,7 @@ function threadText(row: Row) {
     const { item } = row
     const isPost = item.kind === 'post'
     return (
-      <article class:list={['row', { 'is-post': isPost }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
+      <article class:list={['row', { 'is-post': isPost, 'has-year': !!row.date?.year }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
         {row.date && (
           <H class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</H>
         )}

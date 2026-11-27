@@ -479,6 +479,9 @@ dialog.lightbox img {
   font-variant-numeric: tabular-nums;
   line-height: var(--line-h);
 }
+/* The year, on a day that starts one, is a label one line above the date, as the post list's
+   .year-h is, so the date stays level with its note's first line (40rem up, below). It stays
+   in the day's heading, so a screen reader hears "2026 11月25日" once. */
 .day-date .year {
   display: block;
 }
@@ -636,6 +639,12 @@ dialog.lightbox img {
     width: 6rem;
     text-align: right;
   }
+  /* The year hangs one line above the date, as .year-h does, and takes no line of the row.
+     It lands in the margin beside the gap above the row: the label's or the h1's for the
+     first row, the previous row's 2.25rem padding for later ones, which is more than a line. */
+  .row.has-year .day-date {
+    top: calc(-1 * var(--line-h));
+  }
   .row .lane {
     position: absolute;
     top: 0;
@@ -660,6 +669,27 @@ dialog.lightbox img {
   .t:not(.has-lane) .row {
     grid-template-columns: 5.5rem 1fr;
     grid-template-areas: 'date body';
+  }
+  /* The date column's left edge is the label's or the h1's here, 1rem or 2rem below it, so a
+     year hung above would sit on it. Instead the year takes a line of its own in the date
+     column, as .year-h does, and the row's text starts on the date's line below it. The lane
+     runs through the year's line, so a thread stays unbroken, and its dot moves down a line
+     with the text. */
+  .row.has-year {
+    grid-template-rows: var(--line-h) auto;
+  }
+  .row.has-year .day-date,
+  .row.has-year .lane {
+    grid-row: 1 / span 2;
+  }
+  .row.has-year .body {
+    grid-row: 2;
+  }
+  .row.has-year .lane {
+    --dot-y: calc(var(--line-h) * 1.5);
+  }
+  .row.has-year.is-post .lane {
+    --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
   }
 }
 /* ---------- article and note pages ---------- */
