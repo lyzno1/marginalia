@@ -15,7 +15,7 @@ const PLAIN = {
 }
 
 export default defineConfig({
-  site: 'https://marginalia.yyh-labs.workers.dev',
+  site: 'https://yyh.moe',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   // React only for the interactive demos inside .mdx posts; MDX inherits the markdown settings below.

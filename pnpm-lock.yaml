@@ -226,7 +226,7 @@ importers:
         specifier: 4.6.0
         version: 4.6.0
       '@types/node':
-        specifier: ^26.6.6
+        specifier: 26.6.6
         version: 26.6.6
       '@types/react':
         specifier: 19.3.0
@@ -241,7 +241,7 @@ importers:
         specifier: 'catalog:'
         version: 1.7.0(@astrojs/compiler-rs@0.5.3)(@types/node@26.6.6)(@vitest/ui@5.1.0)(esbuild@0.28.2)(yaml@2.9.1)
       wrangler:
-        specifier: ^4.167.0
+        specifier: 4.167.0
         version: 4.167.0(@types/node@26.6.6)(vitest@5.1.0)
 
 packages:

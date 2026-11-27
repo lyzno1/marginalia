@@ -1,0 +1,12 @@
+# Response headers for Workers static assets (copied to dist/_headers; Wrangler reads it and
+# does not serve it). No Content-Security-Policy yet: Base.astro has inline scripts.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+# Astro's build output: file names carry a content hash, so they never change.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

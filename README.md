@@ -1,10 +1,41 @@
 # marginalia
 
-yyh 的个人网站。一张小名片，下面是一条按时间排的流，碎念和文章混在一起。
+yyh 的个人网站：<https://yyh.moe>
 
-- 设计：[`prototype/proposal.md`](prototype/proposal.md)，原型在 `prototype/`（`index.html`、`index-split.html`、`card-v0.html` 是否掉的旧版，只留作记录）
-- 怎么写内容：[`CONTENT.md`](CONTENT.md)
-- 站点信息（名字、链接、邮箱）：[`src/site.ts`](src/site.ts)
+一张小名片，下面是一条按时间排的流。碎念是页边随手记的一两句，文章是写完整的长文，两种混在一起排。
+
+## 里面有什么
+
+- **碎念**（`notes/`）：一条一个 Markdown 文件，文件名就是时间。可以带链接卡片和图片，也可以接着上一条说，连成一条线。
+- **文章**（`posts/`）：Markdown 或 MDX。代码块用 Shiki 配 Pierre 主题高亮，可以标重点行；同一段代码的改前改后画成 diff；需要动手试的地方放交互演示。
+- **交互演示**（`src/components/demos/`）：React 加 [Base UI](https://base-ui.com) 写的小组件，滚到那里才加载。别的页面不加载任何框架代码。
+- **RSS**：`/rss.xml`。
+
+怎么写内容、每种写法的效果，见 [`CONTENT.md`](CONTENT.md)。
+
+## 设计
+
+- 正文一种字号，一栏 40 个字宽；不用强调色，彩色只出现在代码里。
+- 跟着系统深浅色走。
+- 焦点框只在键盘操作时出现；系统开了减弱动态效果时，只保留淡入淡出。
+- 演示提交前对照 WAI-ARIA 的写法核对角色、名字和键盘操作。
+
+每个决定的来由和量出来的数，记在 [`prototype/`](prototype/)：[`proposal.md`](prototype/proposal.md) 是总的设计，其余 `*.md` 是每次改动的依据，`*.html` 是能打开操作的原型。
+
+## 目录
+
+```text
+notes/            碎念
+posts/            文章
+src/site.ts       站点信息：名字、链接、邮箱
+src/pages/        首页、碎念页、文章页、RSS
+src/components/   链接卡片、图片、diff、交互演示
+src/lib/          内容读取、代码块和 diff 的处理
+src/style.css     全站样式和设计变量
+prototype/        设计记录和原型
+```
+
+## 开发
 
 用 [Astro](https://astro.build) 生成纯静态页面，工具链是 [Vite+](https://viteplus.dev)（`vp`）和 pnpm：
 
@@ -20,4 +51,6 @@ vp test
 
 ## 部署
 
-推送到 `main` 后，Cloudflare Workers Builds 会自动构建并部署到 <https://marginalia.yyh-labs.workers.dev>。配置在 [`wrangler.jsonc`](wrangler.jsonc)，网站地址在 [`astro.config.mjs`](astro.config.mjs) 的 `site`。手动部署用 `vp run deploy`。
+推送到 `main` 后，Cloudflare Workers Builds 会自动构建并部署到 <https://yyh.moe>。配置在 [`wrangler.jsonc`](wrangler.jsonc)，网站地址在 [`astro.config.mjs`](astro.config.mjs) 的 `site`。手动部署用 `vp run deploy`。
+
+域名在 Porkbun 注册，DNS 在 Cloudflare。

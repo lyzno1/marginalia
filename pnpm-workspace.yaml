@@ -6,3 +6,5 @@ overrides:
 allowBuilds:
   esbuild: true
   workerd: true
+# `pnpm add` writes exact versions (1.2.3, not ^1.2.3) into package.json.
+saveExact: true

@@ -1,0 +1,12 @@
+---
+// Built to dist/404.html; wrangler.jsonc serves it with status 404 for any missing path.
+import Base from '../layouts/Base.astro'
+import { site } from '../site'
+---
+<Base title={`找不到这一页 · ${site.name}`}>
+  <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
+
+  <main class="article">
+    <h1>这里什么也没有。</h1>
+  </main>
+</Base>
