@@ -703,6 +703,12 @@ dialog.lightbox img {
   color: var(--tx-3);
   font-variant-numeric: tabular-nums;
 }
+/* The feed's .entry box, which adds nothing to the layout: so a note's page transition moves
+   between two boxes of one size (src/lib/view-transitions.js) */
+.note-page .note {
+  margin: -0.5rem -0.75rem;
+  padding: 0.5rem 0.75rem;
+}
 .note-page .note > * + * {
   margin-top: 0.625rem;
 }
@@ -1000,6 +1006,65 @@ figure.diff diffs-container {
     width: 2.75rem;
     height: 2.75rem;
   }
+}
+
+/* ---------- page transitions ----------
+   Native cross-document view transitions (src/lib/view-transitions.js names the morphs). The
+   page itself only fades: the old one out quickly, the new one in a little slower. Firefox
+   doesn't do these and just navigates. Kept under reduced motion, which only fades too: the
+   script gives out no names then, so nothing moves. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: 120ms var(--ease) both vt-out;
+}
+::view-transition-new(root) {
+  animation: 200ms var(--ease) both vt-in;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A post's title, list <-> h1, and a note, feed <-> its page, move to their new place. The
+   title's box is its text (a block h1 is as wide as the column, a list title as its words), so
+   the two snapshots are the same size and nothing stretches. */
+[data-vt='title'] {
+  view-transition-name: post-title;
+  display: block;
+  width: fit-content;
+}
+@media (min-width: 40rem) {
+  .pager-next [data-vt='title'] {
+    margin-inline-start: auto; /* the newer side is right-aligned */
+  }
+}
+[data-vt='note'] {
+  view-transition-name: note;
+}
+::view-transition-group(post-title),
+::view-transition-group(note) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease);
+}
+/* Old and new are the same text in the same type. A crossfade would show both at half
+   strength, a double image wherever the lines don't land exactly on each other. So the new
+   one is there in full from the start, on top, and the old one under it is gone in 90ms. */
+::view-transition-old(post-title),
+::view-transition-old(note) {
+  animation: 90ms linear both vt-out;
+  mix-blend-mode: normal;
+}
+::view-transition-new(post-title),
+::view-transition-new(note) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and

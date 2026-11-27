@@ -2,6 +2,7 @@
 import '../style.css'
 import { OG } from '../lib/icons'
 import { site } from '../site'
+import transitions from '../lib/view-transitions.js?raw'
 
 interface Props {
   title: string
@@ -83,6 +84,31 @@ const jsonLd =
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
+{/* Page transitions (style.css). The new page is painted, and its snapshot taken, only once
+    the element with id="fold" is parsed: the last thing every page shows on its first screen
+    (home's post list, the notes feed, a post's date line, the note, the 404's text). A page
+    without one waits for the whole document, which is only slower. */}
+<link rel="expect" href="#fold" blocking="render">
+<script is:inline set:html={transitions} />
+{/* Hovering a link (or pressing it) loads and renders the page behind it, so the click shows
+    it at once and its transition starts straight away. Not files: the feed, images, assets. */}
+<script is:inline type="speculationrules">
+{
+  "prerender": [{
+    "where": {
+      "and": [
+        { "href_matches": "/*" },
+        { "not": { "href_matches": "/rss.xml" } },
+        { "not": { "href_matches": "/img/*" } },
+        { "not": { "href_matches": "/_astro/*" } },
+        { "not": { "href_matches": "/*.:ext" } },
+        { "not": { "selector_matches": "[rel~=nofollow]" } }
+      ]
+    },
+    "eagerness": "moderate"
+  }]
+}
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

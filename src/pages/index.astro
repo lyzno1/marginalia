@@ -45,7 +45,7 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
 
   <main>
     {years.length > 0 && (
-      <section class="home-sec" aria-labelledby="h-posts">
+      <section class="home-sec" aria-labelledby="h-posts" id="fold">
         <h2 class="sec-h" id="h-posts">文章</h2>
         <div class="post-years">
           {years.map((group) => (

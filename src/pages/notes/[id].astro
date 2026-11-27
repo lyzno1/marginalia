@@ -26,7 +26,7 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
   <a class="back" href={`/notes/#n-${item.id}`}><span aria-hidden="true">←</span>碎念</a>
 
   <article class="article note-page">
-    <div class="note">
+    <div class="note" id="fold">
       <Content />
       <NoteExtras note={item.entry} />
       <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>

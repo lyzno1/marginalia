@@ -13,8 +13,10 @@ interface Props {
   /** The day dates' heading level. */
   heading?: 'h2' | 'h3'
   class?: string
+  /** "fold" on the notes page: the back link from a note lands on any row (Base.astro). */
+  id?: string
 }
-const { rows, as: Tag = 'main', heading: H = 'h2', class: extra } = Astro.props
+const { rows, as: Tag = 'main', heading: H = 'h2', class: extra, id } = Astro.props
 // only a note's text is shown in the feed; a post is its title and summary
 const rendered = await Promise.all(
   rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
@@ -35,7 +37,7 @@ function threadText(row: Row) {
   return parts.length ? `，${parts.join('，')}` : ''
 }
 ---
-<Tag class:list={['t', extra, { 'has-lane': rows.some((row) => row.lane.kind !== 'none') }]}>
+<Tag class:list={['t', extra, { 'has-lane': rows.some((row) => row.lane.kind !== 'none') }]} id={id}>
   {rendered.map(({ row, Content }) => {
     const { item } = row
     const isPost = item.kind === 'post'

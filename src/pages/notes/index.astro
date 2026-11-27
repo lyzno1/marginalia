@@ -16,5 +16,5 @@ const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.
     <h1>碎念</h1>
   </header>
 
-  <Feed rows={feed} class="notes-feed" />
+  <Feed rows={feed} class="notes-feed" id="fold" />
 </Base>
