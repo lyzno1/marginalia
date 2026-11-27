@@ -1,6 +1,25 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "marginalia", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev"], "port": 4321 }
+    {
+      "name": "marginalia",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev"
+      ],
+      "port": 4321
+    },
+    {
+      "name": "marginalia-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "astro",
+        "preview",
+        "--port",
+        "4329"
+      ],
+      "port": 4329
+    }
   ]
 }
