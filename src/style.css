@@ -95,7 +95,10 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
+/* relative, so a dialog's absolute backdrop (iOS 26+ Safari, demo.module.css) covers the whole
+   page once it has scrolled, as Base UI's quick start asks */
 body {
+  position: relative;
   background: var(--bg);
   color: var(--tx);
   font: var(--fs) / var(--lh) var(--sans);
@@ -163,7 +166,10 @@ a:hover {
 }
 
 /* ---------- the one column ---------- */
+/* The page's own stacking context, as Base UI's quick start asks of the app root: popups are
+   portalled to <body>, outside it, so they always sit above the page whatever its z-index. */
 .page {
+  isolation: isolate;
   max-width: calc(var(--col) + 2 * var(--gutter));
   margin: 0 auto;
   padding: 0 var(--gutter) 3rem;

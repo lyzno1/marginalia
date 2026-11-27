@@ -366,10 +366,17 @@
 }
 
 /* ---------- dialogs ---------- */
+/* As Base UI's own dialog demos: iOS 26+ Safari draws the page under its toolbars, which a
+   fixed backdrop leaves uncovered, so there (the only engine with -webkit-touch-callout) it is
+   absolute against the relative body; min-height covers a page shorter than the screen. */
 .Backdrop {
   position: fixed;
   inset: 0;
+  min-height: 100dvh;
   background: var(--scrim);
+  @supports (-webkit-touch-callout: none) {
+    position: absolute;
+  }
   transition: opacity 200ms var(--ease);
 }
 .Backdrop[data-starting-style],
