@@ -25,7 +25,7 @@ export async function GET(context: APIContext) {
   // items are newest first; the self link is what the W3C feed validator asks for
   const lastBuild = items.length ? toDate(items[0].stamp) : new Date()
   return rss({
-    title: site.title,
+    title: site.name,
     description: site.bio,
     site: origin,
     xmlns: { atom: 'http://www.w3.org/2005/Atom' },

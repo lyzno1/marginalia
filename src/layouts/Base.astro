@@ -43,7 +43,7 @@ const jsonLd =
 <title>{title}</title>
 <meta name="description" content={description}>
 {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
-<meta property="og:site_name" content={site.title}>
+<meta property="og:site_name" content={site.name}>
 <meta property="og:title" content={heading}>
 <meta property="og:description" content={description}>
 {!noindex && <meta property="og:url" content={url}>}
@@ -57,7 +57,7 @@ const jsonLd =
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="alternate" type="application/rss+xml" title={site.title} href="/rss.xml">
+<link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
 </head>
 <body>
