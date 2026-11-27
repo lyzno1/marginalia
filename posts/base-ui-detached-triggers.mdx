@@ -6,11 +6,11 @@ date: "2026-11-25 16:00"
 import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
 import PopoverDemo from '../src/components/demos/PopoverDemo.tsx'
 
-现在相当多的 React 项目都把底层组件库迁到了 Base UI，但 Agent 还是不太会用它。在许多复杂的业务场景里，Base UI 其实已经提供了原生的机制，detached triggers 就是其中一个。
+现在不少 React 项目都把底层组件库换成了 Base UI，但它自带的一些机制还很少有人用。detached triggers 就是其中一个，在复杂一点的业务场景里，它能省掉一堆 state。
 
 ## 背景
 
-detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的维护者 Michał Dudak 提了一个 POC（[mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)）：列表每行一个按钮，打开的是同一种弹窗，只是数据不一样。按原来的写法，每一行都要带一整套 Root；POC 让所有行共用一个，按钮只负责把自己那一行的数据交过去。正式实现（[#2336](https://github.com/mui/base-ui/pull/2336)）落成了 `createHandle()`，现在 Dialog、AlertDialog、Drawer、Menu、Popover、Tooltip、PreviewCard 都有。
+detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的维护者 Michał Dudak 提了一个 POC（[mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)）：列表每行一个按钮，打开的是同一种弹窗，只是数据不一样。按原来的写法，每一行都要带一整套 Root。POC 让所有行共用一个，按钮只负责把自己那一行的数据交过去。正式实现（[#2336](https://github.com/mui/base-ui/pull/2336)）落成了 [`createHandle()`](https://base-ui.com/react/components/dialog#createhandle)，现在 Dialog、AlertDialog、Drawer、Menu、Popover、Tooltip、PreviewCard 都有。
 
 ## 从一张卡片开始
 
@@ -31,13 +31,13 @@ function ItemCard({ item }) {
 }
 ```
 
-很干净，一个 state 都没有，开关全交给 Root。
+很干净，一个 state 都没有，弹窗开没开由 Root 自己管。
 
 ## 加一个菜单
 
 后来卡片上的操作多了，"编辑"挪进了右边的"更多"菜单，菜单里还多了一个"删除"。
 
-菜单项不能当 Trigger 用。菜单项点完菜单就关了，它自己也跟着卸载；硬套上 Trigger，它的 role 还会从 `menuitem` 变成 `button`。那就只能加 state 了：
+菜单项不能当 Trigger 用。菜单项点完菜单就关了，它自己也跟着卸载。硬套上 Trigger 的话，它的 role 还会从 `menuitem` 变成 `button`。那就只能加 state 了：
 
 ```tsx
 type DialogName = 'edit' | 'delete'
@@ -122,7 +122,7 @@ function ItemList({ items }) {
 
 动画回来了，可是列表上多了两个要一起对齐的 state。
 
-关闭的时候 `target` 要不要清？立刻清掉的话，退出动画还没播完，弹窗里的内容就先空了；不清的话，下次打开前得记得覆盖。
+关闭的时候 `target` 要不要清？立刻清掉的话，退出动画还没播完，弹窗里的内容就先空了。不清的话，下次打开前得记得覆盖。
 
 编辑弹窗也会遇到同样的事：卡片里一个弹窗、列表上一个弹窗，同一个菜单里有两套写法，看着就难受。挪上来之后，再加一对 `editOpen` 和 `editTarget`。弹窗里的表单草稿还会残留到下一次打开，于是又补了个 `key={target.id}` 去重置它。
 
@@ -175,21 +175,23 @@ function ItemList({ items }) {
 </Menu.Item>
 ```
 
-`open`、`target`、`key` 全都没了。
+`open`、`target`、`key` 都用不着了：
 
-- 开关归 Root 管。
-- payload 就是这一次打开时的那一项，Base UI 会一直留到退出动画播完，不用操心什么时候清。
-- 表单草稿写在 Popup 里面的组件里，弹窗打开时挂载、关完卸载，每次打开都是新的，不用再靠 `key` 去重置。
+- 弹窗开没开，Root 自己记着，列表上不用再放 state。
+- 点的是哪张卡片，打开的时候一起交给 Root。弹窗关上、退出动画播完之前，这份数据一直都在，不会出现内容先空掉的情况。
+- 表单写在弹窗里面。弹窗每次打开都重新挂载，关上就卸载，上次没提交的草稿不会留下来，也就不用 `key` 去重置了。
 
 如果入口是个普通按钮，也可以直接写 `<Dialog.Trigger handle={editDialog} payload={item}>`，连 `onClick` 都省了。
+
+handle 只用建一次，所以用 `useState` 的[初始化函数](https://tkdodo.eu/blog/use-state-for-one-time-initializations)来建。直接写在模块顶层也行，[Base UI 文档](https://base-ui.com/react/components/dialog#detached-triggers)里就是这么写的。
 
 ## 焦点呢？
 
 编辑弹窗关掉之后，焦点会自己回到"更多"按钮上。
 
-Base UI 的 `FloatingFocusManager` 里有一个栈，每次有浮层打开，就用 `WeakRef` 记下当时有焦点的那个元素。关闭的时候从栈顶往回找，跳过已经不在 DOM 里的。从菜单打开弹窗时，栈里先是"更多"按钮，然后是菜单项。菜单项早就卸载了，被跳过，焦点就回到了"更多"按钮。
+Base UI 的 [`FloatingFocusManager`](https://github.com/mui/base-ui/blob/v1.9.0/packages/react/src/floating-ui-react/components/FloatingFocusManager.tsx#L79-L100) 里有一个栈，每次有浮层打开，就用 `WeakRef` 记下当时有焦点的那个元素。关闭的时候从栈顶往回找，跳过已经不在 DOM 里的。从菜单打开弹窗时，栈里先是"更多"按钮，然后是菜单项。菜单项早就卸载了，被跳过，焦点就回到了"更多"按钮。
 
-删除不行。"更多"按钮跟着卡片一起没了，栈里找不到能回去的地方。只有这种时候才需要 `finalFocus`，告诉它交给谁：
+删除不行。"更多"按钮跟着卡片一起没了，栈里找不到能回去的地方。只有这种时候才需要 [`finalFocus`](https://base-ui.com/react/components/dialog#custom-focus-management)，告诉它交给谁：
 
 ```tsx
 <AlertDialog.Popup finalFocus={nextItemRef}>
@@ -199,7 +201,7 @@ Base UI 的 `FloatingFocusManager` 里有一个栈，每次有浮层打开，就
 
 ## 换成需要锚点定位的浮层
 
-Dialog 居中显示，它不关心是从哪打开的。Popover、Tooltip、PreviewCard 不一样，它们都有 Positioner，要贴着 Trigger 定位。
+Popover、Tooltip、PreviewCard 也有 handle，用法差不多。
 
 还是这排卡片，现在点一下卡片，就在它下面浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
 
@@ -228,11 +230,15 @@ const detail = Popover.createHandle<Item>() // [!code highlight]
 </Popover.Root>
 ```
 
-只有一个 popup，从一张卡片移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它"滑"过去：
+只有一个 popup，从一张卡片移到下一张时，它不会关掉再重新打开，而是直接换一个锚点。所以可以让它["滑"过去](https://base-ui.com/react/components/popover#animating-the-popover)：
 
 - Positioner 换位置。给它的 `top`、`left` 加 transition，popup 就会移到新的卡片下面。第一次打开时 Positioner 带着 `data-instant`，这时候不用过渡。
 - Popup 换尺寸。宽高写成 `--popup-width`、`--popup-height`，再给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
 - Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `right`，可以用来做往左或往右的滑动。
+
+<PopoverDemo client:visible />
+
+CSS 大概是这样：
 
 ```css
 :root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
@@ -276,10 +282,8 @@ const detail = Popover.createHandle<Item>() // [!code highlight]
 
 PreviewCard 也能这么写，API 几乎一样。不过它的内容只在鼠标悬停时出现，手机、键盘和读屏软件都用不了，所以这里用 Popover。
 
-<PopoverDemo client:visible />
+## 回头看
 
-## 最后
+这一路的麻烦都出在同一个地方：弹窗写在了一个比它短命的组件里。卡片一删，弹窗也跟着没了。
 
-回头看，这一路的麻烦都出在同一个地方：弹窗写在了一个比它短命的组件里。把 Root 放到活得更久的地方，入口和 Root 自然就分开了，detached triggers 接住的就是这一步。分开之后也很顺手：一个弹窗有好几个入口，或者要在页面各处、甚至用快捷键打开，拿着同一个 handle 就行。
-
-至于开头说的 Agent，这些做法可以沉淀成规则，变成项目里的默认写法，它照着写就行。
+所以 Root 要放在活得更久的地方。放上去之后，打开哪一个、带着什么数据，总得有人传过去。detached triggers 做的就是这件事，列表上不用再摆一堆 state。

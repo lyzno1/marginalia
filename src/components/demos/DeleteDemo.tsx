@@ -9,6 +9,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Tabs } from '@base-ui/react/tabs'
 import { useCallback, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { Frame } from './Frame'
+import { VersionTabs } from './VersionTabs'
 import { useFocusLabel } from './useFocusLabel'
 import styles from './demo.module.css'
 
@@ -27,6 +28,11 @@ const ITEMS: Item[] = [
 ]
 
 type Version = 'inline' | 'handle'
+
+const VERSIONS = [
+  ['inline', '弹窗写在卡片里'],
+  ['handle', 'Root 挂在列表上'],
+] as const satisfies readonly (readonly [Version, string])[]
 
 export default function DeleteDemo() {
   const [version, setVersion] = useState<Version>('inline')
@@ -54,17 +60,7 @@ export default function DeleteDemo() {
       {/* The two versions are two views of the same list: tabs, with the list as their panel. */}
       <Tabs.Root value={version} onValueChange={(value) => reset(value as Version)}>
         <Frame
-          top={
-            <Tabs.List className={styles.TabList} aria-label="写法">
-              <Tabs.Tab className={styles.Tab} value="inline">
-                弹窗写在卡片里
-              </Tabs.Tab>
-              <Tabs.Tab className={styles.Tab} value="handle">
-                Root 挂在列表上
-              </Tabs.Tab>
-              <Tabs.Indicator className={styles.TabIndicator} />
-            </Tabs.List>
-          }
+          top={<VersionTabs versions={VERSIONS} />}
           stage={
             <>
               {/* Not a tab stop of its own: it always holds the cards' buttons, or the list,
@@ -171,16 +167,23 @@ interface DeletePopupProps {
 }
 
 function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
+  const confirm = useRef<HTMLButtonElement>(null)
   return (
     <AlertDialog.Portal>
       <AlertDialog.Backdrop className={styles.Backdrop} />
-      <AlertDialog.Popup className={styles.Dialog} data-demo-popup="" finalFocus={finalFocus}>
+      <AlertDialog.Popup
+        className={styles.Dialog}
+        data-demo-popup=""
+        initialFocus={confirm}
+        finalFocus={finalFocus}
+      >
         <AlertDialog.Title className={styles.DialogTitle}>删除「{item.name}」？</AlertDialog.Title>
         <div className={styles.Actions}>
           <AlertDialog.Close className={styles.Button} data-focus-label="确认弹窗里的“取消”">
             取消
           </AlertDialog.Close>
           <AlertDialog.Close
+            ref={confirm}
             className={`${styles.Button} ${styles.Primary}`}
             onClick={onConfirm}
             data-focus-label="确认弹窗里的“删除”"
