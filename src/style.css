@@ -367,6 +367,11 @@ dialog.lightbox img {
   .day-date .year::after {
     content: ' 年 ';
   }
+  /* a post's block has an edge, so the date above it gets the same gap as the meta line
+     below it: about 11px between the block's edge and the text on either side */
+  .row.is-post .day-date {
+    margin-bottom: 0.25rem;
+  }
 }
 .row .body {
   grid-area: body;
