@@ -11,7 +11,7 @@ yyh 的个人网站：<https://yyh.moe>
 - **交互演示**（`src/components/demos/`）：React 加 [Base UI](https://base-ui.com) 写的小组件，滚到那里才加载。别的页面不加载任何框架代码。
 - **RSS**：`/rss.xml`。
 
-怎么写内容、每种写法的效果，见 [`CONTENT.md`](CONTENT.md)。
+怎么写内容、每种写法的效果，见 [`CONTENT.md`](CONTENT.md)。文字本身怎么写，见 [`WRITING.md`](WRITING.md)。
 
 ## 设计
 
