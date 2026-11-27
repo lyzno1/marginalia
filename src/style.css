@@ -6,7 +6,10 @@
   --bg: #fbfaf8;
   --tx: #1f1e1c;
   --tx-2: #6b6862;
-  --tx-3: #a19d96;
+  /* Text greys: --tx-2 and --tx-3 both reach 4.5:1 (WCAG 1.4.3) on --bg, --inline and --hover,
+     so in light they are nearly one grey and small type, not colour, sets meta lines apart. */
+  --tx-3: #6d6a64; /* 5.2 / 4.8 / 4.6 : 1 */
+  --tx-faint: #a19d96; /* never text: underlines, the lane, icons beside a label */
   --line: #e7e4df;
   --inline: #f4f2ee;
   --hover: #efece7;
@@ -59,7 +62,8 @@
     --bg: #161615;
     --tx: #ecebe8;
     --tx-2: #a3a09a;
-    --tx-3: #6d6a65;
+    --tx-3: #8e8b85; /* 5.3 / 5.0 / 4.6 : 1 */
+    --tx-faint: #6d6a65;
     --line: #2b2a28;
     --inline: #1d1c1b;
     --hover: #242321;
@@ -109,7 +113,7 @@ ul {
 a {
   color: inherit;
   text-decoration: underline;
-  text-decoration-color: var(--tx-3);
+  text-decoration-color: var(--tx-faint);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   transition:
@@ -188,7 +192,7 @@ figcaption {
   text-decoration: none;
 }
 .meta a:hover {
-  color: var(--tx-2);
+  color: var(--tx);
 }
 .meta .sep::before {
   content: '·';
@@ -223,7 +227,7 @@ figure.diff diffs-container,
   background: var(--hover);
 }
 .link .icon {
-  color: var(--tx-3);
+  color: var(--tx-faint);
 }
 .link-title {
   overflow: hidden;
@@ -410,7 +414,7 @@ dialog.lightbox img {
   left: 50%;
   width: 1px;
   margin-left: -0.5px;
-  background: var(--tx-3);
+  background: var(--tx-faint);
 }
 .lane.none::before {
   display: none;
@@ -450,7 +454,7 @@ dialog.lightbox img {
 }
 /* the thread only passes these notes by: dashed, so solid + dot = part of the thread */
 .lane.pass::before {
-  background: repeating-linear-gradient(to bottom, var(--tx-3) 0 3px, transparent 3px 8px);
+  background: repeating-linear-gradient(to bottom, var(--tx-faint) 0 3px, transparent 3px 8px);
   opacity: 0.7;
 }
 
