@@ -35,7 +35,10 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
     </div>
     <nav class="card-links" aria-label="联系">
       {site.links.map((link) => (
-        <a href={link.href} rel={link.me ? 'me' : undefined}><svg class="icon"><use href={`#i-${link.icon}`} /></svg>{link.label}</a>
+        <a href={link.href} rel={link.me ? 'me' : undefined} title={link.label}>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href={`#i-${link.icon}`} /></svg>
+          <span class="sr">{link.label}</span>
+        </a>
       ))}
     </nav>
   </header>
