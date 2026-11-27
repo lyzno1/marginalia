@@ -1,8 +1,10 @@
 ---
+import { Image } from 'astro:assets'
 import { render } from 'astro:content'
 import Base from '../layouts/Base.astro'
 import NoteExtras from '../components/NoteExtras.astro'
 import { site } from '../site'
+import avatar from '../assets/avatar.png'
 import { loadSite, monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row } from '../lib/content'
 
 const { rows } = await loadSite()
@@ -26,7 +28,7 @@ function threadText(row: Row) {
 <Base title={site.title}>
   <header class="card">
     <div class="card-head">
-      <img class="avatar" src={site.avatar} alt={`${site.name} 的头像`} width="56" height="56">
+      <Image class="avatar" src={avatar} alt={`${site.name} 的头像`} width={56} height={56} densities={[1, 2, 3]} format="webp" priority />
       <div>
         <h1 class="name">{site.name}</h1>
         <p class="bio">{site.bio}</p>
