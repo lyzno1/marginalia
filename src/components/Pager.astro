@@ -1,0 +1,36 @@
+---
+// The end of a post or note page: the older and the newer one beside it, as docs sites end a
+// page. A side that doesn't exist is left out; with neither, nothing is drawn at all, and the
+// page ends with its own content (the "← yyh" link above it is the way home).
+interface Side {
+  href: string
+  title: string
+}
+interface Props {
+  /** The nav's name: what these are neighbours of, e.g. "相邻文章" (no "导航": that's the role). */
+  label: string
+  /** Visible labels, e.g. ["上一篇", "下一篇"]. */
+  words: [string, string]
+  /** Older, then newer. */
+  prev?: Side
+  next?: Side
+  /** Post titles are bold everywhere else on the site; a note's excerpt is plain text. */
+  bold?: boolean
+}
+const { label, words, prev, next, bold = false } = Astro.props
+const sides = [
+  prev && { ...prev, rel: 'prev', word: words[0] },
+  next && { ...next, rel: 'next', word: words[1] },
+].filter((s) => !!s)
+---
+{sides.length > 0 && (
+  <nav class:list={['pager', { 'pager-bold': bold }]} aria-label={label}>
+    {sides.map((s) => (
+      <a class:list={['pager-link', `pager-${s.rel}`]} href={s.href} rel={s.rel}>
+        {/* the hidden colon makes the link's name read "上一篇：标题", not "上一篇标题" */}
+        <span class="pager-word">{s.word}<span class="sr">：</span></span>
+        <span class="pager-title">{s.title}</span>
+      </a>
+    ))}
+  </nav>
+)}

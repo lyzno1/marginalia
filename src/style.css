@@ -23,7 +23,7 @@
   --fs: 17px;
   --lh: 1.8;
   --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
-  --fs-small: calc(var(--fs) * 0.875); /* meta, captions, footer */
+  --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
   --code-fs: 15px; /* the longest line in the first post, 63 characters, is 569px */
   /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
      (15 x 1.55 = 23.25). 23/15 = 1.53 here, 20/13 = 1.54 on phones, as Base UI's 13/20. */
@@ -166,7 +166,7 @@ a:hover {
 .page {
   max-width: calc(var(--col) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 0 var(--gutter);
+  padding: 0 var(--gutter) 3rem;
 }
 
 /* small grey text: dates, meta lines, captions */
@@ -175,7 +175,6 @@ a:hover {
 .back,
 .sources h2,
 .day-date,
-.foot,
 figcaption {
   font-size: var(--fs-small);
 }
@@ -542,28 +541,32 @@ dialog.lightbox img {
     grid-template-areas: 'date body';
   }
 }
-/* ---------- footer ---------- */
-.foot {
-  margin: 1rem 0 0;
-  padding: 1.5rem 0 3rem;
-  color: var(--tx-3);
-}
-.foot a {
-  color: var(--tx-2);
-  white-space: nowrap;
-}
-
 /* ---------- article and note pages ---------- */
+/* The link home above every page but home itself. The page's end has no second one: it ends
+   with the content, or the pager when there are neighbours (.pager). */
 .back {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  margin-top: 3rem;
   color: var(--tx-2);
   text-decoration: none;
 }
 .back:hover {
   color: var(--tx);
+}
+/* touch: a 44px-tall hit area round the one line of text */
+@media (pointer: coarse) {
+  .back {
+    position: relative;
+  }
+  .back::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 1.375rem) -0.5rem;
+  }
+}
+.page > .back {
+  margin-top: 3rem;
 }
 .article {
   margin-top: 2rem;
@@ -607,6 +610,50 @@ dialog.lightbox img {
 }
 .sources .meta {
   margin-top: 0.125rem;
+}
+
+/* The older and the newer post or note, as docs sites end a page: two cells side by side,
+   older left, newer right and right-aligned; stacked on phones. The whole cell is the link.
+   Bordered and unfilled, so it reads as the page's chrome, not one more box of content. */
+.pager {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 3rem;
+}
+@media (min-width: 40rem) {
+  .pager {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* a newer one alone still sits on the right, where it always is */
+  .pager-next {
+    grid-column: 2;
+    text-align: end;
+  }
+}
+.pager-link {
+  display: block;
+  min-width: 0;
+  padding: 0.75rem var(--pad);
+  border: var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+.pager-link:hover {
+  background: var(--hover);
+}
+.pager-word {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--tx-3);
+}
+.pager-title {
+  display: block;
+  margin-top: 0.125rem;
+}
+.pager-bold .pager-title {
+  font-weight: 600;
 }
 
 /* ---------- long-form prose ---------- */
@@ -680,6 +727,13 @@ dialog.lightbox img {
 }
 .prose :not(pre) > code {
   white-space: nowrap;
+}
+/* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
+   link's own underline says link, and nothing runs through a border */
+.prose a > code {
+  padding: 0;
+  border-color: transparent;
+  background: none;
 }
 /* inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
    it .spaced. A single token never splits. */

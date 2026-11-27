@@ -126,12 +126,13 @@ async function diffs(tree, file) {
       after: plain(node.value),
       lang: node.lang,
     })
-    // MDX has no raw HTML node, so there it becomes <CodeDiff html=…/>, passed in by the post page.
+    // MDX has no raw HTML node, so there it becomes <Fragment set:html=…/> (Astro's MDX
+    // integration provides Fragment to every .mdx file).
     const replacement = mdx
       ? {
           type: 'mdxJsxFlowElement',
-          name: 'CodeDiff',
-          attributes: [{ type: 'mdxJsxAttribute', name: 'html', value: html }],
+          name: 'Fragment',
+          attributes: [{ type: 'mdxJsxAttribute', name: 'set:html', value: html }],
           children: [],
         }
       : { type: 'html', value: html }

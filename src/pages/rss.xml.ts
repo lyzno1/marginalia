@@ -1,26 +1,39 @@
+import { getContainerRenderer as mdxRenderer } from '@astrojs/mdx/container-renderer'
+import { getContainerRenderer as reactRenderer } from '@astrojs/react/container-renderer'
 import rss from '@astrojs/rss'
 import type { APIContext } from 'astro'
+import { experimental_AstroContainer } from 'astro/container'
+import { loadRenderers } from 'astro:container'
+import { render } from 'astro:content'
 import { site } from '../site'
 import { excerpt, imageItem, linkCard, loadSite, noteHref, postHref, toDate } from '../lib/content'
+import { forFeed } from '../lib/feed'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
-// The page's UI has no place in a feed: a code block's copy button (code-block.mjs), and the
-// icons in it and in link cards (remark-blocks.mjs), whose <use href="#i-…"> points at the
-// page's SVG sprite, which a feed reader doesn't have. Both are our own build output, so a
-// pattern on that exact markup is enough.
-const COPY_BUTTON = /<button[^>]*\bclass="code-copy"[^>]*>[\s\S]*?<\/button>/g
-const ICON = /<svg[^>]*\bclass="icon"[^>]*>[\s\S]*?<\/svg>/g
-const forFeed = (html: string, root: string) =>
-  html
-    .replace(COPY_BUTTON, '')
-    .replace(ICON, '')
-    .replace(/(src|href)="\/(?!\/)/g, `$1="${root}`)
+// A post goes into the feed in full: rendered the way its page renders it (an .mdx post's
+// demos included, which is what the React renderer is for), then cut down for a reader by
+// forFeed(). The Container API is how an endpoint renders a collection entry's <Content />.
+const container = await experimental_AstroContainer.create({
+  renderers: await loadRenderers([mdxRenderer(), reactRenderer()]),
+})
 
 export async function GET(context: APIContext) {
   const { items } = await loadSite()
   const origin = context.site!
   const abs = (path: string) => new URL(path, origin).href
+  const feedHtml = (html: string, path: string) =>
+    forFeed(html, { site: abs('/'), page: abs(path) })
+  const posts = new Map(
+    await Promise.all(
+      items
+        .filter((item) => item.kind === 'post')
+        .map(async (item) => {
+          const { Content } = await render(item.entry)
+          return [item.id, await container.renderToString(Content)] as const
+        }),
+    ),
+  )
 
   // items are newest first; the self link is what the W3C feed validator asks for
   const lastBuild = items.length ? toDate(items[0].stamp) : new Date()
@@ -41,10 +54,7 @@ export async function GET(context: APIContext) {
           description: item.entry.data.summary,
           link: postHref(item.id),
           pubDate: toDate(item.stamp),
-          // An .mdx post has interactive demos and no static HTML to put in a feed.
-          content: item.entry.filePath?.endsWith('.mdx')
-            ? `<p>${escape(item.entry.data.summary)}</p><p>这篇文章里有可以点的演示，<a href="${abs(postHref(item.id))}">到网页上看</a>。</p>`
-            : forFeed(item.entry.rendered?.html ?? '', abs('/')),
+          content: feedHtml(posts.get(item.id)!, postHref(item.id)),
         }
       }
       const { data } = item.entry
@@ -60,7 +70,11 @@ export async function GET(context: APIContext) {
         description: excerpt(item.entry.body ?? '', 80),
         link: noteHref(item.id),
         pubDate: toDate(item.stamp),
-        content: [forFeed(item.entry.rendered?.html ?? '', abs('/')), ...links, ...images].join(''),
+        content: [
+          feedHtml(item.entry.rendered?.html ?? '', noteHref(item.id)),
+          ...links,
+          ...images,
+        ].join(''),
       }
     }),
   })

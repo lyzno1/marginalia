@@ -19,18 +19,42 @@ const home = new URL('/', Astro.site).href
 const ogImage = new URL('/og.jpg', Astro.site).href
 // --bg in style.css, so the browser's chrome matches the page in either scheme
 const themeColor = { light: '#fbfaf8', dark: '#161615' }
+const person = {
+  '@type': 'Person',
+  '@id': `${home}#person`,
+  name: site.name,
+  url: home,
+  image: ogImage,
+  sameAs: site.links.filter((l) => l.me && /^https?:/.test(l.href)).map((l) => l.href),
+}
+const structured = published
+  ? {
+      '@type': 'BlogPosting',
+      headline: heading,
+      description,
+      datePublished: published,
+      url,
+      author: person,
+      inLanguage: 'zh-CN',
+    }
+  : Astro.url.pathname === '/'
+    ? {
+        '@graph': [
+          person,
+          {
+            '@type': 'WebSite',
+            '@id': `${home}#website`,
+            name: site.name,
+            url: home,
+            description,
+            inLanguage: 'zh-CN',
+            publisher: { '@id': person['@id'] },
+          },
+        ],
+      }
+    : undefined
 const jsonLd =
-  published &&
-  JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: heading,
-    description,
-    datePublished: published,
-    url,
-    author: { '@type': 'Person', name: site.name, url: home },
-    inLanguage: 'zh-CN',
-  }).replace(/</g, '\\u003c')
+  structured && JSON.stringify({ '@context': 'https://schema.org', ...structured }).replace(/</g, '\\u003c')
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -73,10 +97,6 @@ const jsonLd =
 
 <div class="page">
   <slot />
-
-  <footer class="foot">
-    <p>© {site.since} {site.name}</p>
-  </footer>
 </div>
 
 <dialog class="lightbox" aria-label="大图"><img alt=""></dialog>

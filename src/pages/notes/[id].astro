@@ -3,6 +3,7 @@
 import { render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import NoteExtras from '../../components/NoteExtras.astro'
+import Pager from '../../components/Pager.astro'
 import { site } from '../../site'
 import { excerpt, fullDate, loadSite, monthDay, noteHref, postHref, type Item } from '../../lib/content'
 
@@ -12,9 +13,14 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
-const { threadOf } = await loadSite()
+const { items, threadOf } = await loadSite()
 const thread = threadOf(item)
 const { Content } = await render(item.entry)
+// items run newest first, so the older note is the next one down the list; each is named by
+// the excerpt its own page uses as its heading
+const notes = items.filter((i) => i.kind === 'note')
+const at = notes.findIndex((n) => n.id === item.id)
+const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
 <Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)}>
   <a class="back" href={`/#n-${item.id}`}><span aria-hidden="true">←</span>{site.name}</a>
@@ -53,4 +59,6 @@ const { Content } = await render(item.entry)
       </ul>
     </section>
   )}
+
+  <Pager label="相邻碎念" words={['上一条', '下一条']} prev={side(notes[at + 1])} next={side(notes[at - 1])} />
 </Base>

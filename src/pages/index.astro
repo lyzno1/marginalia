@@ -35,9 +35,9 @@ function threadText(row: Row) {
       </div>
     </div>
     <nav class="card-links" aria-label="联系">
-      <a href={site.github}><svg class="icon"><use href="#i-github" /></svg>GitHub</a>
-      <a href={`mailto:${site.email}`}><svg class="icon"><use href="#i-mail" /></svg>邮箱</a>
-      <a href="/rss.xml"><svg class="icon"><use href="#i-rss" /></svg>RSS</a>
+      {site.links.map((link) => (
+        <a href={link.href} rel={link.me ? 'me' : undefined}><svg class="icon"><use href={`#i-${link.icon}`} /></svg>{link.label}</a>
+      ))}
     </nav>
   </header>
 
