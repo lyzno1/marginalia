@@ -39,7 +39,7 @@ function threadText(row: Row) {
     </nav>
   </header>
 
-  <main class="t">
+  <main class:list={['t', { 'has-lane': rendered.some(({ row }) => row.lane.kind !== 'none') }]}>
     {rendered.map(({ row, Content }) => {
       const { item } = row
       const isPost = item.kind === 'post'

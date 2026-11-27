@@ -521,6 +521,23 @@ dialog.lightbox img {
     width: 1.25rem;
   }
 }
+/* Below wide screens the lane takes a column of its own. With no thread on the page there is
+   nothing to draw in it, so the column goes and the feed lines up with the card above. */
+@media (max-width: 63.99rem) {
+  .t:not(.has-lane) .row {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'date' 'body';
+  }
+  .t:not(.has-lane) .lane {
+    display: none;
+  }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .t:not(.has-lane) .row {
+    grid-template-columns: 5.5rem 1fr;
+    grid-template-areas: 'date body';
+  }
+}
 /* ---------- footer ---------- */
 .foot {
   margin: 1rem 0 0;
