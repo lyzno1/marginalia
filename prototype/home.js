@@ -150,14 +150,14 @@ function row(r, { light = false, h = 'h2' } = {}) {
   return `<article class="row${isPost ? ' is-post' : ''}" id="${isPost ? 'p' : 'n'}-${item.id}">${date}<div class="${laneClass(r)}">${dot}</div><div class="body"><div class="entry">${entry}</div></div></article>`
 }
 
-function feed(items, { tag = 'main', light = false, h = 'h2', cls = '' } = {}) {
-  const rows = rowsOf(items)
+function feed(items, { tag = 'main', light = false, h = 'h2', cls = '', lane: drawLane = true } = {}) {
+  const rows = drawLane ? rowsOf(items) : rowsOf(items).map((r) => ({ ...r, lane: { kind: 'none' } }))
   const lane = rows.some((r) => r.lane.kind !== 'none')
   return `<${tag} class="t${lane ? ' has-lane' : ''}${cls ? ` ${cls}` : ''}">${rows.map((r) => row(r, { light, h })).join('')}</${tag}>`
 }
 
 // ---------- the new pieces: the post list, section labels ----------
-/** A and B: one post a line, title and date; the year on the first post of each year, as the feed does. */
+/** B: one post a line, title and date; the year on the first post of each year, as the feed does. */
 function postList(posts) {
   let lastYear = 0
   const items = itemsOf({ posts, notes: [] })
@@ -168,6 +168,24 @@ function postList(posts) {
       return `<li><a class="post-list-title" href="${postHref(i.id)}">${i.entry.title}</a><time class="post-date" datetime="${i.stamp.iso}">${year ? `<span class="year">${year}</span>` : ''}${monthDay(i.stamp)}</time></li>`
     })
     .join('')}</ul></section>`
+}
+
+/** A: the same rows grouped by year. One heading per year, and a row's date is only "11月12日". */
+function postYears(posts) {
+  const years = []
+  for (const i of itemsOf({ posts, notes: [] })) {
+    const last = years.at(-1)
+    if (last?.y === i.stamp.y) last.items.push(i)
+    else years.push({ y: i.stamp.y, items: [i] })
+  }
+  return `<section class="home-sec" aria-labelledby="h-posts"><h2 class="sec-h" id="h-posts">文章</h2><div class="post-years">${years
+    .map(
+      (g) =>
+        `<div class="post-year"><h3 class="year-h">${g.y}</h3><ul class="post-list">${g.items
+          .map((i) => `<li><a class="post-list-title" href="${postHref(i.id)}">${i.entry.title}</a><time class="post-date" datetime="${i.stamp.iso}">${monthDay(i.stamp)}</time></li>`)
+          .join('')}</ul></div>`,
+    )
+    .join('')}</div></section>`
 }
 
 function card(s, { notesLink = false } = {}) {
@@ -181,10 +199,11 @@ const homeUrl = (s) => `home.html#v=${s.v}&c=${s.c}`
 function renderHome(s) {
   const set = CONTENT[s.c]
   if (s.v === 'c') return card(s) + feed(itemsOf(set), { light: true })
-  const posts = postList(set.posts)
-  if (s.v === 'b') return card(s, { notesLink: true }) + `<main class="home-main">${posts}</main>`
+  if (s.v === 'b') return card(s, { notesLink: true }) + `<main class="home-main">${postList(set.posts)}</main>`
+  const posts = postYears(set.posts)
+  // the latest 3 notes, with no lane: they are seldom one thread, so it would only be stubs
   const latest = itemsOf({ posts: [], notes: set.notes }).slice(0, 3)
-  const notes = `<section class="home-sec" aria-labelledby="h-notes"><h2 class="sec-h" id="h-notes">碎念</h2>${feed(latest, { tag: 'div', h: 'h3' })}<a class="back more" href="${notesUrl(s)}">全部碎念<span aria-hidden="true">→</span></a></section>`
+  const notes = `<section class="home-sec" aria-labelledby="h-notes"><h2 class="sec-h" id="h-notes">碎念</h2>${feed(latest, { tag: 'div', h: 'h3', lane: false })}<a class="back more" href="${notesUrl(s)}">全部碎念<span aria-hidden="true">→</span></a></section>`
   return card(s) + `<main class="home-main">${posts}${notes}</main>`
 }
 
