@@ -1,6 +1,7 @@
 import mdx from '@astrojs/mdx'
 import { unified } from '@astrojs/markdown-remark'
 import react from '@astrojs/react'
+import sitemap from '@astrojs/sitemap'
 import pierreDark from '@pierre/theme/themes/pierre-dark.json' with { type: 'json' }
 import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'json' }
 import { transformerNotationHighlight } from '@shikijs/transformers'
@@ -19,7 +20,8 @@ export default defineConfig({
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   // React only for the interactive demos inside .mdx posts; MDX inherits the markdown settings below.
-  integrations: [react(), mdx()],
+  // The sitemap lists every page but the 404 (public/robots.txt points at it).
+  integrations: [react(), mdx(), sitemap({ filter: (page) => !page.endsWith('/404/') })],
   markdown: {
     // Code blocks are the one place colour is allowed: Pierre's light and dark themes, emitted
     // as CSS variables and picked in style.css by the reader's colour scheme.

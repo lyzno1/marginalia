@@ -38,16 +38,40 @@ export function postStamp(post: Post): Stamp {
 
 export const monthDay = (s: Stamp) => `${s.mo}月${s.d}日`
 export const fullDate = (s: Stamp) => `${s.y}年${s.mo}月${s.d}日`
-export const toDate = (s: Stamp) => new Date(`${s.iso}:00${site.utcOffset}`)
+/** "2026-11-24T23:40:00+08:00": the wall-clock time with its offset, for meta tags and JSON-LD. */
+export const isoOffset = (s: Stamp) => `${s.iso}:00${site.utcOffset}`
+export const toDate = (s: Stamp) => new Date(isoOffset(s))
 
 export const noteHref = (id: string) => `/notes/${id}/`
 export const postHref = (id: string) => `/posts/${id}/`
 
-/** About 400 Chinese characters or 200 English words a minute. */
+const FENCE = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm
+const DEMO = /^[ \t]*<[A-Z]\w*Demo\b[^>]*\/>[ \t]*$/gm
+const JSX_LINE = /^[ \t]*<\/?[A-Z][\w.]*\b[^>]*>[ \t]*$/gm
+const ESM_LINE = /^(import|export)\s.*$/gm
+const CJK = /[㐀-鿿豈-﫿]/g
+
+/**
+ * Minutes to read a post. Only prose is read at speed: about 400 Chinese characters or 200
+ * English words a minute. Code is skimmed, not read word by word, so identifiers in it don't
+ * count as English: about a second per non-empty line. A demo takes ~20s to try. MDX imports,
+ * component tags and link targets aren't read at all.
+ */
 export function readingMinutes(markdown: string) {
-  const cjk = (markdown.match(/[㐀-鿿豈-﫿]/g) ?? []).length
-  const words = (markdown.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9_]+/g) ?? []).length
-  return Math.max(1, Math.round(cjk / 400 + words / 200))
+  let codeLines = 0
+  const prose = markdown
+    .replace(/^---\n[\s\S]*?\n---\n/, '')
+    .replace(FENCE, (_, _fence, code: string) => {
+      codeLines += code.split('\n').filter((l) => l.trim()).length
+      return ''
+    })
+    .replace(ESM_LINE, '')
+  const demos = (prose.match(DEMO) ?? []).length
+  const text = prose.replace(JSX_LINE, '').replace(/\]\([^)]*\)/g, ']')
+  const cjk = (text.match(CJK) ?? []).length
+  const words = (text.replace(CJK, ' ').match(/[A-Za-z0-9_]+/g) ?? []).length
+  const seconds = (cjk / 400) * 60 + (words / 200) * 60 + codeLines + demos * 20
+  return Math.max(1, Math.round(seconds / 60))
 }
 
 /** First words of a note, for its page title and the RSS item title. */

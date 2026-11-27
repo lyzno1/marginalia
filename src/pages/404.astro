@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro'
 import { site } from '../site'
 ---
-<Base title={`找不到这一页 · ${site.name}`}>
+<Base title={`找不到这一页 · ${site.name}`} noindex>
   <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
 
   <main class="article">

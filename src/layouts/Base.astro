@@ -5,8 +5,30 @@ import { site } from '../site'
 interface Props {
   title: string
   description?: string
+  /** The page's own name, without the site's, for og:title and a post's headline. */
+  heading?: string
+  /** A post's publication time with its offset (isoOffset); makes the page an article. */
+  published?: string
+  /** The 404 page: kept out of search results, and no canonical URL. */
+  noindex?: boolean
 }
-const { title, description = site.bio } = Astro.props
+const { title, description = site.bio, heading = title, published, noindex = false } = Astro.props
+const url = new URL(Astro.url.pathname, Astro.site).href
+const home = new URL('/', Astro.site).href
+// --bg in style.css, so the browser's chrome matches the page in either scheme
+const themeColor = { light: '#fbfaf8', dark: '#161615' }
+const jsonLd =
+  published &&
+  JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: heading,
+    description,
+    datePublished: published,
+    url,
+    author: { '@type': 'Person', name: site.name, url: home },
+    inLanguage: 'zh-CN',
+  }).replace(/</g, '\\u003c')
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -14,10 +36,23 @@ const { title, description = site.bio } = Astro.props
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)">
+<meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)">
 <title>{title}</title>
 <meta name="description" content={description}>
+{noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
+<meta property="og:site_name" content={site.title}>
+<meta property="og:title" content={heading}>
+<meta property="og:description" content={description}>
+{!noindex && <meta property="og:url" content={url}>}
+<meta property="og:type" content={published ? 'article' : 'website'}>
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content={site.avatar}>
+{published && <meta property="article:published_time" content={published}>}
+<meta name="twitter:card" content="summary">
 <link rel="icon" href={site.avatar}>
 <link rel="alternate" type="application/rss+xml" title={site.title} href="/rss.xml">
+{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

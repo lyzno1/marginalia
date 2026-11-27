@@ -16,7 +16,7 @@ const { threadOf } = await loadSite()
 const thread = threadOf(item)
 const { Content } = await render(item.entry)
 ---
-<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} description={excerpt(item.entry.body ?? '', 80)}>
+<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)}>
   <a class="back" href={`/#n-${item.id}`}><span aria-hidden="true">←</span>{site.name}</a>
 
   <article class="article note-page">

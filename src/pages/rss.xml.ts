@@ -22,11 +22,18 @@ export async function GET(context: APIContext) {
   const origin = context.site!
   const abs = (path: string) => new URL(path, origin).href
 
+  // items are newest first; the self link is what the W3C feed validator asks for
+  const lastBuild = items.length ? toDate(items[0].stamp) : new Date()
   return rss({
     title: site.title,
     description: site.bio,
     site: origin,
-    customData: '<language>zh-CN</language>',
+    xmlns: { atom: 'http://www.w3.org/2005/Atom' },
+    customData: [
+      '<language>zh-CN</language>',
+      `<lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>`,
+      `<atom:link href="${abs('/rss.xml')}" rel="self" type="application/rss+xml"/>`,
+    ].join(''),
     items: items.map((item) => {
       if (item.kind === 'post') {
         return {
@@ -49,6 +56,8 @@ export async function GET(context: APIContext) {
         .map((i) => `<p><img src="${escape(abs(i.src))}" alt="${escape(i.alt)}"></p>`)
       return {
         title: excerpt(item.entry.body ?? ''),
+        // feed readers want a description ahead of content:encoded (W3C validator)
+        description: excerpt(item.entry.body ?? '', 80),
         link: noteHref(item.id),
         pubDate: toDate(item.stamp),
         content: [forFeed(item.entry.rendered?.html ?? '', abs('/')), ...links, ...images].join(''),
