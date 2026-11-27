@@ -43,7 +43,27 @@ export const isoOffset = (s: Stamp) => `${s.iso}:00${site.utcOffset}`
 export const toDate = (s: Stamp) => new Date(isoOffset(s))
 
 export const noteHref = (id: string) => `/notes/${id}/`
-export const postHref = (id: string) => `/posts/${id}/`
+export const postHref = (id: string) => `/${id}/`
+
+// Posts live at the root, so a post can't take a name a page or section there already has or will.
+export const RESERVED_NAMES = [
+  'notes',
+  'posts',
+  'about',
+  'projects',
+  'uses',
+  'use',
+  'links',
+  'friends',
+  'now',
+  'rss.xml',
+  '404',
+  'img',
+  '_astro',
+  'sitemap-index.xml',
+  'sitemap-0.xml',
+  'robots.txt',
+]
 
 const FENCE = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm
 const DEMO = /^[ \t]*<[A-Z]\w*Demo\b[^>]*\/>[ \t]*$/gm
@@ -178,6 +198,8 @@ export async function loadSite() {
   }
   const grownFrom = new Map<string, Post>() // note id -> the post it grew into
   for (const post of posts) {
+    if (RESERVED_NAMES.includes(post.id))
+      throw new Error(`posts/${post.id}: the name ${post.id} is reserved for the site's own pages`)
     for (const id of post.data.from ?? []) {
       if (!noteById.has(id))
         throw new Error(`posts/${post.id}.md: from lists ${id}, which is not a note`)

@@ -30,7 +30,7 @@ images: # 可选，张数不限，文件放在 public/img/
 
 ## 文章：`posts/`
 
-文件名就是地址：`posts/css-theme.md` → `/posts/css-theme/`；有交互演示的用 `.mdx`。
+文件名就是地址：`posts/css-theme.md` → `/css-theme/`；有交互演示的用 `.mdx`。文章放在根地址下，所以 `notes`、`about`、`rss.xml` 这类留给站点自己的名字不能用作文件名（完整列表见 `src/lib/content.ts` 的 `RESERVED_NAMES`），撞上了构建会报错。
 
 ```md
 ---

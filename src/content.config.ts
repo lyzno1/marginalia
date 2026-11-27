@@ -19,7 +19,7 @@ const notes = defineCollection({
   }),
 })
 
-// posts/css-theme.md: the file name is the address, /posts/css-theme/.
+// posts/css-theme.md: the file name is the address, /css-theme/ (at the root, so some names are reserved: see RESERVED_NAMES).
 // A post that needs interactive demos is .mdx and imports them from src/components/demos/.
 const posts = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './posts' }),

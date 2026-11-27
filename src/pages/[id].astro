@@ -1,9 +1,9 @@
 ---
 import { render } from 'astro:content'
-import Base from '../../layouts/Base.astro'
-import CodeDiff from '../../components/CodeDiff.astro'
-import { site } from '../../site'
-import { fullDate, isoOffset, loadSite, monthDay, noteHref, noteStamp, readingMinutes, type Item } from '../../lib/content'
+import Base from '../layouts/Base.astro'
+import CodeDiff from '../components/CodeDiff.astro'
+import { site } from '../site'
+import { fullDate, isoOffset, loadSite, monthDay, noteHref, noteStamp, readingMinutes, type Item } from '../lib/content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
