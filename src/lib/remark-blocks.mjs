@@ -11,6 +11,7 @@ import { renderDiff } from './diff.mjs'
 //   ```tsx id="before"           a code block another one can be compared with
 //   ```tsx diff-from="before"    the same code changed: shown as a diff against "before"
 //   `a b`                        inline code with spaces may wrap at the spaces; without, never
+//   | a | b |                    a table -> boxed like a code block, scrolling sideways when wide
 //
 // Everything else is ordinary Markdown. Code blocks are highlighted by Shiki (astro.config.mjs).
 
@@ -77,6 +78,12 @@ function walk(parent) {
       }
     }
     if (node.children && node.type !== 'paragraph') walk(node)
+    if (node.type === 'table') {
+      // the box that scrolls sideways when the table is wider than the column (style.css),
+      // so the <table> itself keeps its table semantics
+      out.push(el('div', { className: ['table-box'] }, [node]))
+      continue
+    }
     out.push(node)
   }
   parent.children = out

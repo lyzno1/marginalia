@@ -198,7 +198,7 @@ const jsonLd =
       el.setAttribute('role', 'region')
       const label = labels.get(el)
       if (label) el.setAttribute('aria-labelledby', label)
-      else el.setAttribute('aria-label', '代码')
+      else el.setAttribute('aria-label', el.matches('.table-box') ? '表格' : '代码')
     } else if (!el.hasAttribute('tabindex')) {
       // already not a stop
     } else if ((el.getRootNode() as Document | ShadowRoot).activeElement === el) {
@@ -214,6 +214,8 @@ const jsonLd =
     labels.set(pre, pre.parentElement!.querySelector(':scope > figcaption')?.id)
     scrollers.observe(pre)
   }
+  // a table's box scrolls the same way (style.css), and is a stop by the same rule
+  for (const box of document.querySelectorAll<HTMLElement>('.table-box')) scrollers.observe(box)
   for (const host of document.querySelectorAll('figure.diff diffs-container')) {
     const code = host.shadowRoot?.querySelector<HTMLElement>('[data-code]')
     if (code) scrollers.observe(code)

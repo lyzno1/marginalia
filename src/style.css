@@ -219,6 +219,7 @@ figcaption {
 .post-block,
 .code-block,
 figure.diff diffs-container,
+.table-box,
 [data-demo-frame] {
   border: var(--border);
   border-radius: var(--radius);
@@ -886,12 +887,54 @@ dialog.lightbox img {
 }
 
 /* boxes in running text get a little more room than paragraphs */
-.prose > :is(.code-block, .code-pair, figure.diff, astro-island, .links) {
+.prose > :is(.code-block, .code-pair, figure.diff, .table-box, astro-island, .links) {
   margin-top: var(--space-block);
 }
-.prose > :is(.code-block, .code-pair, figure.diff, astro-island, .links) + * {
+.prose > :is(.code-block, .code-pair, figure.diff, .table-box, astro-island, .links) + * {
   margin-top: var(--space-block);
 }
+
+/* ---------- tables: a box like a labelled code block (prototype/table.md) ----------
+   The header row is the box's header bar: grey text over a --border. Rows are split by the
+   same line. Cells stay on one line, as a code line does, and the box scrolls sideways when
+   the table is wider than the column; the <table> inside keeps its table semantics. */
+.table-box {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--code-scrollbar) transparent;
+}
+.table-box table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.table-box :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  white-space: nowrap;
+}
+/* the first and last columns line up with a code block's text, --pad in from the border */
+.table-box :is(th, td):first-child {
+  padding-inline-start: var(--pad);
+}
+.table-box :is(th, td):last-child {
+  padding-inline-end: var(--pad);
+}
+.table-box th {
+  font-weight: inherit;
+  color: var(--tx-2);
+}
+.table-box thead tr {
+  border-bottom: var(--border);
+}
+.table-box tbody tr + tr {
+  border-top: var(--border);
+}
+/* Markdown's |--:| and |:-:| come through as inline text-align, which beats the start above */
+
 /* an island is an inline custom element by default; a demo is a block like a code block */
 .prose > astro-island {
   display: block;
