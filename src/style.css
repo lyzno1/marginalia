@@ -1304,11 +1304,6 @@
     display: block;
     width: fit-content;
   }
-  @media (width >= 40rem) {
-    .pager-next [data-vt='title'] {
-      margin-inline-start: auto; /* the newer side is right-aligned */
-    }
-  }
   [data-vt='note'] {
     view-transition-name: note;
   }

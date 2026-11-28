@@ -38,8 +38,10 @@
 
   /**
    * This page's half of the pair for a navigation between here and `there`, as [element, name].
-   * `old`: this is the page being left. Between two posts it is always the destination's title,
-   * from the pager into the h1, whichever way you go.
+   * `old`: this is the page being left. Between two posts (the pager's older and newer) nothing
+   * moves, the pages only fade: the pager sits at the foot of the page and the new one opens at
+   * its top, so the title would fly the whole height of the window, and the next post isn't the
+   * link you clicked turning into a page, as a list's title is.
    * @param {URL} there
    * @param {boolean} old
    * @returns {[Element | null | undefined, string] | undefined}
@@ -56,11 +58,6 @@
       // the notes page shows the posts that grew from notes: the ones with a source list
       if (other === 'notes' && document.getElementById('sources')) return [h1, 'title']
       if (other === 'note' && link('#sources a', to)) return [h1, 'title']
-      if (other === 'post')
-        return [
-          old ? link('.pager-link', to, '.pager-title') : link('.pager-link', to) && h1,
-          'title',
-        ]
       return
     }
     if (other === 'post') {
