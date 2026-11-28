@@ -355,6 +355,16 @@
     opacity: 1;
     transition-duration: 250ms;
   }
+  /* ADR-0018: the canvas takes the scrim too, for the strip under the toolbar past the body */
+  html {
+    background-color: var(--bg);
+    background-image: linear-gradient(var(--canvas-scrim), var(--canvas-scrim));
+    transition: --canvas-scrim 200ms ease;
+  }
+  html:has(> body > dialog.lightbox[open]:not([data-closing])) {
+    --canvas-scrim: var(--scrim-photo);
+    transition-duration: 250ms;
+  }
   dialog.lightbox[open]:where(:not([data-closing])) {
     opacity: 1;
     transition-duration: 250ms;
@@ -1240,6 +1250,11 @@
   }
 }
 
+@property --canvas-scrim {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
 @property --fade-start {
   syntax: '<length>';
   inherits: false;
@@ -1304,7 +1319,7 @@
     *,
     ::before,
     ::after {
-      transition-property: opacity, color, background-color, display, overlay;
+      transition-property: opacity, color, background-color, display, overlay, --canvas-scrim;
     }
     [data-starting-style],
     [data-ending-style] {
