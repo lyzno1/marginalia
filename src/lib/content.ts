@@ -1,3 +1,5 @@
+import type { ImageMetadata } from 'astro'
+import { getImage } from 'astro:assets'
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { site } from '../site'
 
@@ -116,12 +118,19 @@ export function linkCard(link: Note['data']['links'][number]) {
   }
 }
 
+// At webp's default quality (80) a screenshot's small text rings and its thin lines fade; 90
+// keeps them clean on a 2x screen.
+export const IMAGE_QUALITY = 90
+
+// src is the imported image (ImageMetadata), for astro:assets to resize
 export function imageItem(image: Note['data']['images'][number]) {
-  const src = typeof image === 'string' ? image : image.src
-  return {
-    src: /^(https?:)?\//.test(src) ? src : `/img/${src}`,
-    alt: typeof image === 'string' ? '' : image.alt,
-  }
+  return 'alt' in image ? image : { src: image, alt: '' }
+}
+
+// The large copy, which the lightbox opens and the feed carries: 1920px covers the lightbox (at
+// most 60rem wide) on a 2x screen, and a smaller original keeps its own width.
+export function fullImage(src: ImageMetadata) {
+  return getImage({ src, width: Math.min(src.width, 1920), quality: IMAGE_QUALITY })
 }
 
 // ---------- the feed and its threads ----------

@@ -147,7 +147,8 @@ const speculation = JSON.stringify({
   document.querySelectorAll<HTMLButtonElement>('.gallery button').forEach((b) => {
     b.addEventListener('click', () => {
       const img = b.querySelector('img')!
-      big.src = img.src
+      // the large copy, not the thumbnail (NoteExtras.astro): fetched on the first open
+      big.src = b.dataset.full!
       big.alt = img.alt
       box.showModal()
     })

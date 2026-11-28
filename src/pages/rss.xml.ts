@@ -6,7 +6,16 @@ import { experimental_AstroContainer } from 'astro/container'
 import { loadRenderers } from 'astro:container'
 import { render } from 'astro:content'
 import { site } from '../site'
-import { excerpt, imageItem, linkCard, loadSite, noteHref, postHref, toDate } from '../lib/content'
+import {
+  excerpt,
+  fullImage,
+  imageItem,
+  linkCard,
+  loadSite,
+  noteHref,
+  postHref,
+  toDate,
+} from '../lib/content'
 import { forFeed } from '../lib/feed'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
@@ -47,35 +56,41 @@ export async function GET(context: APIContext) {
       `<lastBuildDate>${lastBuild.toUTCString()}</lastBuildDate>`,
       `<atom:link href="${abs('/rss.xml')}" rel="self" type="application/rss+xml"/>`,
     ].join(''),
-    items: items.map((item) => {
-      if (item.kind === 'post') {
-        return {
-          title: item.entry.data.title,
-          description: item.entry.data.summary,
-          link: postHref(item.id),
-          pubDate: toDate(item.stamp),
-          content: feedHtml(posts.get(item.id)!, postHref(item.id)),
+    items: await Promise.all(
+      items.map(async (item) => {
+        if (item.kind === 'post') {
+          return {
+            title: item.entry.data.title,
+            description: item.entry.data.summary,
+            link: postHref(item.id),
+            pubDate: toDate(item.stamp),
+            content: feedHtml(posts.get(item.id)!, postHref(item.id)),
+          }
         }
-      }
-      const { data } = item.entry
-      const links = data.links
-        .map(linkCard)
-        .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
-      const images = data.images
-        .map(imageItem)
-        .map((i) => `<p><img src="${escape(abs(i.src))}" alt="${escape(i.alt)}"></p>`)
-      return {
-        title: excerpt(item.entry.body ?? ''),
-        // feed readers want a description ahead of content:encoded (W3C validator)
-        description: excerpt(item.entry.body ?? '', 80),
-        link: noteHref(item.id),
-        pubDate: toDate(item.stamp),
-        content: [
-          feedHtml(item.entry.rendered?.html ?? '', noteHref(item.id)),
-          ...links,
-          ...images,
-        ].join(''),
-      }
-    }),
+        const { data } = item.entry
+        const links = data.links
+          .map(linkCard)
+          .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
+        // the large copy, as the lightbox opens it
+        const images = await Promise.all(
+          data.images.map(imageItem).map(async (i) => {
+            const { src } = await fullImage(i.src)
+            return `<p><img src="${escape(abs(src))}" alt="${escape(i.alt)}"></p>`
+          }),
+        )
+        return {
+          title: excerpt(item.entry.body ?? ''),
+          // feed readers want a description ahead of content:encoded (W3C validator)
+          description: excerpt(item.entry.body ?? '', 80),
+          link: noteHref(item.id),
+          pubDate: toDate(item.stamp),
+          content: [
+            feedHtml(item.entry.rendered?.html ?? '', noteHref(item.id)),
+            ...links,
+            ...images,
+          ].join(''),
+        }
+      }),
+    ),
   })
 }

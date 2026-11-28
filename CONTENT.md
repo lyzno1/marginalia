@@ -16,7 +16,7 @@ links: # 可选，个数不限
   - https://example.com/a #   只写网址：卡片上显示网址
   - url: https://innei.in #   或者网址加标题
     title: Innei
-images: # 可选，张数不限，文件放在 public/img/
+images: # 可选，张数不限，文件放在 notes/img/，构建时自动缩成合适的尺寸
   - sky-1.jpg #   只写文件名
   - src: sky-2.jpg #   或者加一句描述，给读屏软件用
     alt: 天色更暗一些

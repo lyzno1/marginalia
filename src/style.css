@@ -345,8 +345,11 @@
       }
     }
   }
+  /* height: auto, so the box's aspect ratio wins over the img's height attribute (which is
+     there for the space it holds before the file loads) */
   .gallery img {
     width: 100%;
+    height: auto;
     aspect-ratio: 1;
     object-fit: cover;
     transition: transform 200ms;
