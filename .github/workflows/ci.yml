@@ -1,0 +1,31 @@
+name: CI
+
+# Checks only. Cloudflare Workers Builds deploys main on its own.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Installs Vite+, the Node.js in .node-version, pnpm, and the dependencies.
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version-file: .node-version
+          cache: true
+
+      # The type check needs the content collection types Astro writes to .astro/.
+      - run: vp exec astro sync
+      - run: vp check
+      - run: vp test
