@@ -39,21 +39,28 @@
 /* ---------- base ---------- */
 @layer base {
   :root {
-    /* colour: each is light-dark(light, dark), picked by color-scheme below */
-    --bg: light-dark(#fbfaf8, #161615);
-    --tx: light-dark(#1f1e1c, #ecebe8);
-    --tx-2: light-dark(#6b6862, #a3a09a);
+    /* colour: each is light-dark(light, dark), picked by color-scheme below. All of them are
+       one family of warm greys, so they are written in OKLCH with one hue: lightness (L) reads
+       straight across the steps, chroma stays near zero, and a new step is a new L. */
+    --hue: 85;
+    --bg: light-dark(oklch(98.5% 0.003 var(--hue)), oklch(20% 0.002 var(--hue)));
+    --tx: light-dark(oklch(23.5% 0.004 var(--hue)), oklch(94% 0.004 var(--hue)));
+    --tx-2: light-dark(oklch(51.8% 0.01 var(--hue)), oklch(70.6% 0.009 var(--hue)));
     /* Text greys: --tx-2 and --tx-3 both reach 4.5:1 (WCAG 1.4.3) on --bg, --inline and --hover,
        so in light they are nearly one grey and small type, not colour, sets meta lines apart. */
-    --tx-3: light-dark(#6d6a64, #8e8b85); /* light 5.2 / 4.8 / 4.6, dark 5.3 / 5.0 / 4.6 : 1 */
+    /* --tx-3 on --bg / --inline / --hover: light 5.2 / 4.8 / 4.6, dark 5.3 / 5.0 / 4.6 : 1
+       (--tx-2: light 5.3 / 5.0 / 4.7, dark 6.9 / 6.5 / 6.0 : 1) */
+    --tx-3: light-dark(oklch(52.5% 0.01 var(--hue)), oklch(63.8% 0.01 var(--hue)));
     /* never text: underlines, the lane, icons beside a label */
-    --tx-faint: light-dark(#a19d96, #6d6a65);
-    --line: light-dark(#e7e4df, #2b2a28);
-    --inline: light-dark(#f4f2ee, #1d1c1b);
-    --hover: light-dark(#efece7, #242321);
+    --tx-faint: light-dark(oklch(69.7% 0.011 var(--hue)), oklch(52.5% 0.009 var(--hue)));
+    --line: light-dark(oklch(92% 0.007 var(--hue)), oklch(28.5% 0.004 var(--hue)));
+    --inline: light-dark(oklch(96.2% 0.006 var(--hue)), oklch(22.7% 0.002 var(--hue)));
+    /* 0.0074, not 0.007: at 0.007 the red channel lands on a rounding edge and draws as #eeece7 */
+    --hover: light-dark(oklch(94.4% 0.0074 var(--hue)), oklch(25.6% 0.004 var(--hue)));
     /* a highlighted code line: a band a step past --hover */
-    --code-mark: light-dark(#ebe8e2, #282725);
-    --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
+    --code-mark: light-dark(oklch(93.2% 0.009 var(--hue)), oklch(27.3% 0.004 var(--hue)));
+    /* the thumb: 5.0:1 on --inline in light, 6.5:1 in dark; WCAG 1.4.11 asks 3:1 */
+    --code-scrollbar: var(--tx-2);
 
     /* type: one size for text and headings; small grey text, code and a post's title are the
        only others. rem, so the column (--col, 40 characters) grows with the reader's setting. */
@@ -106,8 +113,8 @@
     --scrim-photo: rgb(0 0 0 / 0.72); /* behind a photo opened large, in either scheme */
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Keyboard focus: the secondary text colour, so no accent colour. It is about 5:1 against
-       the page in both themes, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
+    /* Keyboard focus: the secondary text colour, so no accent colour. It is 5.3:1 against the
+       page in light and 6.9:1 in dark, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
     --focus-ring: 2px solid var(--tx-2);
     --focus-offset: 2px;
 
