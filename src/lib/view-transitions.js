@@ -38,15 +38,14 @@
 
   /**
    * This page's half of the pair for a navigation between here and `there`, as [element, name].
-   * `old`: this is the page being left. Between two posts (the pager's older and newer) nothing
-   * moves, the pages only fade: the pager sits at the foot of the page and the new one opens at
+   * Each pair is the same element on either side, so it doesn't matter which page is being left.
+   * Between two posts (the pager's older and newer) nothing moves, the pages only fade: the pager sits at the foot of the page and the new one opens at
    * its top, so the title would fly the whole height of the window, and the next post isn't the
    * link you clicked turning into a page, as a list's title is.
    * @param {URL} there
-   * @param {boolean} old
    * @returns {[Element | null | undefined, string] | undefined}
    */
-  const pair = (there, old) => {
+  const pair = (there) => {
     const to = there.pathname
     if (there.origin !== location.origin || to === location.pathname) return
     const here = kind(location.pathname)
@@ -77,20 +76,19 @@
   /**
    * @param {{ finished: Promise<void> } | null} transition
    * @param {string | undefined} there
-   * @param {boolean} old
    */
-  const name = (transition, there, old) => {
+  const name = (transition, there) => {
     if (!transition || !there || still.matches) return
-    const [el, vt] = pair(new URL(there), old) ?? []
+    const [el, vt] = pair(new URL(there)) ?? []
     if (!(el instanceof HTMLElement)) return
     // style.css turns data-vt into the view-transition-name
     el.dataset.vt = vt
     void transition.finished.finally(() => delete el.dataset.vt)
   }
 
-  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url, true))
+  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url))
   addEventListener('pagereveal', (e) =>
     // @ts-ignore: TypeScript's DOM lib may not have the Navigation API yet
-    name(e.viewTransition, globalThis.navigation?.activation?.from?.url, false),
+    name(e.viewTransition, globalThis.navigation?.activation?.from?.url),
   )
 })()
