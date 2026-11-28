@@ -1,7 +1,7 @@
 ---
 import '../style.css'
 import { OG } from '../lib/icons'
-import { site } from '../site'
+import { pageColor, site } from '../site'
 import transitions from '../lib/view-transitions.js?raw'
 
 interface Props {
@@ -18,8 +18,6 @@ const { title, description = site.bio, heading = title, published, noindex = fal
 const url = new URL(Astro.url.pathname, Astro.site).href
 const home = new URL('/', Astro.site).href
 const ogImage = new URL('/og.jpg', Astro.site).href
-// --bg in style.css, so the browser's chrome matches the page in either scheme
-const themeColor = { light: '#fbfaf8', dark: '#161615' }
 const person = {
   '@type': 'Person',
   '@id': `${home}#person`,
@@ -84,8 +82,9 @@ const speculation = JSON.stringify({
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content={themeColor.light} media="(prefers-color-scheme: light)">
-<meta name="theme-color" content={themeColor.dark} media="(prefers-color-scheme: dark)">
+{/* the browser's chrome in the page's own colour, in either scheme */}
+<meta name="theme-color" content={pageColor.light} media="(prefers-color-scheme: light)">
+<meta name="theme-color" content={pageColor.dark} media="(prefers-color-scheme: dark)">
 <title>{title}</title>
 <meta name="description" content={description}>
 {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}

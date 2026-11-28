@@ -1,4 +1,5 @@
-// Everything about the author the pages print. Nothing private goes here.
+// Everything about the author the pages print, and the page colour for what CSS can't reach.
+// Nothing private goes here.
 
 export interface SiteLink {
   label: string
@@ -26,3 +27,8 @@ export const site = {
   // Times in notes/ and posts/ are wall-clock times in this offset. Only RSS needs it.
   utcOffset: '+08:00',
 }
+
+/** The page's background, --bg in style.css, as hex for what CSS can't reach: the browser's
+ *  theme-color (Base.astro) and the icons and share image drawn at build time (lib/icons.ts).
+ *  CSS can't import this, so a change to --bg must be made here too. */
+export const pageColor = { light: '#fbfaf8', dark: '#161615' }

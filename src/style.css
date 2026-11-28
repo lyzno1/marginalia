@@ -43,6 +43,7 @@
        one family of warm greys, so they are written in OKLCH with one hue: lightness (L) reads
        straight across the steps, chroma stays near zero, and a new step is a new L. */
     --hue: 85;
+    /* #fbfaf8 / #161615: site.ts (pageColor) holds these for theme-color and the icons */
     --bg: light-dark(oklch(98.5% 0.003 var(--hue)), oklch(20% 0.002 var(--hue)));
     --tx: light-dark(oklch(23.5% 0.004 var(--hue)), oklch(94% 0.004 var(--hue)));
     --tx-2: light-dark(oklch(51.8% 0.01 var(--hue)), oklch(70.6% 0.009 var(--hue)));
@@ -897,6 +898,11 @@
   .prose h3 + * {
     margin-top: var(--flow-tight);
   }
+  /* but a box right under a heading keeps --flow: a bordered frame 7.65px under the heading's
+     text looks stuck to it, where a paragraph's first line doesn't */
+  .prose :is(h2, h3) + :is(.code-block, .code-pair, figure, .table-box, .links, astro-island) {
+    margin-top: var(--flow);
+  }
   /* Each h2 and h3 is a link to itself (src/lib/rehype-heading-links.mjs), with no mark of its
      own: it keeps the heading's colour and weight, and shows a faint underline only on hover. */
   .prose :is(h2, h3) {
@@ -1001,7 +1007,7 @@
   .table-box {
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
+    /* the code block's scrollbar: grey thumb, system width */
     scrollbar-color: var(--code-scrollbar) transparent;
   }
   .table-box table {
@@ -1060,7 +1066,8 @@
     overscroll-behavior-x: contain;
     font: var(--code-fs) / var(--code-lh) var(--mono);
     tab-size: 2;
-    scrollbar-width: thin;
+    /* the site's grey thumb (--code-scrollbar), at the system's own width: a thin one is too
+       small a target for some hands */
     scrollbar-color: var(--code-scrollbar) transparent;
   }
   figure.code-block > pre {

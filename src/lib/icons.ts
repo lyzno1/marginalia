@@ -2,10 +2,11 @@
 // avatar in src/assets/ (served by the endpoints in src/pages/). Read by path, not imported, so
 // the 1000px original isn't also emitted into dist/_astro/.
 import sharp from 'sharp'
+import { pageColor } from '../site'
 
 const SOURCE = 'src/assets/avatar.png'
-// --bg in style.css (light scheme)
-const BG = '#fbfaf8'
+// the page's background in the light scheme (site.ts)
+const BG = pageColor.light
 
 const avatar = (size: number) => sharp(SOURCE).resize(size, size).png().toBuffer()
 

@@ -12,8 +12,9 @@ import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 // No line numbers (a unified diff mixes old and new ones), so the gutter, which is left 4px
 // wide for the 'bars' indicator we don't use, is hidden.
 //
-// Line height and scrollbar match a code block (style.css): the same --code-lh, a thin
-// scrollbar in the site's grey, shown only when a line is too long (the library's
+// Line height and scrollbar match a code block (style.css): the same --code-lh, a scrollbar
+// in the site's grey at the system's width (auto: the library asks Firefox for a thin one,
+// too small a target for some hands), shown only when a line is too long (the library's
 // overflow-x: scroll would draw an empty track on systems with classic scrollbars), and a
 // sideways swipe at its end doesn't turn into the browser's back gesture. A diff has no title,
 // so, like a code block without one, no header and no copy button.
@@ -40,7 +41,7 @@ const CSS = `
   padding-block: 1rem;
   scrollbar-gutter: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
   scrollbar-color: var(--code-scrollbar) transparent;
 }
 [data-line] { padding-inline: var(--pad); }
