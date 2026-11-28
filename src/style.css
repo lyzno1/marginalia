@@ -2,1119 +2,1116 @@
    Every page shares one column and these tokens (prototype/proposal.md, section 4, plan B).
    Pages don't carry their own numbers: a value used twice lives here. Type sizes are rem, so
    a reader's browser font-size setting scales the page; px below are at the default 16px. */
-:root {
-  /* colour */
-  --bg: #fbfaf8;
-  --tx: #1f1e1c;
-  --tx-2: #6b6862;
-  /* Text greys: --tx-2 and --tx-3 both reach 4.5:1 (WCAG 1.4.3) on --bg, --inline and --hover,
-     so in light they are nearly one grey and small type, not colour, sets meta lines apart. */
-  --tx-3: #6d6a64; /* 5.2 / 4.8 / 4.6 : 1 */
-  --tx-faint: #a19d96; /* never text: underlines, the lane, icons beside a label */
-  --line: #e7e4df;
-  --inline: #f4f2ee;
-  --hover: #efece7;
-  --code-mark: #ebe8e2; /* a highlighted code line: a band a step past --hover */
-  --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
 
-  /* type: one size for text and headings; small grey text, code and a post's title are the
-     only others. rem, so the column (--col, 40 characters) grows with the reader's setting. */
-  --sans:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
-  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-  --fs: 1.0625rem; /* 17px */
-  --lh: 1.8;
-  --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
-  --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
-  --fs-title: calc(var(--fs) * 1.25); /* a post's h1, 21.25px: the one heading a step up */
-  --code-fs: 0.9375rem; /* 15px: the longest line in the first post, 63 characters, is 569px */
-  /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
-     (15 x 1.55 = 23.25). 1.4375rem / 0.9375rem (23/15) = 1.53 here, 1.25rem / 0.8125rem
-     (20/13) = 1.54 on phones, as Base UI's 13/20. */
-  --code-lh: 1.4375rem; /* 23px */
+/* Cascade layers, lowest first. A later layer wins over an earlier one whatever the
+   selectors, so no rule needs !important or an extra selector to beat another:
+   reset       the browser's defaults taken away
+   base        tokens, the page, links and the focus ring
+   components  everything else, and the demos (demo.module.css declares the same order)
+   motion      page transitions and reduced motion, which must win over every component
+   CSS outside any layer beats all of them; the one rule kept outside is at the end. */
+@layer reset, base, components, motion;
 
-  /* layout: 40 characters of body text a line (17px x 40 = 680px at the default size), the
-     clreq and WCAG limit */
-  --col: calc(var(--fs) * 40);
-  --gutter: 1rem; /* page edge */
-  --pad: 1.25rem; /* inside every box: code, diff, demo, link card, post card */
-
-  /* rhythm: vertical space in running text and between a page's parts, in lines of body text,
-     so it keeps time with the text. calc, not the lh unit: lh follows each element's own line
-     height, which differs on a title or small text. Page edges and the space inside components
-     and lists stay in rem: that is their geometry, not text rhythm. */
-  --flow: calc(var(--line-h) * 0.75); /* between paragraphs, and above and below a box, 23px */
-  --flow-tight: calc(var(--line-h) * 0.25); /* a heading to its text, list items, 7.65px */
-  --flow-heading: calc(var(--line-h) * 1.5); /* above a section heading (h2), 45.9px */
-  --space-start: var(--line-h); /* from a page's head to its content, 30.6px */
-  --space-section: calc(var(--line-h) * 1.5); /* between a page's large sections, 45.9px */
-
-  /* shape */
-  --border: 1px solid var(--line);
-  --rule: 2px solid var(--line); /* quote and source lists: a line down the left */
-  --radius: 0.75rem; /* boxes: code, diff, demo frame, link and post cards, images, dialogs */
-  --radius-sm: 0.625rem; /* things inside a box, and menus */
-  --radius-control: 0.5rem; /* buttons, inputs, the tab list */
-  --radius-xs: 0.375rem; /* inline code, tabs, menu items */
-  --radius-link: 0.25rem; /* the focus ring around a text link or a text-like button */
-
-  /* floating layers lift off the page with the border plus this */
-  --float-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.08);
-  --scrim: rgb(0 0 0 / 0.24); /* behind a dialog */
-  --scrim-photo: rgb(0 0 0 / 0.72); /* behind a photo opened large */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Keyboard focus: the secondary text colour, so no accent colour. It is about 5:1 against
-     the page in both themes, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
-  --focus-ring: 2px solid var(--tx-2);
-  --focus-offset: 2px;
-
-  color-scheme: light dark;
+/* ---------- reset ---------- */
+@layer reset {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+  }
+  ul {
+    list-style: none;
+  }
+  /* A photo's button has no look of its own (.gallery button, below). It is unset here, under
+     base, so the focus ring still reaches it. */
+  .gallery button {
+    all: unset;
+  }
 }
-@media (prefers-color-scheme: dark) {
+
+/* ---------- base ---------- */
+@layer base {
   :root {
-    --bg: #161615;
-    --tx: #ecebe8;
-    --tx-2: #a3a09a;
-    --tx-3: #8e8b85; /* 5.3 / 5.0 / 4.6 : 1 */
-    --tx-faint: #6d6a65;
-    --line: #2b2a28;
-    --inline: #1d1c1b;
-    --hover: #242321;
-    --code-mark: #282725;
-    --float-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-    --scrim: rgb(0 0 0 / 0.56);
+    /* colour: each is light-dark(light, dark), picked by color-scheme below */
+    --bg: light-dark(#fbfaf8, #161615);
+    --tx: light-dark(#1f1e1c, #ecebe8);
+    --tx-2: light-dark(#6b6862, #a3a09a);
+    /* Text greys: --tx-2 and --tx-3 both reach 4.5:1 (WCAG 1.4.3) on --bg, --inline and --hover,
+       so in light they are nearly one grey and small type, not colour, sets meta lines apart. */
+    --tx-3: light-dark(#6d6a64, #8e8b85); /* light 5.2 / 4.8 / 4.6, dark 5.3 / 5.0 / 4.6 : 1 */
+    /* never text: underlines, the lane, icons beside a label */
+    --tx-faint: light-dark(#a19d96, #6d6a65);
+    --line: light-dark(#e7e4df, #2b2a28);
+    --inline: light-dark(#f4f2ee, #1d1c1b);
+    --hover: light-dark(#efece7, #242321);
+    /* a highlighted code line: a band a step past --hover */
+    --code-mark: light-dark(#ebe8e2, #282725);
+    --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
+
+    /* type: one size for text and headings; small grey text, code and a post's title are the
+       only others. rem, so the column (--col, 40 characters) grows with the reader's setting. */
+    --sans:
+      -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+    --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+    --fs: 1.0625rem; /* 17px */
+    --lh: 1.8;
+    --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
+    --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
+    --fs-title: calc(var(--fs) * 1.25); /* a post's h1, 21.25px: the one heading a step up */
+    --code-fs: 0.9375rem; /* 15px: the longest line in the first post, 63 characters, is 569px */
+    /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
+       (15 x 1.55 = 23.25). 1.4375rem / 0.9375rem (23/15) = 1.53 here, 1.25rem / 0.8125rem
+       (20/13) = 1.54 on phones, as Base UI's 13/20. */
+    --code-lh: 1.4375rem; /* 23px */
+
+    /* layout: 40 characters of body text a line (17px x 40 = 680px at the default size), the
+       clreq and WCAG limit */
+    --col: calc(var(--fs) * 40);
+    --gutter: 1rem; /* page edge */
+    --pad: 1.25rem; /* inside every box: code, diff, demo, link card, post card */
+
+    /* rhythm: vertical space in running text and between a page's parts, in lines of body text,
+       so it keeps time with the text. calc, not the lh unit: lh follows each element's own line
+       height, which differs on a title or small text. Page edges and the space inside components
+       and lists stay in rem: that is their geometry, not text rhythm. */
+    --flow: calc(var(--line-h) * 0.75); /* between paragraphs, and above and below a box, 23px */
+    --flow-tight: calc(var(--line-h) * 0.25); /* a heading to its text, list items, 7.65px */
+    --flow-heading: calc(var(--line-h) * 1.5); /* above a section heading (h2), 45.9px */
+    --space-start: var(--line-h); /* from a page's head to its content, 30.6px */
+    --space-section: calc(var(--line-h) * 1.5); /* between a page's large sections, 45.9px */
+
+    /* shape */
+    --border: 1px solid var(--line);
+    --rule: 2px solid var(--line); /* quote and source lists: a line down the left */
+    --radius: 0.75rem; /* boxes: code, diff, demo frame, link and post cards, images, dialogs */
+    --radius-sm: 0.625rem; /* things inside a box, and menus */
+    --radius-control: 0.5rem; /* buttons, inputs, the tab list */
+    --radius-xs: 0.375rem; /* inline code, tabs, menu items */
+    --radius-link: 0.25rem; /* the focus ring around a text link or a text-like button */
+
+    /* Floating layers lift off the page with the border plus this. light-dark() takes colours,
+       not a shadow list, so it sits on each shadow's colour: in dark the small first shadow is
+       transparent, leaving the one wide shadow. */
+    --float-shadow:
+      0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent),
+      0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
+    --scrim: light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.56)); /* behind a dialog */
+    --scrim-photo: rgb(0 0 0 / 0.72); /* behind a photo opened large, in either scheme */
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Keyboard focus: the secondary text colour, so no accent colour. It is about 5:1 against
+       the page in both themes, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
+    --focus-ring: 2px solid var(--tx-2);
+    --focus-offset: 2px;
+
+    color-scheme: light dark;
+
+    @media (width >= 40rem) {
+      --gutter: 1.5rem;
+    }
+    /* phones: boxes stay in the column with their border and radius, as on a wide screen
+       (prototype/codeblock.md); only the padding and the code get smaller */
+    @media (width < 40rem) {
+      --pad: 1rem;
+      --code-fs: 0.8125rem; /* 13px */
+      --code-lh: 1.25rem; /* 20px */
+    }
   }
-}
-@media (min-width: 40rem) {
-  :root {
-    --gutter: 1.5rem;
+
+  /* relative, so a dialog's absolute backdrop (iOS 26+ Safari, demo.module.css) covers the whole
+     page once it has scrolled, as Base UI's quick start asks */
+  body {
+    position: relative;
+    background: var(--bg);
+    color: var(--tx);
+    font: var(--fs) / var(--lh) var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-autospace: normal;
   }
-}
-/* phones: boxes stay in the column with their border and radius, as on a wide screen
-   (prototype/codeblock.md); only the padding and the code get smaller */
-@media (max-width: 39.99rem) {
-  :root {
-    --pad: 1rem;
-    --code-fs: 0.8125rem; /* 13px */
-    --code-lh: 1.25rem; /* 20px */
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--tx-faint);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition:
+      color 140ms,
+      text-decoration-color 140ms,
+      background-color 140ms;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+  /* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
+     root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
+     --focus-offset only. Only keyboard focus shows a ring, never a mouse action. */
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  /* A code block's <pre> scrolls, so Shiki makes it a Tab stop: the ring goes round the whole
+     box, header included, not round the bare <pre> inside it. */
+  .code-block > pre:focus-visible {
+    outline: none;
+  }
+  .code-block:has(> pre:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+  /* The ring takes the element's own border-radius; a link with none gets a small one. In base,
+     under components, so any class that sets a radius wins. */
+  :where(a:focus-visible) {
+    border-radius: var(--radius-link);
+  }
+
+  .icon {
+    width: 0.95em;
+    height: 0.95em;
+    flex: none;
+    vertical-align: -0.12em;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-html {
-  -webkit-text-size-adjust: 100%;
-}
-/* relative, so a dialog's absolute backdrop (iOS 26+ Safari, demo.module.css) covers the whole
-   page once it has scrolled, as Base UI's quick start asks */
-body {
-  position: relative;
-  background: var(--bg);
-  color: var(--tx);
-  font: var(--fs) / var(--lh) var(--sans);
-  -webkit-font-smoothing: antialiased;
-  text-autospace: normal;
-}
-img {
-  display: block;
-  max-width: 100%;
-}
-ul {
-  list-style: none;
-}
-
-a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--tx-faint);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  transition:
-    color 140ms,
-    text-decoration-color 140ms,
-    background-color 140ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  a:hover {
-    text-decoration-color: currentColor;
-  }
-}
-/* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
-   root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
-   --focus-offset only. Only keyboard focus shows a ring, never a mouse action. */
-:focus-visible,
-.gallery button:focus-visible /* `.gallery button { all: unset }` outranks plain :focus-visible */ {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-/* A code block's <pre> scrolls, so Shiki makes it a Tab stop: the ring goes round the whole
-   box, header included, not round the bare <pre> inside it. */
-.code-block > pre:focus-visible {
-  outline: none;
-}
-.code-block:has(> pre:focus-visible) {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-/* The ring takes the element's own border-radius; a link with none gets a small one. Zero
-   specificity, so any class that sets a radius wins wherever it sits in the file. */
-:where(a:focus-visible) {
-  border-radius: var(--radius-link);
-}
-
-.icon {
-  width: 0.95em;
-  height: 0.95em;
-  flex: none;
-  vertical-align: -0.12em;
-}
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* ---------- the one column ---------- */
-/* The page's own stacking context, as Base UI's quick start asks of the app root: popups are
-   portalled to <body>, outside it, so they always sit above the page whatever its z-index. */
-.page {
-  isolation: isolate;
-  max-width: calc(var(--col) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 0 var(--gutter) 4rem;
-}
-/* No footer, so this is where every page ends: room enough below the last item that it reads
-   as the end, not as cut off at the window's edge. More on a wide screen, as the card's top. */
-@media (min-width: 40rem) {
+@layer components {
+  /* ---------- the one column ---------- */
+  /* The page's own stacking context, as Base UI's quick start asks of the app root: popups are
+     portalled to <body>, outside it, so they always sit above the page whatever its z-index. */
   .page {
-    padding-bottom: 6rem;
+    isolation: isolate;
+    max-width: calc(var(--col) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 0 var(--gutter) 4rem;
+    /* No footer, so this is where every page ends: room enough below the last item that it
+       reads as the end, not as cut off at the window's edge. More on a wide screen, as the
+       card's top. */
+    @media (width >= 40rem) {
+      padding-bottom: 6rem;
+    }
   }
-}
 
-/* small grey text: dates, meta lines, captions */
-.meta,
-.date,
-.back,
-.sources h2,
-.sec-h,
-.year-h,
-.day-date,
-figcaption {
-  font-size: var(--fs-small);
-}
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-  color: var(--tx-3);
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
-}
-.meta a {
-  color: var(--tx-3);
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .meta a:hover {
-    color: var(--tx);
+  /* small grey text: dates, meta lines, captions */
+  .meta,
+  .date,
+  .back,
+  .sources h2,
+  .sec-h,
+  .year-h,
+  .day-date,
+  figcaption {
+    font-size: var(--fs-small);
   }
-}
-.meta .sep::before {
-  content: '·';
-}
-
-/* ---------- boxes: one frame for code, diff, demos, link and post cards ---------- */
-.link,
-.post-block,
-.code-block,
-figure.diff diffs-container,
-.table-box,
-[data-demo-frame] {
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--inline);
-}
-
-/* link preview */
-.links {
-  display: grid;
-  gap: 0.5rem;
-}
-.link {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-width: 0;
-  padding: 0.5rem var(--pad);
-  text-decoration: none;
-  line-height: 1.5;
-}
-@media (hover: hover) and (pointer: fine) {
-  .link:hover {
-    background: var(--hover);
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    color: var(--tx-3);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
   }
-}
-.link .icon {
-  color: var(--tx-faint);
-}
-.link-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.link-host {
-  flex: none;
-  margin-left: auto;
-  padding-left: 0.5rem;
-  color: var(--tx-3);
-  font-size: var(--fs-small);
-}
-
-/* images: no cap on count */
-.gallery {
-  display: grid;
-  gap: 0.375rem;
-  grid-template-columns: repeat(3, 1fr);
-}
-.gallery.n1 {
-  grid-template-columns: 1fr;
-  max-width: 22rem;
-}
-.gallery.n2,
-.gallery.n4 {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: 28rem;
-}
-.gallery button {
-  all: unset;
-  cursor: zoom-in;
-  display: block;
-  overflow: hidden;
-  border: var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--inline);
-}
-.gallery img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  transition: transform 200ms;
-}
-.gallery.n1 img {
-  aspect-ratio: 4 / 3;
-}
-@media (hover: hover) and (pointer: fine) {
-  .gallery button:hover img {
-    transform: scale(1.025);
+  .meta a {
+    color: var(--tx-3);
+    text-decoration: none;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--tx);
+      }
+    }
   }
-}
+  .meta .sep::before {
+    content: '·';
+  }
 
-dialog.lightbox {
-  margin: auto;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  max-width: min(92vw, 60rem);
-  max-height: 90vh;
-}
-dialog.lightbox::backdrop {
-  background: var(--scrim-photo);
-}
-dialog.lightbox img {
-  max-height: 90vh;
-  border-radius: var(--radius);
-  cursor: zoom-out;
-}
+  /* ---------- boxes: one frame for code, diff, demos, link and post cards ---------- */
+  .link,
+  .post-block,
+  .code-block,
+  figure.diff diffs-container,
+  .table-box,
+  [data-demo-frame] {
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--inline);
+  }
 
-/* ---------- card ---------- */
-.card {
-  padding: 3rem 0 0;
-}
-@media (min-width: 40rem) {
+  /* link preview */
+  .links {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.5rem var(--pad);
+    text-decoration: none;
+    line-height: 1.5;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--hover);
+      }
+    }
+  }
+  .link .icon {
+    color: var(--tx-faint);
+  }
+  .link-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .link-host {
+    flex: none;
+    margin-left: auto;
+    padding-left: 0.5rem;
+    color: var(--tx-3);
+    font-size: var(--fs-small);
+  }
+
+  /* images: no cap on count */
+  .gallery {
+    display: grid;
+    gap: 0.375rem;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .gallery.n1 {
+    grid-template-columns: 1fr;
+    max-width: 22rem;
+  }
+  .gallery.n2,
+  .gallery.n4 {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 28rem;
+  }
+  /* the button's own look is unset in the reset layer */
+  .gallery button {
+    cursor: zoom-in;
+    display: block;
+    overflow: hidden;
+    border: var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--inline);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover img {
+        transform: scale(1.025);
+      }
+    }
+  }
+  .gallery img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    transition: transform 200ms;
+  }
+  .gallery.n1 img {
+    aspect-ratio: 4 / 3;
+  }
+
+  dialog.lightbox {
+    margin: auto;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    max-width: min(92vw, 60rem);
+    max-height: 90vh;
+  }
+  dialog.lightbox::backdrop {
+    background: var(--scrim-photo);
+  }
+  dialog.lightbox img {
+    max-height: 90vh;
+    border-radius: var(--radius);
+    cursor: zoom-out;
+  }
+
+  /* ---------- card ---------- */
   .card {
-    padding-top: 5rem;
+    padding: 3rem 0 0;
+    @media (width >= 40rem) {
+      padding-top: 5rem;
+    }
   }
-}
-.card-head {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.avatar {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 50%;
-  border: var(--border);
-}
-.name {
-  font-size: 1em;
-  font-weight: 500;
-  line-height: 1.5;
-}
-.bio {
-  color: var(--tx-2);
-  line-height: 1.5;
-}
-/* icons only: each link's name is in a .sr span (and its title, for a mouse), its hit box is
-   2.25rem (WCAG 2.5.8 asks 24px), and the row is pulled left so the first glyph lines up with
-   the avatar */
-.card-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0.75rem 0 0 -0.5rem;
-}
-.card-links a {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-control);
-  color: var(--tx-2);
-}
-.card-links .icon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.card-links a:focus-visible {
-  border-radius: var(--radius-control);
-  outline-offset: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .card-links a:hover {
-    color: var(--tx);
-    background: var(--hover);
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
   }
-}
+  .avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    border: var(--border);
+  }
+  .name {
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .bio {
+    color: var(--tx-2);
+    line-height: 1.5;
+  }
+  /* icons only: each link's name is in a .sr span (and its title, for a mouse), its hit box is
+     2.25rem (WCAG 2.5.8 asks 24px), and the row is pulled left so the first glyph lines up with
+     the avatar */
+  .card-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0.75rem 0 0 -0.5rem;
+  }
+  .card-links a {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-control);
+    color: var(--tx-2);
+    &:focus-visible {
+      border-radius: var(--radius-control);
+      outline-offset: 0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--tx);
+        background: var(--hover);
+      }
+    }
+  }
+  .card-links .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
 
-/* ---------- home: the post list and the latest notes ---------- */
-/* the card is followed by sections a line and a half apart, each under a small grey label
-   (.sec-h, styled with .sources h2) */
-.home-sec {
-  margin-top: var(--space-section);
-}
-/* "全部碎念 →": the inner pages' .back link, a line below the last note's time */
-.home-sec > .more {
-  margin-top: var(--space-start);
-}
-
-/* One heading per year; the rows under it carry only "11月12日". A group is set off by more
-   than the 0.5rem between rows. Everything stays in the column at every width, so the titles,
-   the notes below and the card share one left edge. */
-.post-years {
-  display: grid;
-  gap: 1.5rem;
-}
-.post-list {
-  display: grid;
-  gap: 0.5rem;
-}
-/* the year a line of its own, like the "文章" label above it */
-.year-h {
-  margin-bottom: 0.25rem;
-}
-/* The date to the right of the title, on its first line. On the right, not above, so a post
-   is one line, not two. */
-.post-list li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-/* a post title in a list is .sources li.grown's: a link at weight 600 */
-.post-list-title {
-  font-weight: 600;
-  min-width: 0;
-}
-.post-date,
-.year-h {
-  color: var(--tx-3);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-.post-date {
-  flex: none;
-  font-size: var(--fs-small);
-}
-
-/* ---------- the feed and its one thread lane ----------
-   The notes page. Home's latest notes are the compact feed (.t.compact, below). */
-.notes-feed {
-  margin-top: var(--space-start); /* below the h1, as .article sits below the back link */
-}
-.row {
-  display: grid;
-  grid-template-columns: 1.25rem 1fr;
-  grid-template-areas: 'lane date' 'lane body';
-  column-gap: 0.75rem;
-}
-.day-date {
-  grid-area: date;
-  color: var(--tx-3);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: var(--line-h);
-}
-/* The year, on a day that starts one, is a label one line above the date, so the date stays
-   level with its note's first line (40rem up, below). It stays in the day's heading, so a
-   screen reader hears "2026 11月25日" once. */
-.day-date .year {
-  display: block;
-}
-/* phones: the date sits above the note, on one line */
-@media (max-width: 39.99rem) {
-  .day-date .year {
-    display: inline;
+  /* ---------- home: the post list and the latest notes ---------- */
+  /* the card is followed by sections a line and a half apart, each under a small grey label
+     (.sec-h, styled with .sources h2) */
+  .home-sec {
+    margin-top: var(--space-section);
   }
-  .day-date .year::after {
-    content: ' 年 ';
+  /* "全部碎念 →": the inner pages' .back link, a line below the last note's time */
+  .home-sec > .more {
+    margin-top: var(--space-start);
   }
-  /* a post's block has an edge, so the date above it gets the same gap as the meta line
-     below it: about 11px between the block's edge and the text on either side */
-  .row.is-post .day-date {
+
+  /* One heading per year; the rows under it carry only "11月12日". A group is set off by more
+     than the 0.5rem between rows. Everything stays in the column at every width, so the titles,
+     the notes below and the card share one left edge. */
+  .post-years {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .post-list {
+    display: grid;
+    gap: 0.5rem;
+  }
+  /* the year a line of its own, like the "文章" label above it */
+  .year-h {
     margin-bottom: 0.25rem;
   }
-}
-.row .body {
-  grid-area: body;
-  min-width: 0;
-  padding-bottom: 2.25rem;
-}
-.row:last-child .body {
-  padding-bottom: 0.5rem;
-}
-
-.entry {
-  position: relative;
-  margin: -0.5rem -0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius);
-}
-/* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
-   to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
-   in the hover colour, for as long as the #id was in the address. Colour only, so it runs
-   under reduced motion too. */
-.row:target .entry {
-  animation: arrived 1.6s var(--ease) both;
-}
-@keyframes arrived {
-  0%,
-  35% {
-    background-color: var(--hover);
+  /* The date to the right of the title, on its first line. On the right, not above, so a post
+     is one line, not two. */
+  .post-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
   }
-  to {
-    background-color: transparent;
+  /* a post title in a list is .sources li.grown's: a link at weight 600 */
+  .post-list-title {
+    font-weight: 600;
+    min-width: 0;
   }
-}
-.entry > * + * {
-  margin-top: 0.625rem;
-}
-
-/* the lane: a 1px line, and a dot level with the middle of the row's first line */
-.lane {
-  --dot-y: calc(var(--line-h) / 2);
-  grid-area: lane;
-  position: relative;
-}
-.lane::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--tx-faint);
-}
-.lane.none::before {
-  display: none;
-}
-.lane.top::before {
-  top: var(--dot-y); /* newest end of a thread */
-}
-.lane.bottom::before {
-  bottom: auto;
-  height: var(--dot-y); /* where the thread began */
-}
-.lane i {
-  position: absolute;
-  top: var(--dot-y);
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tx-2);
-  transform: translate(-50%, -50%);
-}
-.lane i.post {
-  width: 11px;
-  height: 11px;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1.5px var(--tx-2);
-}
-.lane i.post::after {
-  content: '';
-  position: absolute;
-  inset: 3.5px;
-  border-radius: 50%;
-  background: var(--tx-2);
-}
-.lane.pass i {
-  display: none;
-}
-/* the thread only passes these notes by: dashed, so solid + dot = part of the thread */
-.lane.pass::before {
-  background: repeating-linear-gradient(to bottom, var(--tx-faint) 0 3px, transparent 3px 8px);
-  opacity: 0.7;
-}
-
-/* articles are blocks, not a line of small print */
-.post-block {
-  --title-y: calc(1px + 0.75rem); /* border + top padding: where the title's line starts */
-  display: block;
-  padding: 0.75rem var(--pad);
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .post-block:hover {
-    background: var(--hover);
+  .post-date,
+  .year-h {
+    color: var(--tx-3);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
-}
-.post-title {
-  display: block;
-  font-weight: 600;
-}
-/* the summary is the author's own words, shown in full like a note; only other sites' link
-   titles are ever cut short */
-.post-excerpt {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--tx-2);
-}
-.entry > .post-block + .meta {
-  margin-top: 0.5rem;
-}
+  .post-date {
+    flex: none;
+    font-size: var(--fs-small);
+  }
 
-@media (min-width: 40rem) {
+  /* ---------- the feed and its one thread lane ----------
+     The notes page. Home's latest notes are the compact feed (.t.compact, below). */
+  .notes-feed {
+    margin-top: var(--space-start); /* below the h1, as .article sits below the back link */
+  }
   .row {
-    grid-template-columns: 5.5rem 1.25rem 1fr;
-    grid-template-areas: 'date lane body';
+    display: grid;
+    grid-template-columns: 1.25rem 1fr;
+    grid-template-areas: 'lane date' 'lane body';
+    column-gap: 0.75rem;
   }
   .day-date {
-    font-size: 1em;
+    grid-area: date;
+    color: var(--tx-3);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-h);
   }
-  /* a post's dot and date sit level with the title inside its block */
-  .row.is-post .lane {
-    --dot-y: calc(1px + 0.75rem + var(--line-h) / 2);
-  }
-  .row.is-post .day-date {
-    padding-top: calc(1px + 0.75rem);
-  }
-}
-/* Wide screens: the date and the lane hang in the left margin, so notes, post blocks and
-   the card all start at the column's edge, like an article's text. */
-@media (min-width: 64rem) {
-  .row {
+  /* The year, on a day that starts one, is a label one line above the date, so the date stays
+     level with its note's first line (40rem up, below). It stays in the day's heading, so a
+     screen reader hears "2026 11月25日" once. */
+  .day-date .year {
     display: block;
+  }
+  /* phones: the date sits above the note, on one line */
+  @media (width < 40rem) {
+    .day-date .year {
+      display: inline;
+    }
+    .day-date .year::after {
+      content: ' 年 ';
+    }
+    /* a post's block has an edge, so the date above it gets the same gap as the meta line
+       below it: about 11px between the block's edge and the text on either side */
+    .row.is-post .day-date {
+      margin-bottom: 0.25rem;
+    }
+  }
+  .row .body {
+    grid-area: body;
+    min-width: 0;
+    padding-bottom: 2.25rem;
+  }
+  .row:last-child .body {
+    padding-bottom: 0.5rem;
+  }
+
+  .entry {
+    position: relative;
+    margin: -0.5rem -0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+  }
+  /* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
+     to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
+     in the hover colour, for as long as the #id was in the address. Colour only, so it runs
+     under reduced motion too. */
+  .row:target .entry {
+    animation: arrived 1.6s var(--ease) both;
+  }
+  @keyframes arrived {
+    0%,
+    35% {
+      background-color: var(--hover);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+  .entry > * + * {
+    margin-top: 0.625rem;
+  }
+
+  /* the lane: a 1px line, and a dot level with the middle of the row's first line */
+  .lane {
+    --dot-y: calc(var(--line-h) / 2);
+    grid-area: lane;
     position: relative;
   }
-  /* as a block, the entry's -0.5rem top margin would collapse through .body */
-  .row .body {
-    display: flow-root;
-  }
-  .row .day-date {
-    position: absolute;
-    top: 0;
-    right: calc(100% + 2.75rem);
-    width: 6rem;
-    text-align: right;
-  }
-  /* The year hangs one line above the date and takes no line of the row.
-     It lands in the margin beside the gap above the row: the label's or the h1's for the
-     first row, the previous row's 2.25rem padding for later ones, which is more than a line. */
-  .row.has-year .day-date {
-    top: calc(-1 * var(--line-h));
-  }
-  .row .lane {
+  .lane::before {
+    content: '';
     position: absolute;
     top: 0;
     bottom: 0;
-    right: calc(100% + 0.75rem);
-    width: 1.25rem;
+    left: 50%;
+    width: 1px;
+    margin-left: -0.5px;
+    background: var(--tx-faint);
   }
-}
-/* Below wide screens the lane takes a column of its own. With no thread in the feed there is
-   nothing to draw in it, so the column goes and the notes line up with what is above them. */
-@media (max-width: 63.99rem) {
-  .t:not(.has-lane) .row {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'date' 'body';
-  }
-  .t:not(.has-lane) .lane {
+  .lane.none::before {
     display: none;
   }
-}
-@media (min-width: 40rem) and (max-width: 63.99rem) {
-  .t:not(.has-lane) .row {
-    grid-template-columns: 5.5rem 1fr;
-    grid-template-areas: 'date body';
+  .lane.top::before {
+    top: var(--dot-y); /* newest end of a thread */
   }
-  /* The date column's left edge is the h1's here, 2rem below it, so a year hung above would
-     sit on it. Instead the year takes a line of its own in the date column, and the row's
-     text starts on the date's line below it. The lane
-     runs through the year's line, so a thread stays unbroken, and its dot moves down a line
-     with the text. */
-  .row.has-year {
-    grid-template-rows: var(--line-h) auto;
+  .lane.bottom::before {
+    bottom: auto;
+    height: var(--dot-y); /* where the thread began */
   }
-  .row.has-year .day-date,
-  .row.has-year .lane {
-    grid-row: 1 / span 2;
+  .lane i {
+    position: absolute;
+    top: var(--dot-y);
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tx-2);
+    transform: translate(-50%, -50%);
   }
-  .row.has-year .body {
-    grid-row: 2;
+  .lane i.post {
+    width: 11px;
+    height: 11px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1.5px var(--tx-2);
   }
-  .row.has-year .lane {
-    --dot-y: calc(var(--line-h) * 1.5);
+  .lane i.post::after {
+    content: '';
+    position: absolute;
+    inset: 3.5px;
+    border-radius: 50%;
+    background: var(--tx-2);
   }
-  .row.has-year.is-post .lane {
-    --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
+  .lane.pass i {
+    display: none;
   }
-}
-/* Home's latest notes: a short list, not a timeline. No day headings, no lane, nothing in the
-   margin; each note is its text and one meta line with its date and time. 1.5rem apart, as
-   the post list's year groups are: well clear of the 0.625rem between a note's text and its
-   meta line, so each note reads as one item, but not the notes page's 2.25rem, which spaces
-   out days. */
-.t.compact {
-  display: grid;
-  gap: 1.5rem;
-}
+  /* the thread only passes these notes by: dashed, so solid + dot = part of the thread */
+  .lane.pass::before {
+    background: repeating-linear-gradient(to bottom, var(--tx-faint) 0 3px, transparent 3px 8px);
+    opacity: 0.7;
+  }
 
-/* ---------- article and note pages ---------- */
-/* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
-   page's end has no second one: it ends with the content, or the pager when there are
-   neighbours (.pager). */
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--tx-2);
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .back:hover {
-    color: var(--tx);
+  /* articles are blocks, not a line of small print */
+  .post-block {
+    --title-y: calc(1px + 0.75rem); /* border + top padding: where the title's line starts */
+    display: block;
+    padding: 0.75rem var(--pad);
+    text-decoration: none;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--hover);
+      }
+    }
   }
-}
-/* touch: a 44px-tall hit area round the one line of text */
-@media (pointer: coarse) {
+  .post-title {
+    display: block;
+    font-weight: 600;
+  }
+  /* the summary is the author's own words, shown in full like a note; only other sites' link
+     titles are ever cut short */
+  .post-excerpt {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--tx-2);
+  }
+  .entry > .post-block + .meta {
+    margin-top: 0.5rem;
+  }
+
+  @media (width >= 40rem) {
+    .row {
+      grid-template-columns: 5.5rem 1.25rem 1fr;
+      grid-template-areas: 'date lane body';
+    }
+    .day-date {
+      font-size: 1em;
+    }
+    /* a post's dot and date sit level with the title inside its block */
+    .row.is-post .lane {
+      --dot-y: calc(1px + 0.75rem + var(--line-h) / 2);
+    }
+    .row.is-post .day-date {
+      padding-top: calc(1px + 0.75rem);
+    }
+  }
+  /* Wide screens: the date and the lane hang in the left margin, so notes, post blocks and
+     the card all start at the column's edge, like an article's text. */
+  @media (width >= 64rem) {
+    .row {
+      display: block;
+      position: relative;
+    }
+    /* as a block, the entry's -0.5rem top margin would collapse through .body */
+    .row .body {
+      display: flow-root;
+    }
+    .row .day-date {
+      position: absolute;
+      top: 0;
+      right: calc(100% + 2.75rem);
+      width: 6rem;
+      text-align: right;
+    }
+    /* The year hangs one line above the date and takes no line of the row.
+       It lands in the margin beside the gap above the row: the label's or the h1's for the
+       first row, the previous row's 2.25rem padding for later ones, which is more than a line. */
+    .row.has-year .day-date {
+      top: calc(-1 * var(--line-h));
+    }
+    .row .lane {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: calc(100% + 0.75rem);
+      width: 1.25rem;
+    }
+  }
+  /* Below wide screens the lane takes a column of its own. With no thread in the feed there is
+     nothing to draw in it, so the column goes and the notes line up with what is above them. */
+  @media (width < 64rem) {
+    .t:not(.has-lane) .row {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'date' 'body';
+    }
+    .t:not(.has-lane) .lane {
+      display: none;
+    }
+  }
+  @media (40rem <= width < 64rem) {
+    .t:not(.has-lane) .row {
+      grid-template-columns: 5.5rem 1fr;
+      grid-template-areas: 'date body';
+    }
+    /* The date column's left edge is the h1's here, 2rem below it, so a year hung above would
+       sit on it. Instead the year takes a line of its own in the date column, and the row's
+       text starts on the date's line below it. The lane
+       runs through the year's line, so a thread stays unbroken, and its dot moves down a line
+       with the text. */
+    .row.has-year {
+      grid-template-rows: var(--line-h) auto;
+    }
+    .row.has-year .day-date,
+    .row.has-year .lane {
+      grid-row: 1 / span 2;
+    }
+    .row.has-year .body {
+      grid-row: 2;
+    }
+    .row.has-year .lane {
+      --dot-y: calc(var(--line-h) * 1.5);
+    }
+    .row.has-year.is-post .lane {
+      --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
+    }
+  }
+  /* Home's latest notes: a short list, not a timeline. No day headings, no lane, nothing in the
+     margin; each note is its text and one meta line with its date and time. 1.5rem apart, as
+     the post list's year groups are: well clear of the 0.625rem between a note's text and its
+     meta line, so each note reads as one item, but not the notes page's 2.25rem, which spaces
+     out days. */
+  .t.compact {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  /* ---------- article and note pages ---------- */
+  /* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
+     page's end has no second one: it ends with the content, or the pager when there are
+     neighbours (.pager). */
   .back {
-    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--tx-2);
+    text-decoration: none;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--tx);
+      }
+    }
+    /* touch: a 44px-tall hit area round the one line of text */
+    @media (pointer: coarse) {
+      position: relative;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: calc(50% - 1.375rem) -0.5rem;
+      }
+    }
   }
-  .back::before {
-    content: '';
-    position: absolute;
-    inset: calc(50% - 1.375rem) -0.5rem;
+  .page > .back {
+    margin-top: 3rem;
   }
-}
-.page > .back {
-  margin-top: 3rem;
-}
-.article {
-  margin-top: var(--space-start);
-}
-.article h1 {
-  font-size: 1em;
-  font-weight: 600;
-  text-wrap: balance;
-}
-/* A post's title a step up from the text, so the page opens with it rather than with what
-   looks like one more bold line. 1.4 (29.75px) holds a two-line title together; the body's
-   1.8 would set its lines as far apart as paragraphs. */
-.post-page > h1 {
-  font-size: var(--fs-title);
-  line-height: 1.4;
-}
-/* the bigger title's lines sit closer, so the date gets a little more than the usual 0.25rem */
-.post-page > h1 + .date {
-  margin-top: 0.375rem;
-}
-.date {
-  margin-top: 0.25rem;
-  color: var(--tx-3);
-  font-variant-numeric: tabular-nums;
-}
-/* The feed's .entry box, which adds nothing to the layout: so a note's page transition moves
-   between two boxes of one size (src/lib/view-transitions.js) */
-.note-page .note {
-  margin: -0.5rem -0.75rem;
-  padding: 0.5rem 0.75rem;
-}
-.note-page .note > * + * {
-  margin-top: 0.625rem;
-}
+  .article {
+    margin-top: var(--space-start);
+  }
+  .article h1 {
+    font-size: 1em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  /* A post's title a step up from the text, so the page opens with it rather than with what
+     looks like one more bold line. 1.4 (29.75px) holds a two-line title together; the body's
+     1.8 would set its lines as far apart as paragraphs. */
+  .post-page > h1 {
+    font-size: var(--fs-title);
+    line-height: 1.4;
+  }
+  /* the bigger title's lines sit closer, so the date gets a little more than the usual 0.25rem */
+  .post-page > h1 + .date {
+    margin-top: 0.375rem;
+  }
+  .date {
+    margin-top: 0.25rem;
+    color: var(--tx-3);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The feed's .entry box, which adds nothing to the layout: so a note's page transition moves
+     between two boxes of one size (src/lib/view-transitions.js) */
+  .note-page .note {
+    margin: -0.5rem -0.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .note-page .note > * + * {
+    margin-top: 0.625rem;
+  }
 
-/* notes a post grew from; a note page's thread */
-.sources {
-  margin-top: var(--space-section);
-}
-.sources h2,
-.sec-h {
-  margin-bottom: 1rem;
-  font-weight: 400;
-  color: var(--tx-3);
-}
-.sources ul {
-  display: grid;
-  gap: 1rem;
-}
-.sources li {
-  padding-left: 1rem;
-  border-left: var(--rule);
-}
-.sources li.current {
-  border-left-color: var(--tx-2);
-}
-.sources li.grown p:first-child a {
-  font-weight: 600;
-}
-.sources .meta {
-  margin-top: 0.125rem;
-}
+  /* notes a post grew from; a note page's thread */
+  .sources {
+    margin-top: var(--space-section);
+  }
+  .sources h2,
+  .sec-h {
+    margin-bottom: 1rem;
+    font-weight: 400;
+    color: var(--tx-3);
+  }
+  .sources ul {
+    display: grid;
+    gap: 1rem;
+  }
+  .sources li {
+    padding-left: 1rem;
+    border-left: var(--rule);
+  }
+  .sources li.current {
+    border-left-color: var(--tx-2);
+  }
+  .sources li.grown p:first-child a {
+    font-weight: 600;
+  }
+  .sources .meta {
+    margin-top: 0.125rem;
+  }
 
-/* The older and the newer post or note, as docs sites end a page: two cells side by side,
-   older left, newer right and right-aligned; stacked on phones. The whole cell is the link.
-   Bordered and unfilled, so it reads as the page's chrome, not one more box of content. */
-.pager {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: var(--space-section);
-}
-@media (min-width: 40rem) {
+  /* The older and the newer post or note, as docs sites end a page: two cells side by side,
+     older left, newer right and right-aligned; stacked on phones. The whole cell is the link.
+     Bordered and unfilled, so it reads as the page's chrome, not one more box of content. */
   .pager {
-    grid-template-columns: 1fr 1fr;
+    display: grid;
+    gap: 0.75rem;
+    margin-top: var(--space-section);
   }
-  /* a newer one alone still sits on the right, where it always is */
-  .pager-next {
-    grid-column: 2;
-    text-align: end;
+  @media (width >= 40rem) {
+    .pager {
+      grid-template-columns: 1fr 1fr;
+    }
+    /* a newer one alone still sits on the right, where it always is */
+    .pager-next {
+      grid-column: 2;
+      text-align: end;
+    }
   }
-}
-.pager-link {
-  display: block;
-  min-width: 0;
-  padding: 0.75rem var(--pad);
-  border: var(--border);
-  border-radius: var(--radius);
-  text-decoration: none;
-  line-height: 1.6;
-  overflow-wrap: break-word;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pager-link:hover {
-    background: var(--hover);
+  .pager-link {
+    display: block;
+    min-width: 0;
+    padding: 0.75rem var(--pad);
+    border: var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--hover);
+      }
+    }
   }
-}
-.pager-word {
-  display: block;
-  font-size: var(--fs-small);
-  color: var(--tx-3);
-}
-.pager-title {
-  display: block;
-  margin-top: 0.125rem;
-}
-.pager-bold .pager-title {
-  font-weight: 600;
-}
-
-/* ---------- long-form prose ---------- */
-.prose {
-  margin-top: var(--space-start);
-}
-/* paragraphs and boxes (code, diff, table, demo, link card) all sit --flow apart */
-.prose > * + * {
-  margin-top: var(--flow);
-}
-.prose h2 {
-  font-size: 1em;
-  font-weight: 600;
-  margin-top: var(--flow-heading);
-}
-.prose h3 {
-  font-size: 1em;
-  font-weight: 500;
-  color: var(--tx-2);
-  margin-top: var(--line-h);
-}
-.prose h2 + *,
-.prose h3 + * {
-  margin-top: var(--flow-tight);
-}
-/* Each h2 and h3 is a link to itself (src/lib/rehype-heading-links.mjs), with no mark of its
-   own: it keeps the heading's colour and weight, and shows a faint underline only on hover. */
-.prose :is(h2, h3) {
-  scroll-margin-top: var(--line-h); /* a jump leaves a line above the heading */
-  /* room for the arrival band below, without moving the text */
-  margin-inline: -0.5rem;
-  padding-inline: 0.5rem;
-  border-radius: var(--radius-sm);
-}
-.h-link {
-  text-decoration-color: transparent;
-}
-@media (hover: hover) and (pointer: fine) {
-  .h-link:hover {
-    text-decoration-color: var(--tx-faint);
+  .pager-word {
+    display: block;
+    font-size: var(--fs-small);
+    color: var(--tx-3);
   }
-}
-/* Arriving at #heading lights it for a moment and fades, as a row does on the notes page when
-   you come back to it (.row:target .entry). */
-.prose :is(h2, h3):target {
-  animation: arrived 1.6s var(--ease) both;
-}
-.prose blockquote {
-  padding-left: 1rem;
-  border-left: var(--rule);
-  color: var(--tx-2);
-}
-/* lists written in Markdown have no class; a demo's own lists are left alone */
-.prose ul:not([class]),
-.prose ol:not([class]) {
-  padding-left: 1.25em;
-}
-.prose ul:not([class]) {
-  list-style: disc;
-}
-.prose ol:not([class]) {
-  list-style: decimal;
-}
-.prose :is(ul, ol):not([class]) > li + li {
-  margin-top: var(--flow-tight);
-}
-.prose li::marker {
-  color: var(--tx-3);
-}
-.prose figure > figcaption {
-  color: var(--tx-3);
-}
-.prose figure.media > figcaption {
-  margin-top: 0.5rem;
-  text-align: center;
-}
-.prose figure.media img,
-.prose figure.media svg {
-  width: 100%;
-  height: auto;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--inline);
-}
+  .pager-title {
+    display: block;
+    margin-top: 0.125rem;
+  }
+  .pager-bold .pager-title {
+    font-weight: 600;
+  }
 
-/* inline code: monochrome, 0.875 of the text */
-.prose code {
-  padding: 0.05em 0.35em;
-  border: var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--inline);
-  font-family: var(--mono);
-  font-size: 0.875em;
-}
-.prose :not(pre) > code {
-  white-space: nowrap;
-}
-/* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
-   link's own underline says link, and nothing runs through a border. A heading's link has no
-   underline at rest, so code there keeps its box. */
-.prose a:not(.h-link) > code {
-  padding: 0;
-  border-color: transparent;
-  background: none;
-}
-/* inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
-   it .spaced. A single token never splits. */
-.prose :not(pre) > code.spaced {
-  white-space: normal;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
+  /* ---------- long-form prose ---------- */
+  .prose {
+    margin-top: var(--space-start);
+  }
+  /* paragraphs and boxes (code, diff, table, demo, link card) all sit --flow apart */
+  .prose > * + * {
+    margin-top: var(--flow);
+  }
+  .prose h2 {
+    font-size: 1em;
+    font-weight: 600;
+    margin-top: var(--flow-heading);
+  }
+  .prose h3 {
+    font-size: 1em;
+    font-weight: 500;
+    color: var(--tx-2);
+    margin-top: var(--line-h);
+  }
+  .prose h2 + *,
+  .prose h3 + * {
+    margin-top: var(--flow-tight);
+  }
+  /* Each h2 and h3 is a link to itself (src/lib/rehype-heading-links.mjs), with no mark of its
+     own: it keeps the heading's colour and weight, and shows a faint underline only on hover. */
+  .prose :is(h2, h3) {
+    scroll-margin-top: var(--line-h); /* a jump leaves a line above the heading */
+    /* room for the arrival band below, without moving the text */
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-sm);
+  }
+  .h-link {
+    text-decoration-color: transparent;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        text-decoration-color: var(--tx-faint);
+      }
+    }
+  }
+  /* Arriving at #heading lights it for a moment and fades, as a row does on the notes page when
+     you come back to it (.row:target .entry). */
+  .prose :is(h2, h3):target {
+    animation: arrived 1.6s var(--ease) both;
+  }
+  .prose blockquote {
+    padding-left: 1rem;
+    border-left: var(--rule);
+    color: var(--tx-2);
+  }
+  /* lists written in Markdown have no class; a demo's own lists are left alone */
+  .prose ul:not([class]),
+  .prose ol:not([class]) {
+    padding-left: 1.25em;
+  }
+  .prose ul:not([class]) {
+    list-style: disc;
+  }
+  .prose ol:not([class]) {
+    list-style: decimal;
+  }
+  .prose :is(ul, ol):not([class]) > li + li {
+    margin-top: var(--flow-tight);
+  }
+  .prose li::marker {
+    color: var(--tx-3);
+  }
+  .prose figure > figcaption {
+    color: var(--tx-3);
+  }
+  .prose figure.media > figcaption {
+    margin-top: 0.5rem;
+    text-align: center;
+  }
+  .prose figure.media img,
+  .prose figure.media svg {
+    width: 100%;
+    height: auto;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--inline);
+  }
 
-/* ---------- tables: a box like a labelled code block (prototype/table.md) ----------
-   The header row is the box's header bar: grey text over a --border. Rows are split by the
-   same line. Cells stay on one line, as a code line does, and the box scrolls sideways when
-   the table is wider than the column; the <table> inside keeps its table semantics. */
-.table-box {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--code-scrollbar) transparent;
-}
-.table-box table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-small);
-  line-height: 1.6;
-  font-variant-numeric: tabular-nums;
-}
-.table-box :is(th, td) {
-  padding: 0.5rem 0.75rem;
-  text-align: start;
-  white-space: nowrap;
-}
-/* the first and last columns line up with a code block's text, --pad in from the border */
-.table-box :is(th, td):first-child {
-  padding-inline-start: var(--pad);
-}
-.table-box :is(th, td):last-child {
-  padding-inline-end: var(--pad);
-}
-.table-box th {
-  font-weight: inherit;
-  color: var(--tx-2);
-}
-.table-box thead tr {
-  border-bottom: var(--border);
-}
-.table-box tbody tr + tr {
-  border-top: var(--border);
-}
-/* Markdown's |--:| and |:-:| come through as inline text-align, which beats the start above */
+  /* inline code: monochrome, 0.875 of the text */
+  .prose code {
+    padding: 0.05em 0.35em;
+    border: var(--border);
+    border-radius: var(--radius-xs);
+    background: var(--inline);
+    font-family: var(--mono);
+    font-size: 0.875em;
+  }
+  .prose :not(pre) > code {
+    white-space: nowrap;
+  }
+  /* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
+     link's own underline says link, and nothing runs through a border. A heading's link has no
+     underline at rest, so code there keeps its box. */
+  .prose a:not(.h-link) > code {
+    padding: 0;
+    border-color: transparent;
+    background: none;
+  }
+  /* inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
+     it .spaced. A single token never splits. */
+  .prose :not(pre) > code.spaced {
+    white-space: normal;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
 
-/* an island is an inline custom element by default; a demo is a block like a code block */
-.prose > astro-island {
-  display: block;
-}
+  /* ---------- tables: a box like a labelled code block (prototype/table.md) ----------
+     The header row is the box's header bar: grey text over a --border. Rows are split by the
+     same line. Cells stay on one line, as a code line does, and the box scrolls sideways when
+     the table is wider than the column; the <table> inside keeps its table semantics. */
+  .table-box {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-scrollbar) transparent;
+  }
+  .table-box table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-small);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+  }
+  .table-box :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    text-align: start;
+    white-space: nowrap;
+  }
+  /* the first and last columns line up with a code block's text, --pad in from the border */
+  .table-box :is(th, td):first-child {
+    padding-inline-start: var(--pad);
+  }
+  .table-box :is(th, td):last-child {
+    padding-inline-end: var(--pad);
+  }
+  .table-box th {
+    font-weight: inherit;
+    color: var(--tx-2);
+  }
+  .table-box thead tr {
+    border-bottom: var(--border);
+  }
+  .table-box tbody tr + tr {
+    border-top: var(--border);
+  }
+  /* Markdown's |--:| and |:-:| come through as inline text-align, which beats the start above */
 
-/* ---------- code blocks: the one place colour is allowed (Shiki, Pierre themes) ----------
-   Built by src/lib/code-block.mjs, as on Base UI's docs: a block with label="…" is a
-   <figure> whose <figcaption> is a 2.5rem header bar (label left, copy button right); a block
-   without one, and a diff, has no header and no button, just 1rem of padding all round. */
-figure.code-block {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-figure.code-block > figcaption {
-  min-width: 0;
-  padding: 0 0.5rem 0 var(--pad);
-  overflow: hidden;
-  color: var(--tx-2);
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.code-block > pre {
-  padding-block: 1rem;
-  overflow-x: auto;
-  /* a sideways swipe at the end of the code doesn't become the browser's back gesture */
-  overscroll-behavior-x: contain;
-  font: var(--code-fs) / var(--code-lh) var(--mono);
-  tab-size: 2;
-  scrollbar-width: thin;
-  scrollbar-color: var(--code-scrollbar) transparent;
-}
-figure.code-block > pre {
-  grid-column: 1 / -1;
-  border-top: var(--border);
-}
-.code-block > pre > code {
-  display: block;
-  width: max-content;
-  min-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: inherit;
-}
-/* Each line is as wide as the box or the longest line, padded by --pad, so a highlighted
-   line's band runs edge to edge and keeps going when the block scrolls sideways. */
-.code-block .line {
-  display: inline-block;
-  min-width: 100%;
-  padding-inline: var(--pad);
-}
-.code-block .line.highlighted {
-  background: var(--code-mark);
-}
-.astro-code span[style] {
-  color: var(--shiki-light);
-}
-@media (prefers-color-scheme: dark) {
+  /* ---------- code blocks: the one place colour is allowed (Shiki, Pierre themes) ----------
+     Built by src/lib/code-block.mjs, as on Base UI's docs: a block with label="…" is a
+     <figure> whose <figcaption> is a 2.5rem header bar (label left, copy button right); a block
+     without one, and a diff, has no header and no button, just 1rem of padding all round. */
+  figure.code-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  figure.code-block > figcaption {
+    min-width: 0;
+    padding: 0 0.5rem 0 var(--pad);
+    overflow: hidden;
+    color: var(--tx-2);
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .code-block > pre {
+    padding-block: 1rem;
+    overflow-x: auto;
+    /* a sideways swipe at the end of the code doesn't become the browser's back gesture */
+    overscroll-behavior-x: contain;
+    font: var(--code-fs) / var(--code-lh) var(--mono);
+    tab-size: 2;
+    scrollbar-width: thin;
+    scrollbar-color: var(--code-scrollbar) transparent;
+  }
+  figure.code-block > pre {
+    grid-column: 1 / -1;
+    border-top: var(--border);
+  }
+  .code-block > pre > code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+  }
+  /* Each line is as wide as the box or the longest line, padded by --pad, so a highlighted
+     line's band runs edge to edge and keeps going when the block scrolls sideways. */
+  .code-block .line {
+    display: inline-block;
+    min-width: 100%;
+    padding-inline: var(--pad);
+  }
+  .code-block .line.highlighted {
+    background: var(--code-mark);
+  }
+  /* Shiki writes both themes' colours on each token as --shiki-light and --shiki-dark */
   .astro-code span[style] {
-    color: var(--shiki-dark);
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
   }
-}
-.code-pair {
-  display: grid;
-  gap: 0.75rem;
-}
-figure.diff diffs-container {
-  display: block;
-  overflow: hidden;
-}
+  .code-pair {
+    display: grid;
+    gap: 0.75rem;
+  }
+  figure.diff diffs-container {
+    display: block;
+    overflow: hidden;
+  }
 
-/* The copy button: the demos' ghost icon button (24px, a transparent border so forced colours
-   draw it, --hover under a mouse), centred in the header, 0.5rem in from the box's edge. */
-.code-copy {
-  appearance: none;
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin: 0.5rem;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  background: none;
-  color: var(--tx-2);
-  cursor: default;
-  transition:
-    background-color 120ms,
-    color 120ms;
-  /* the ring sits just outside the button, inside the header */
-  --focus-offset: 0px;
-}
-.code-copy .icon {
-  width: 1rem;
-  height: 1rem;
-}
-/* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused */
-.code-copy:not([data-copied]) .icon:not([data-icon='copy']),
-.code-copy[data-copied='done'] .icon:not([data-icon='done']),
-.code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
-  display: none;
-}
-.code-copy[data-copied] {
-  color: var(--tx);
-}
-@media (hover: hover) and (pointer: fine) {
-  .code-copy:hover {
-    background: var(--hover);
-    color: var(--tx);
+  /* The copy button: the demos' ghost icon button (24px, a transparent border so forced colours
+     draw it, --hover under a mouse), centred in the header, 0.5rem in from the box's edge. */
+  .code-copy {
+    appearance: none;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.5rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: var(--tx-2);
+    cursor: default;
+    transition:
+      background-color 120ms,
+      color 120ms;
+    /* the ring sits just outside the button, inside the header */
+    --focus-offset: 0px;
+    &[data-copied] {
+      color: var(--tx);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: var(--hover);
+        color: var(--tx);
+      }
+    }
+    &:active {
+      background: var(--line);
+    }
+    /* touch: a 44 x 44 hit area round the same 24px button, ending at the box's inner edge */
+    @media (pointer: coarse) {
+      &::before {
+        content: '';
+        position: absolute;
+        top: calc(50% - 1.375rem);
+        right: -0.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
+      }
+    }
   }
-}
-.code-copy:active {
-  background: var(--line);
-}
-/* touch: a 44 x 44 hit area round the same 24px button, ending at the box's inner edge */
-@media (pointer: coarse) {
-  .code-copy::before {
-    content: '';
-    position: absolute;
-    top: calc(50% - 1.375rem);
-    right: -0.5rem;
-    width: 2.75rem;
-    height: 2.75rem;
+  .code-copy .icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  /* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused */
+  .code-copy:not([data-copied]) .icon:not([data-icon='copy']),
+  .code-copy[data-copied='done'] .icon:not([data-icon='done']),
+  .code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
+    display: none;
   }
 }
 
@@ -1122,89 +1119,103 @@ figure.diff diffs-container {
    Native cross-document view transitions (src/lib/view-transitions.js names the morphs). The
    page itself only fades: the old one out quickly, the new one in a little slower. Firefox
    doesn't do these and just navigates. Kept under reduced motion, which only fades too: the
-   script gives out no names then, so nothing moves. */
+   script gives out no names then, so nothing moves.
+   The opt-in is an at-rule, not a style, so it stays outside the layers. */
 @view-transition {
   navigation: auto;
 }
-::view-transition-old(root) {
-  animation: 120ms var(--ease) both vt-out;
-}
-::view-transition-new(root) {
-  animation: 200ms var(--ease) both vt-in;
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
+@layer motion {
+  ::view-transition-old(root) {
+    animation: 120ms var(--ease) both vt-out;
   }
-}
-@keyframes vt-in {
-  from {
-    opacity: 0;
+  ::view-transition-new(root) {
+    animation: 200ms var(--ease) both vt-in;
   }
-}
-/* A post's title, list <-> h1, and a note, feed <-> its page, move to their new place. The
-   title's box is its text (a block h1 is as wide as the column, a list title as its words), so
-   both snapshots hold the same words. The h1's is 1.25 times the list's, and the morph scales
-   it evenly: a snapshot keeps its aspect ratio, so nothing stretches. */
-[data-vt='title'] {
-  view-transition-name: post-title;
-  display: block;
-  width: fit-content;
-}
-@media (min-width: 40rem) {
-  .pager-next [data-vt='title'] {
-    margin-inline-start: auto; /* the newer side is right-aligned */
+  @keyframes vt-out {
+    to {
+      opacity: 0;
+    }
   }
-}
-[data-vt='note'] {
-  view-transition-name: note;
-}
-::view-transition-group(post-title),
-::view-transition-group(note) {
-  animation-duration: 300ms;
-  animation-timing-function: var(--ease);
-}
-/* Old and new are the same text in the same type. A crossfade would show both at half
-   strength, a double image wherever the lines don't land exactly on each other. So the new
-   one is there in full from the start, on top, and the old one under it is gone in 90ms. */
-::view-transition-old(post-title),
-::view-transition-old(note) {
-  animation: 90ms linear both vt-out;
-  mix-blend-mode: normal;
-}
-::view-transition-new(post-title),
-::view-transition-new(note) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-/* Each snapshot is drawn as wide as the moving box and as tall as that makes it. The h1's
-   lines are 1.4 high, a list title's 1.8, so at one width the old one is the taller; hung from
-   the top, its text would sit a few pixels low and show as a second image while it fades.
-   Centred in the box, the two texts' middles meet. */
-::view-transition-old(post-title),
-::view-transition-new(post-title) {
-  inset-block-start: 50%;
-  translate: 0 -50%;
+  @keyframes vt-in {
+    from {
+      opacity: 0;
+    }
+  }
+  /* A post's title, list <-> h1, and a note, feed <-> its page, move to their new place. The
+     title's box is its text (a block h1 is as wide as the column, a list title as its words), so
+     both snapshots hold the same words. The h1's is 1.25 times the list's, and the morph scales
+     it evenly: a snapshot keeps its aspect ratio, so nothing stretches. */
+  [data-vt='title'] {
+    view-transition-name: post-title;
+    display: block;
+    width: fit-content;
+  }
+  @media (width >= 40rem) {
+    .pager-next [data-vt='title'] {
+      margin-inline-start: auto; /* the newer side is right-aligned */
+    }
+  }
+  [data-vt='note'] {
+    view-transition-name: note;
+  }
+  ::view-transition-group(post-title),
+  ::view-transition-group(note) {
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease);
+  }
+  /* Old and new are the same text in the same type. A crossfade would show both at half
+     strength, a double image wherever the lines don't land exactly on each other. So the new
+     one is there in full from the start, on top, and the old one under it is gone in 90ms. */
+  ::view-transition-old(post-title),
+  ::view-transition-old(note) {
+    animation: 90ms linear both vt-out;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(post-title),
+  ::view-transition-new(note) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  /* Each snapshot is drawn as wide as the moving box and as tall as that makes it. The h1's
+     lines are 1.4 high, a list title's 1.8, so at one width the old one is the taller; hung from
+     the top, its text would sit a few pixels low and show as a second image while it fades.
+     Centred in the box, the two texts' middles meet. */
+  ::view-transition-old(post-title),
+  ::view-transition-new(post-title) {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+  }
+
+  /* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and
+     gentler animations, not none; keep opacity, drop movement). The one place this is decided:
+     only opacity and colour may transition (colour changes don't move), and Base UI's
+     opening/closing states keep their size and place, so a popup doesn't jump to its start
+     scale or offset before fading. (Only scale everywhere: a dialog is centred with translate,
+     so translate is reset just for a popover viewport's sliding content.) The motion layer is
+     the last one, so these win over every component and demo rule without !important; Base UI
+     sets none of these properties inline. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-property: opacity, color, background-color;
+    }
+    [data-starting-style],
+    [data-ending-style] {
+      scale: none;
+    }
+    [data-activation-direction] > [data-starting-style],
+    [data-activation-direction] > [data-ending-style] {
+      translate: none;
+    }
+  }
 }
 
-/* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and
-   gentler animations, not none; keep opacity, drop movement). The one place this is decided:
-   only opacity and colour may transition (colour changes don't move), and Base UI's
-   opening/closing states keep their size and place, so a popup doesn't jump to its start
-   scale or offset before fading. (Only scale everywhere: a dialog is centred with translate,
-   so translate is reset just for a popover viewport's sliding content.) */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    transition-property: opacity, color, background-color !important;
-  }
-  [data-starting-style],
-  [data-ending-style] {
-    scale: none !important;
-  }
-  [data-activation-direction] > [data-starting-style],
-  [data-activation-direction] > [data-ending-style] {
-    translate: none !important;
-  }
+/* ---------- outside the layers ---------- */
+/* An island is an inline custom element by default; a demo is a block like a code block.
+   Astro puts `astro-island { display: contents }` in every page with an island, outside any
+   layer, where it would beat a layered rule; this one stays outside too and wins on
+   specificity. */
+.prose > astro-island {
+  display: block;
 }
