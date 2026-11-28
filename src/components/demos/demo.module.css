@@ -174,10 +174,14 @@
     position: absolute;
     z-index: -1;
     top: var(--active-tab-top);
-    left: var(--active-tab-left);
+    left: 0;
     box-sizing: border-box;
     width: var(--active-tab-width);
     height: var(--active-tab-height);
+    /* Move via translate on the compositor rather than animating left; width still transitions
+       because the indicator keeps a 1px WCAG border (scaleX would distort the vertical edges,
+       and clip-path would clip the border away). */
+    translate: var(--active-tab-left) 0;
     /* The --hover background alone is 1.1:1 on the list, too faint to show which tab is
        selected; the border is a control's, 3:1 or more on the list's --bg and on the --hover
        inside it (WCAG 1.4.11). Forced colors drop the background but draw this border, so the
@@ -186,7 +190,7 @@
     border-radius: var(--radius-xs);
     background: var(--hover);
     transition:
-      left 200ms var(--ease),
+      translate 200ms var(--ease),
       width 200ms var(--ease);
   }
 

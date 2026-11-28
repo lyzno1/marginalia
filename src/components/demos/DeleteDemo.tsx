@@ -141,20 +141,30 @@ function EditPopup({ item }: { item: Item }) {
       <Dialog.Backdrop className={styles.Backdrop} />
       <Dialog.Popup className={styles.Dialog} data-demo-popup="">
         <Dialog.Title className={styles.DialogTitle}>编辑</Dialog.Title>
-        <input
-          className={styles.Input}
-          defaultValue={item.name}
-          aria-label="名字"
-          data-focus-label="编辑弹窗里的输入框"
-        />
-        <div className={styles.Actions}>
-          <Dialog.Close
-            className={`${styles.Button} ${styles.Primary}`}
-            data-focus-label="编辑弹窗里的“完成”"
-          >
-            完成
-          </Dialog.Close>
-        </div>
+        {/* Dialog.Close renders a native <button> and accepts type="submit", so Enter in the
+            input clicks it (implicit submission) and closes the dialog with no callback prop;
+            onSubmit just prevents navigation. (A real form with validation or async save would
+            close in onSubmit instead.) */}
+        <form onSubmit={(event) => event.preventDefault()}>
+          <input
+            className={styles.Input}
+            name="name"
+            defaultValue={item.name}
+            aria-label="名字"
+            autoComplete="off"
+            enterKeyHint="done"
+            data-focus-label="编辑弹窗里的输入框"
+          />
+          <div className={styles.Actions}>
+            <Dialog.Close
+              type="submit"
+              className={`${styles.Button} ${styles.Primary}`}
+              data-focus-label="编辑弹窗里的“完成”"
+            >
+              完成
+            </Dialog.Close>
+          </div>
+        </form>
       </Dialog.Popup>
     </Dialog.Portal>
   )
