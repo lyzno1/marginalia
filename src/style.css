@@ -1043,11 +1043,12 @@
 
   /* ---------- code blocks: the one place colour is allowed (Shiki, Pierre themes) ----------
      Built by src/lib/code-block.mjs, as on Base UI's docs: a block with label="…" is a
-     <figure> whose <figcaption> is a 2.5rem header bar (label left, copy button right); a block
-     without one, and a diff, has no header and no button, just 1rem of padding all round. */
+     <figure> whose <figcaption> is a 2.5rem header bar (label left, then the copy status and
+     the copy button right); a block without one, and a diff, has no header and no button, just
+     1rem of padding all round. */
   figure.code-block {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
   }
   figure.code-block > figcaption {
@@ -1113,8 +1114,9 @@
     position: relative;
     display: inline-grid;
     place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    /* at least 24px: content may grow the target, never shrink it */
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
     margin: 0.5rem;
     padding: 0;
     border: 1px solid transparent;
@@ -1160,6 +1162,15 @@
   .code-copy[data-copied='done'] .icon:not([data-icon='done']),
   .code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
     display: none;
+  }
+  /* "已复制" / "复制失败" left of the button for those 2s: small grey type like other meta, no
+     colour, so the words and the icon say it, not a green or red. Empty, it takes no room; it
+     is never display: none, which would take the live region out of the accessibility tree. */
+  .code-status {
+    font-size: var(--fs-small);
+    line-height: 1.5;
+    color: var(--tx-2);
+    white-space: nowrap;
   }
 }
 

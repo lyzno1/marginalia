@@ -138,8 +138,6 @@ const speculation = JSON.stringify({
 </div>
 
 <dialog class="lightbox" aria-label="大图"><img alt=""></dialog>
-<!-- the one live region for the copy buttons: empty until a copy, cleared after -->
-<p class="sr" role="status" id="copy-status"></p>
 <script>
   const box = document.querySelector<HTMLDialogElement>('.lightbox')!
   const big = box.querySelector('img')!
@@ -157,15 +155,19 @@ const speculation = JSON.stringify({
 <script>
   // Code blocks (src/lib/code-block.mjs), as on Base UI's docs. Delegated listeners, no
   // framework. The copy button (only in a labelled block's header) copies the <code>'s text,
-  // exactly the source; it shows a check (a cross if the browser refuses) for 2s, and the one
-  // status region says so once. It is never disabled, so a retry just restarts the 2s.
-  const status = document.getElementById('copy-status')!
+  // exactly the source; for 2s it shows a check (a cross if the browser refuses) and the
+  // status beside it says "已复制" or "复制失败", seen and heard alike (code-block.mjs). It is
+  // never disabled, so a retry just restarts the 2s.
+  // A delegated click, not command="--copy": that needs an id on every block and this same
+  // click listener as the fallback where invoker commands are missing, so two ways in where
+  // one serves every browser.
   let timer: ReturnType<typeof setTimeout> | undefined
   let shown: HTMLElement | undefined
   let last = ''
   const reset = () => {
-    delete shown?.dataset.copied
-    status.textContent = ''
+    if (!shown) return
+    delete shown.dataset.copied
+    shown.previousElementSibling!.textContent = ''
   }
   document.addEventListener('click', async (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button.code-copy')
@@ -185,7 +187,9 @@ const speculation = JSON.stringify({
     // VoiceOver skips a message identical to the previous one; a no-break space isn't read
     if (message === last) message += ' '
     last = message
-    status.textContent = message
+    const status = button.previousElementSibling!
+    // a frame after emptying it, so the region reads as changed
+    requestAnimationFrame(() => (status.textContent = message))
     timer = setTimeout(reset, 2000)
   })
 

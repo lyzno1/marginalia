@@ -8,7 +8,8 @@ import { toText } from 'hast-util-to-text'
 //
 //   <astro-island> (a demo)        -> a line pointing to the demo on the page
 //   <figure class="diff">          -> the diff as plain text in a <pre>, +/- in front of the lines
-//   .code-copy, svg.icon           -> gone: the copy button and sprite icons do nothing there
+//   .code-copy, .code-status,      -> gone: the copy button, its message and sprite icons do
+//   svg.icon                          nothing there
 //   <script>, <style>, <link>      -> gone
 //   Shiki's <pre>                  -> a bare <pre><code class="language-…">: its colours are only
 //                                     CSS variables for style.css, so they are dropped
@@ -90,6 +91,7 @@ export function forFeed(html: string, { site, page }: { site: string; page: stri
       if (
         DROP.has(node.tagName) ||
         hasClass(node, 'code-copy') ||
+        hasClass(node, 'code-status') ||
         (node.tagName === 'svg' && hasClass(node, 'icon'))
       )
         continue

@@ -5,7 +5,7 @@
 //
 //   ```ts                     <div class="code-block"> <pre>
 //   ```ts label="之前"        <figure class="code-block" aria-labelledby=…>
-//                               <figcaption id=…>之前</figcaption> copy button <pre>
+//                               <figcaption id=…>之前</figcaption> status copy button <pre>
 //
 // Base.astro's script copies a block's code and makes a <pre> a Tab stop only while it
 // scrolls. Lines marked with `// [!code highlight]` get .highlighted
@@ -37,6 +37,11 @@ const copyButton = () =>
     icon('failed', 'i-x'),
   ])
 
+// "已复制" or "复制失败" beside the button for the same 2s: what a reader sees is also what a
+// screen reader hears, as one live region. Empty until a copy. Outside the button, whose
+// children are presentational, so a region inside it isn't reliably read.
+const status = () => h('span', { className: ['code-status'], role: 'status' })
+
 // Ids for the labels: one counter for the whole build, so they never repeat on a page.
 let ids = 0
 
@@ -56,6 +61,7 @@ export function transformerCodeBlock() {
       const id = `code-label-${++ids}`
       const box = h('figure', { className: ['code-block'], ariaLabelledby: id }, [
         h('figcaption', { id }, [{ type: 'text', value: label }]),
+        status(),
         copyButton(),
         pre,
       ])
