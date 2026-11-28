@@ -6,7 +6,7 @@
 
 **后来**：
 - 卡片改成三张一排，整张卡片就是 Trigger，浮层在卡片下面（`side="bottom"`），内容左右滑。见 `grid.md`。所以下面的“详情”按钮和 `side="right"` 都不是现在的样子。
-- 换内容时文字不再滑 30%，改成只滑 0.75rem 的交叉淡化：30% 是 64 到 73px，配 100ms 的淡出，新旧文字在约 40ms 里切换，看起来像闪了一下（b618cd4）。数值和理由见 [`docs/adr/0023-popover-demo-shared-popup.md`](../docs/adr/0023-popover-demo-shared-popup.md)。
+- 换内容时文字不再滑 30%，改成只滑 0.75rem 的交叉淡化：30% 是 64 到 73px，配 100ms 的淡出，新旧文字在约 40ms 里切换，看起来像闪了一下（b618cd4）。数值和理由见 [`docs/adr/0022-demo-behaviour.md`](../docs/adr/0022-demo-behaviour.md)。
 
 ## 为什么换
 

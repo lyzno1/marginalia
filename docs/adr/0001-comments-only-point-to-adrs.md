@@ -39,7 +39,7 @@ Pick the first of these that works:
 
 ## Consequences
 
-The format check enforces this rule; there is no comment count to maintain. Adding a new kind of directive means changing `DIRECTIVE` in `lint/comments.js`, or the check reports it. When an ADR is reversed, its status becomes `Superseded by NNNN` and the file stays, so its pointers still resolve. Update the pointers in the same change. A pointer to a missing ADR number fails the check.
+The format check enforces this rule; there is no comment count to maintain. Adding a new kind of directive means changing `DIRECTIVE` in `lint/comments.js`, or the check reports it. When an ADR is reversed, its status becomes `Superseded by NNNN` and the file stays, so its pointers still resolve. Update the pointers in the same change. ADRs that only split one topic too finely can instead be merged into one: the others are deleted, their numbers are not reused, the index says where they went, and every pointer and link moves in the same change (0023 and 0024 went into 0022 this way). A pointer to a missing ADR number fails the check.
 
 ## Where
 
