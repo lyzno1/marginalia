@@ -123,8 +123,11 @@ const speculation = JSON.stringify({
 <script is:inline type="speculationrules" set:html={speculation} />
 {/* iOS Safari: with no touch listener on the page, a link or button only matches :active for
     a frame or two after the tap is recognised, so the press states in style.css (which stand in
-    for the tap highlight it turns off) barely show. A touchstart listener on <body> makes it
-    match as the finger lands. Passive and empty: it never delays a scroll. */}
+    for the tap highlight it turns off) barely show. Apple's Safari Web Content Guide, "Handling
+    Events": "emulated mouse events are sent so quickly that the down or active pseudo state of
+    buttons may never occur". A touchstart listener on <body> makes it match as the finger lands
+    (WebKit's behaviour, not a spec; checked on an iPhone, 2026-11-28, and a scroll that starts
+    on a link doesn't light it). Passive and empty: it never delays a scroll. */}
 <script is:inline>document.body.addEventListener('touchstart', () => {}, { passive: true })</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

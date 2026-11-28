@@ -1,6 +1,6 @@
 # 代码块重做（2026-11-25，已做进正式站）
 
-**后来（2026-11-28）**：几处和下面不一样。复制的结果不再只靠图标和全页唯一的 `role="status"`：按钮旁边多了一行看得见的“已复制”或“复制失败”，它本身就是这一块的播报区域，全页那个去掉了（modern-web-guidance `copy-button`，见 `src/lib/code-block.mjs`）；复制图标改用堆叠交叉淡化（`opacity`、`scale(0.75)` 与 `blur(2px)`）。按钮尺寸改用 `min-inline-size` / `min-block-size`，还是 24px。滚动条不再写 `scrollbar-width: thin`，只留 `:root` 上统一的 `--scrollbar-thumb`（`browser-ui-theming` 说宽度只用 `auto`）；代码块与 diff 横向溢出时增加了纯 CSS `scroll(self inline)` 驱动的首尾 `1.5rem` 边缘渐隐。
+**后来（2026-11-28）**：几处和下面不一样。复制的结果不再只靠图标和全页唯一的 `role="status"`：按钮旁边多了一行看得见的“已复制”或“复制失败”，它本身就是这一块的播报区域，全页那个去掉了（modern-web-guidance `copy-button`，见 `src/lib/code-block.mjs`）；复制图标改用堆叠交叉淡化（`opacity`、`scale: 0.75` 与 `blur(2px)`）。按钮尺寸改用 `min-inline-size` / `min-block-size`，还是 24px。滚动条不再写 `scrollbar-width: thin`，只留 `:root` 上统一的 `--scrollbar-thumb`（`browser-ui-theming` 说宽度只用 `auto`）；代码块与 diff 横向溢出时增加了纯 CSS `scroll(self inline)` 驱动的首尾 `1.5rem` 边缘渐隐。
 
 对象：普通代码块、带 `label` 的代码块（代码对照）、diff，以及共用外框规则的演示框。对照图在 `img/codeblock/`：`before-*` 是改之前，`after-*` 是改之后；`1024` / `375` 是视口宽度，`light` / `dark` 是深浅色。
 
