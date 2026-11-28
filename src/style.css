@@ -1031,12 +1031,17 @@
   }
   /* Running text breaks its lines for a better last line: a Chinese paragraph doesn't end
      with one or two characters on a line of their own. Only paragraphs and list items, a
-     note's included, not text inside a box, where a shorter line would leave a gap. */
+     note's included, not text inside a box, where a shorter line would leave a gap.
+     Justified, as Chinese text is set (W3C clreq): every full line ends at the column's right
+     edge, so the right side isn't ragged where a Latin word or a code token moved down. In
+     Chinese the slack goes between characters, so there are no rivers between words; the last
+     line stays flush left. */
   .prose > p,
   .prose blockquote > p,
   .prose :is(ul, ol):not([class]) > li,
   :is(.entry, .note, .sources li) > p:not(.meta) {
     text-wrap: pretty;
+    text-align: justify;
   }
   .prose figure > figcaption {
     color: var(--tx-3);
@@ -1063,8 +1068,16 @@
     font-family: var(--mono);
     font-size: 0.875em;
   }
-  .prose :not(pre) > code {
-    white-space: nowrap;
+  /* A single token stays whole: an inline-block moves to the next line as one piece, and only a
+     token longer than the line breaks, anywhere, so the page never runs wider than a 320px screen
+     (WCAG 1.4.10). Not white-space: nowrap: a token that starts with "-", like --popup-height,
+     can't move down after "、" (Unicode line breaking allows no break before a hyphen), so nowrap
+     pushed it past the column. line-height: normal keeps the box the size the inline one was. */
+  .prose :not(pre, a) > code:not(.spaced) {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    line-height: normal;
   }
   /* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
      link's own underline says link, and nothing runs through a border. A heading's link has no
