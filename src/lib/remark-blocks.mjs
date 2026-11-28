@@ -29,15 +29,19 @@ const only = (node) => {
   return kids.length === 1 ? kids[0] : undefined
 }
 
+const plainText = (node) =>
+  node.value ?? (node.children ? node.children.map(plainText).join('') : '')
+
 function linkCard(link) {
   let host = ''
   try {
     host = new URL(link.url).host.replace(/^www\./, '')
   } catch {}
+  const title = plainText(link)
   return el('div', { className: ['links'] }, [
     el('a', { className: ['link'], href: link.url }, [
       el('svg', { className: ['icon'], ariaHidden: 'true' }, [el('use', { href: '#i-link' })]),
-      el('span', { className: ['link-title'] }, link.children),
+      el('span', { className: ['link-title'], title }, link.children),
       el('span', { className: ['link-host'] }, [text(host)]),
     ]),
   ])

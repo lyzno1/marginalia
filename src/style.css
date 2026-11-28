@@ -675,6 +675,7 @@
     margin: -0.5rem -0.75rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius);
+    overflow-wrap: break-word;
   }
   /* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
      to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
@@ -944,6 +945,7 @@
   .note-page .note {
     margin: -0.5rem -0.75rem;
     padding: 0.5rem 0.75rem;
+    overflow-wrap: break-word;
   }
   .note-page .note > * + * {
     margin-top: 0.625rem;

@@ -25,7 +25,7 @@ const sizes =
 {links.length > 0 && (
   <div class="links">
     {links.map((l) => (
-      <a class="link" href={l.url}><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg><span class="link-title">{l.title}</span><span class="link-host">{l.host}</span></a>
+      <a class="link" href={l.url}><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg><span class="link-title" title={l.title}>{l.title}</span><span class="link-host">{l.host}</span></a>
     ))}
   </div>
 )}

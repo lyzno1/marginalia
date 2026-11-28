@@ -63,8 +63,8 @@ export default function PopoverDemo() {
 // ---------- shared pieces ----------
 
 /** The card's trigger props. Named by its visible text; Base UI adds aria-haspopup and
-    aria-expanded. */
-const triggerProps = { openOnHover: true, className: styles.CardTrigger } as const
+    aria-expanded. closeDelay bridges the 6px gap between adjacent cards (Base UI defaults to 0). */
+const triggerProps = { openOnHover: true, closeDelay: 100, className: styles.CardTrigger } as const
 
 /** The popup, under the card and centred on it, so moving one card over moves it one column.
     `item` is missing only while a shared Root has no payload yet. */
