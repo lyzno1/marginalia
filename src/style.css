@@ -167,6 +167,11 @@
     font: var(--fs) / var(--lh) var(--sans);
     -webkit-font-smoothing: antialiased;
     text-autospace: normal;
+    /* A word or URL longer than the line breaks inside itself, so nothing pushes the page wider
+       than a 320px screen (WCAG 1.4.10). Once here, inherited by every box: a post's paragraph,
+       a note, a pager link. Not anywhere: break-word leaves ordinary words whole when a flex or
+       grid item sizes itself; only inline code, which is all long tokens, asks for anywhere. */
+    overflow-wrap: break-word;
   }
 
   /* Selected text: the faint grey at 40%, so a selection stays in the page's one family of
@@ -371,7 +376,9 @@
     background: var(--inline);
     user-select: none;
     -webkit-user-select: none;
-    @media (hover: hover) and (pointer: fine) {
+    /* hover grows the photo a little; under reduced motion it stays still, as every other scale
+       on the site does */
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
       &:hover img {
         transform: scale(1.025);
       }
@@ -408,7 +415,12 @@
     border: 0;
     padding: 0;
     background: transparent;
-    max-width: min(92vw, 60rem);
+    /* 4vw each side, or more beside a phone's notch held sideways (viewport-fit=cover lets the
+       page reach under it); the same on both sides, so the photo stays centred */
+    max-width: min(
+      100vw - 2 * max(4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)),
+      60rem
+    );
     max-height: var(--photo-max);
     /* a wheel or swipe over the photo doesn't scroll the page behind it */
     overscroll-behavior: contain;
@@ -685,7 +697,6 @@
     margin: -0.5rem -0.75rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius);
-    overflow-wrap: break-word;
   }
   /* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
      to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
@@ -955,7 +966,6 @@
   .note-page .note {
     margin: -0.5rem -0.75rem;
     padding: 0.5rem 0.75rem;
-    overflow-wrap: break-word;
   }
   .note-page .note > * + * {
     margin-top: 0.625rem;
@@ -1015,7 +1025,6 @@
     border-radius: var(--radius);
     text-decoration: none;
     line-height: 1.6;
-    overflow-wrap: break-word;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         background: var(--hover);
