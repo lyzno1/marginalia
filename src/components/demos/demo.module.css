@@ -434,6 +434,9 @@
   .Backdrop[data-ending-style] {
     opacity: 0;
   }
+  .Backdrop[data-ending-style] {
+    transition-duration: 140ms;
+  }
   .Dialog {
     position: fixed;
     top: 50%;
@@ -455,6 +458,9 @@
   .Dialog[data-ending-style] {
     opacity: 0;
     scale: 0.96;
+  }
+  .Dialog[data-ending-style] {
+    transition-duration: 140ms;
   }
   .DialogTitle {
     font-size: 1em;

@@ -155,11 +155,30 @@ const speculation = JSON.stringify({
   const big = box.querySelector('img')!
 
   // The photo of the button that opened it: the large copy (data-full, NoteExtras.astro),
-  // fetched only now, or else the thumbnail as drawn.
+  // fetched only now, or else the thumbnail as drawn. While an uncached large copy decodes,
+  // show the already-decoded thumbnail so switching photos never flashes the previous image.
+  let showing = 0
   const show = (source: HTMLButtonElement) => {
     const img = source.querySelector('img')!
-    big.src = source.dataset.full ?? img.currentSrc
+    const full = source.dataset.full
+    const thumb = img.currentSrc || img.src
     big.alt = img.alt
+    const id = ++showing
+    if (!full || full === thumb) {
+      big.src = thumb
+      return
+    }
+    const next = new Image()
+    next.src = full
+    if (next.complete && next.naturalWidth > 0) {
+      big.src = full
+      return
+    }
+    big.src = thumb
+    const swap = () => {
+      if (showing === id) big.src = full
+    }
+    void next.decode().then(swap, swap)
   }
 
   // The fade out (style.css) needs the overlay property and a display transition, which only
