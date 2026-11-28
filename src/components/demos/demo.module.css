@@ -446,6 +446,8 @@
     background: var(--inline);
     color: var(--tx);
     font: inherit;
+    /* cover the 1px border instead of floating 2px outside it, so focus is one ring, not two */
+    --focus-offset: -1px;
   }
   .Actions {
     display: flex;
