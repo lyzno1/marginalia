@@ -142,6 +142,7 @@
     }
     &:active {
       text-decoration-color: currentColor;
+      transition-duration: 0s;
     }
   }
   :focus-visible {
@@ -526,8 +527,8 @@
   .post-list-title {
     font-weight: 600;
     min-width: 0;
-    text-decoration-color: transparent;
     @media (hover: hover) and (pointer: fine) {
+      text-decoration-color: transparent;
       &:hover {
         text-decoration-color: currentColor;
       }

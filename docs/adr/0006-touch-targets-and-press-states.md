@@ -11,6 +11,7 @@ Small icon buttons and one-line text links must be easy to hit (WCAG 2.5.8 asks 
 - `html` sets `-webkit-tap-highlight-color: transparent`, so every element styled for `:hover` also defines `:active`, and every `:hover` sits behind `(hover: hover) and (pointer: fine)` so a tap never leaves a hover colour behind.
 - `a, button { touch-action: manipulation }` removes the double-tap zoom delay. `button` has `user-select: none`; controls that are not buttons (`.back`, `.card-links a`, demo menu items) set it one by one; body text and prose links stay selectable.
 - `src/layouts/Base.astro` runs one inline script, `document.body.addEventListener('touchstart', () => {}, { passive: true })`, at the top of `<body>`. With it, `:active` matches as the finger lands. This is WebKit's behaviour, not a spec. Checked on an iPhone on 2026-11-28: a scroll that starts on a link does not light it. The listener is passive and empty, so it never delays a scroll. Its hash is in the page's CSP ([0027](0027-content-security-policy.md)).
+- A link's `:active` has `transition-duration: 0s`, so its underline and colour change as the finger lands; leaving `:active` fades back over the usual 140ms. A tap is often shorter than 140ms, so a fade on the way in showed only a faint flash.
 - Press feedback: `scale: 0.96` on `:active` (0.97 on the demos' text buttons); reduced motion in [0019](0019-reduced-motion-in-the-motion-layer.md).
 - Icon buttons have `border: 1px solid transparent` so forced-colours mode draws their edge.
 - Target sizes:
