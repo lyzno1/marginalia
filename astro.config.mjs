@@ -1,5 +1,5 @@
 import mdx from '@astrojs/mdx'
-import { unified } from '@astrojs/markdown-remark'
+import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark'
 import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
 import pierreDark from '@pierre/theme/themes/pierre-dark.json' with { type: 'json' }
@@ -7,6 +7,7 @@ import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'j
 import { transformerNotationHighlight } from '@shikijs/transformers'
 import { defineConfig } from 'astro/config'
 import { transformerCodeBlock } from './src/lib/code-block.mjs'
+import { rehypeHeadingLinks } from './src/lib/rehype-heading-links.mjs'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
 
 // Plain text in a code block takes the site's own text colour, so only real syntax colours stay.
@@ -49,6 +50,11 @@ export default defineConfig({
       ],
     },
     // remark, not the default Sätteri, so the post conventions in remark-blocks.mjs can run.
-    processor: unified({ remarkPlugins: [remarkBlocks] }),
+    // Astro adds heading ids after the user's rehype plugins, so they run here first, for the
+    // heading links to point at (it keeps an id that is already set).
+    processor: unified({
+      remarkPlugins: [remarkBlocks],
+      rehypePlugins: [rehypeHeadingIds, rehypeHeadingLinks],
+    }),
   },
 })

@@ -1,6 +1,7 @@
 /* marginalia: one column, one type size, no accent colour.
    Every page shares one column and these tokens (prototype/proposal.md, section 4, plan B).
-   Pages don't carry their own numbers: a value used twice lives here. */
+   Pages don't carry their own numbers: a value used twice lives here. Type sizes are rem, so
+   a reader's browser font-size setting scales the page; px below are at the default 16px. */
 :root {
   /* colour */
   --bg: #fbfaf8;
@@ -17,25 +18,36 @@
   --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
 
   /* type: one size for text and headings; small grey text, code and a post's title are the
-     only others */
+     only others. rem, so the column (--col, 40 characters) grows with the reader's setting. */
   --sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-  --fs: 17px;
+  --fs: 1.0625rem; /* 17px */
   --lh: 1.8;
   --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
   --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
   --fs-title: calc(var(--fs) * 1.25); /* a post's h1, 21.25px: the one heading a step up */
-  --code-fs: 15px; /* the longest line in the first post, 63 characters, is 569px */
+  --code-fs: 0.9375rem; /* 15px: the longest line in the first post, 63 characters, is 569px */
   /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
-     (15 x 1.55 = 23.25). 23/15 = 1.53 here, 20/13 = 1.54 on phones, as Base UI's 13/20. */
-  --code-lh: 23px;
+     (15 x 1.55 = 23.25). 1.4375rem / 0.9375rem (23/15) = 1.53 here, 1.25rem / 0.8125rem
+     (20/13) = 1.54 on phones, as Base UI's 13/20. */
+  --code-lh: 1.4375rem; /* 23px */
 
-  /* layout: 40 characters of body text a line (17px x 40 = 680px), the clreq and WCAG limit */
+  /* layout: 40 characters of body text a line (17px x 40 = 680px at the default size), the
+     clreq and WCAG limit */
   --col: calc(var(--fs) * 40);
   --gutter: 1rem; /* page edge */
   --pad: 1.25rem; /* inside every box: code, diff, demo, link card, post card */
-  --space-block: 1.5rem; /* above and below a box in running text */
+
+  /* rhythm: vertical space in running text and between a page's parts, in lines of body text,
+     so it keeps time with the text. calc, not the lh unit: lh follows each element's own line
+     height, which differs on a title or small text. Page edges and the space inside components
+     and lists stay in rem: that is their geometry, not text rhythm. */
+  --flow: calc(var(--line-h) * 0.75); /* between paragraphs, and above and below a box, 23px */
+  --flow-tight: calc(var(--line-h) * 0.25); /* a heading to its text, list items, 7.65px */
+  --flow-heading: calc(var(--line-h) * 1.5); /* above a section heading (h2), 45.9px */
+  --space-start: var(--line-h); /* from a page's head to its content, 30.6px */
+  --space-section: calc(var(--line-h) * 1.5); /* between a page's large sections, 45.9px */
 
   /* shape */
   --border: 1px solid var(--line);
@@ -84,8 +96,8 @@
 @media (max-width: 39.99rem) {
   :root {
     --pad: 1rem;
-    --code-fs: 13px;
-    --code-lh: 20px;
+    --code-fs: 0.8125rem; /* 13px */
+    --code-lh: 1.25rem; /* 20px */
   }
 }
 
@@ -384,14 +396,14 @@ dialog.lightbox img {
 }
 
 /* ---------- home: the post list and the latest notes ---------- */
-/* the card is followed by sections 3.5rem apart, each under a small grey label (.sec-h,
-   styled with .sources h2) */
+/* the card is followed by sections a line and a half apart, each under a small grey label
+   (.sec-h, styled with .sources h2) */
 .home-sec {
-  margin-top: 3.5rem;
+  margin-top: var(--space-section);
 }
-/* "全部碎念 →": the inner pages' .back link, 2rem below the last note's time */
+/* "全部碎念 →": the inner pages' .back link, a line below the last note's time */
 .home-sec > .more {
-  margin-top: 2rem;
+  margin-top: var(--space-start);
 }
 
 /* One heading per year; the rows under it carry only "11月12日". A group is set off by more
@@ -436,7 +448,7 @@ dialog.lightbox img {
 /* ---------- the feed and its one thread lane ----------
    The notes page. Home's latest notes are the compact feed (.t.compact, below). */
 .notes-feed {
-  margin-top: 2rem; /* below the h1, as .article sits below the back link */
+  margin-top: var(--space-start); /* below the h1, as .article sits below the back link */
 }
 .row {
   display: grid;
@@ -718,7 +730,7 @@ dialog.lightbox img {
   margin-top: 3rem;
 }
 .article {
-  margin-top: 2rem;
+  margin-top: var(--space-start);
 }
 .article h1 {
   font-size: 1em;
@@ -753,7 +765,7 @@ dialog.lightbox img {
 
 /* notes a post grew from; a note page's thread */
 .sources {
-  margin-top: 3rem;
+  margin-top: var(--space-section);
 }
 .sources h2,
 .sec-h {
@@ -785,7 +797,7 @@ dialog.lightbox img {
 .pager {
   display: grid;
   gap: 0.75rem;
-  margin-top: 3rem;
+  margin-top: var(--space-section);
 }
 @media (min-width: 40rem) {
   .pager {
@@ -827,25 +839,48 @@ dialog.lightbox img {
 
 /* ---------- long-form prose ---------- */
 .prose {
-  margin-top: 1.75rem;
+  margin-top: var(--space-start);
 }
+/* paragraphs and boxes (code, diff, table, demo, link card) all sit --flow apart */
 .prose > * + * {
-  margin-top: 1.25em;
+  margin-top: var(--flow);
 }
 .prose h2 {
   font-size: 1em;
   font-weight: 600;
-  margin-top: 2.5em;
+  margin-top: var(--flow-heading);
 }
 .prose h3 {
   font-size: 1em;
   font-weight: 500;
   color: var(--tx-2);
-  margin-top: 2em;
+  margin-top: var(--line-h);
 }
 .prose h2 + *,
 .prose h3 + * {
-  margin-top: 0.5em;
+  margin-top: var(--flow-tight);
+}
+/* Each h2 and h3 is a link to itself (src/lib/rehype-heading-links.mjs), with no mark of its
+   own: it keeps the heading's colour and weight, and shows a faint underline only on hover. */
+.prose :is(h2, h3) {
+  scroll-margin-top: var(--line-h); /* a jump leaves a line above the heading */
+  /* room for the arrival band below, without moving the text */
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+.h-link {
+  text-decoration-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .h-link:hover {
+    text-decoration-color: var(--tx-faint);
+  }
+}
+/* Arriving at #heading lights it for a moment and fades, as a row does on the notes page when
+   you come back to it (.row:target .entry). */
+.prose :is(h2, h3):target {
+  animation: arrived 1.6s var(--ease) both;
 }
 .prose blockquote {
   padding-left: 1rem;
@@ -864,7 +899,7 @@ dialog.lightbox img {
   list-style: decimal;
 }
 .prose :is(ul, ol):not([class]) > li + li {
-  margin-top: 0.375em;
+  margin-top: var(--flow-tight);
 }
 .prose li::marker {
   color: var(--tx-3);
@@ -898,8 +933,9 @@ dialog.lightbox img {
   white-space: nowrap;
 }
 /* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
-   link's own underline says link, and nothing runs through a border */
-.prose a > code {
+   link's own underline says link, and nothing runs through a border. A heading's link has no
+   underline at rest, so code there keeps its box. */
+.prose a:not(.h-link) > code {
   padding: 0;
   border-color: transparent;
   background: none;
@@ -910,14 +946,6 @@ dialog.lightbox img {
   white-space: normal;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-}
-
-/* boxes in running text get a little more room than paragraphs */
-.prose > :is(.code-block, .code-pair, figure.diff, .table-box, astro-island, .links) {
-  margin-top: var(--space-block);
-}
-.prose > :is(.code-block, .code-pair, figure.diff, .table-box, astro-island, .links) + * {
-  margin-top: var(--space-block);
 }
 
 /* ---------- tables: a box like a labelled code block (prototype/table.md) ----------
