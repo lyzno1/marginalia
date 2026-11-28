@@ -56,9 +56,13 @@
   user-select: none;
   transition: background-color 120ms;
 }
-.Button:hover,
 .Button[data-popup-open] {
   background: var(--hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .Button:hover {
+    background: var(--hover);
+  }
 }
 .Button:active {
   background: var(--line);
@@ -68,10 +72,15 @@
   background: var(--tx);
   color: var(--bg);
 }
-.Primary:hover,
 .Primary:active {
   background: var(--tx);
   opacity: 0.86;
+}
+@media (hover: hover) and (pointer: fine) {
+  .Primary:hover {
+    background: var(--tx);
+    opacity: 0.86;
+  }
 }
 .TextButton {
   appearance: none;
@@ -86,8 +95,10 @@
   text-underline-offset: 0.2em;
   cursor: default;
 }
-.TextButton:hover {
-  color: var(--tx);
+@media (hover: hover) and (pointer: fine) {
+  .TextButton:hover {
+    color: var(--tx);
+  }
 }
 
 /* ---------- focus: the ring itself is style.css's ---------- */
@@ -129,9 +140,13 @@
   cursor: default;
   transition: color 120ms;
 }
-.Tab:hover,
 .Tab[data-active] {
   color: var(--tx);
+}
+@media (hover: hover) and (pointer: fine) {
+  .Tab:hover {
+    color: var(--tx);
+  }
 }
 /* tabs sit 2px apart in the list, so the usual 2px offset would touch the neighbour */
 .Tab {

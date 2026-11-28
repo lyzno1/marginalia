@@ -126,8 +126,10 @@ a {
     text-decoration-color 140ms,
     background-color 140ms;
 }
-a:hover {
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
 }
 /* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
    root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
@@ -207,8 +209,10 @@ figcaption {
   color: var(--tx-3);
   text-decoration: none;
 }
-.meta a:hover {
-  color: var(--tx);
+@media (hover: hover) and (pointer: fine) {
+  .meta a:hover {
+    color: var(--tx);
+  }
 }
 .meta .sep::before {
   content: '·';
@@ -240,8 +244,10 @@ figure.diff diffs-container,
   text-decoration: none;
   line-height: 1.5;
 }
-.link:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background: var(--hover);
+  }
 }
 .link .icon {
   color: var(--tx-faint);
@@ -293,8 +299,10 @@ figure.diff diffs-container,
 .gallery.n1 img {
   aspect-ratio: 4 / 3;
 }
-.gallery button:hover img {
-  transform: scale(1.025);
+@media (hover: hover) and (pointer: fine) {
+  .gallery button:hover img {
+    transform: scale(1.025);
+  }
 }
 
 dialog.lightbox {
@@ -551,8 +559,10 @@ dialog.lightbox img {
   padding: 0.75rem var(--pad);
   text-decoration: none;
 }
-.post-block:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .post-block:hover {
+    background: var(--hover);
+  }
 }
 .post-title {
   display: block;
@@ -676,8 +686,10 @@ dialog.lightbox img {
   color: var(--tx-2);
   text-decoration: none;
 }
-.back:hover {
-  color: var(--tx);
+@media (hover: hover) and (pointer: fine) {
+  .back:hover {
+    color: var(--tx);
+  }
 }
 /* touch: a 44px-tall hit area round the one line of text */
 @media (pointer: coarse) {
@@ -783,8 +795,10 @@ dialog.lightbox img {
   line-height: 1.6;
   overflow-wrap: break-word;
 }
-.pager-link:hover {
-  background: var(--hover);
+@media (hover: hover) and (pointer: fine) {
+  .pager-link:hover {
+    background: var(--hover);
+  }
 }
 .pager-word {
   display: block;

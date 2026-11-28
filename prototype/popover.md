@@ -38,5 +38,5 @@ Base UI 1.9.0 的 `PopoverTrigger` 给悬停逻辑传的是 `mouseOnly: true`，
 
 ## 原型
 
-- `popover.html`，源码在 `lab/popover/`，`node prototype/lab/build-popover.mjs` 打包到 `popover/`（这个脚本现在直接跑会报错，见 `grid.md`）。截图在 `img/popover/`。
+- `popover.html`，源码在 `lab/popover/`，`node prototype/lab/build-popover.mjs` 打包到 `popover/`（2026-11-28 重新打包过）。截图在 `img/popover/`。
 - 当时顺带记下的三件事：代码块的 Tab 停靠点已处理（`codeblock.md`）；减弱动态效果保留淡入淡出已处理（`media-query-review.md`）；`demo.module.css` 的 `.Button:hover` 没放进 `@media (hover: hover) and (pointer: fine)`，手机上点过会停在悬停色，到 2026-11-28 还没改。

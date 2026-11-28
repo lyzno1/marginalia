@@ -33,4 +33,4 @@
 
 ## 原型
 
-`demo-count.html`：每个演示上面是四张，下面是三张。三张版由 `lab/build-popover.mjs` 生成（这个脚本现在直接跑会报错，见 `grid.md`）。截图在 `img/demo-count/`。
+`demo-count.html`：每个演示上面是四张，下面是三张。三张版由 `lab/build-popover.mjs` 生成（`node prototype/lab/build-popover.mjs`，2026-11-28 重新打包过）。截图在 `img/demo-count/`。

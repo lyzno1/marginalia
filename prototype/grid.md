@@ -39,5 +39,5 @@
 
 - `grid.html`：每个演示上面是当时的正式组件，下面是网格版。源码在 `lab/grid/`，`node prototype/lab/build-grid.mjs` 打包到 `grid/`。截图在 `img/grid/`（`compare-ghost.png`、`compare-bordered.png` 是幽灵按钮和带边框按钮的对照）。
 - 当时演示在手机上贴着屏幕两边，后来改成留在栏里（`codeblock.md`），所以原型里量的手机宽度比现在宽一点。
-- 打包时发现：`build-popover.mjs` 开了 `minify`，esbuild 把 CSS Modules 的类名压成 `t` 这种，撞上 `style.css` 里全局的 `.t`，`popover.html`、`demo-count.html` 里的卡片被撑高。正式站用 Vite，类名带哈希，不受影响。`build-popover.mjs` 还在找 DeleteDemo 的第四张卡片，现在直接跑会报错。
+- 打包时发现：`build-popover.mjs` 开了 `minify`，esbuild 把 CSS Modules 的类名压成 `t` 这种，撞上 `style.css` 里全局的 `.t`，`popover.html`、`demo-count.html` 里的卡片被撑高。正式站用 Vite，类名带哈希，不受影响。后来去掉了 `minify` 的标识符压缩。2026-11-28 重新跑过这个脚本，能正常打包，两个页面在 Chrome 里都能渲染出卡片。
 - 没验证：真机触摸、读屏软件；换了字体的系统上 375 宽是否还放得下四个字的名字。
