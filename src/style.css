@@ -63,6 +63,10 @@
 
     --border: 1px solid var(--line);
     --rule: 2px solid var(--line);
+    --dot: 7px;
+    --ring: 11px;
+    --ring-edge: 1.5px;
+    --ring-gap: 2px;
     --radius: 0.75rem;
     --radius-sm: 0.625rem;
     --radius-control: 0.5rem;
@@ -592,7 +596,8 @@
     grid-area: lane;
     position: relative;
   }
-  .lane::before {
+  .lane::before,
+  .sources li::before {
     content: '';
     position: absolute;
     top: 0;
@@ -612,28 +617,25 @@
     bottom: auto;
     height: var(--dot-y);
   }
-  .lane i {
+  .lane i,
+  .sources li::after {
     position: absolute;
     top: var(--dot-y);
     left: 50%;
-    width: 7px;
-    height: 7px;
+    width: var(--dot);
+    height: var(--dot);
     border-radius: 50%;
     background: var(--tx-2);
     transform: translate(-50%, -50%);
   }
-  .lane i.post {
-    width: 11px;
-    height: 11px;
-    background: var(--bg);
-    box-shadow: inset 0 0 0 1.5px var(--tx-2);
-  }
-  .lane i.post::after {
-    content: '';
-    position: absolute;
-    inset: 3.5px;
-    border-radius: 50%;
+  .lane i.post,
+  .sources li.grown::after {
+    width: var(--ring);
+    height: var(--ring);
     background: var(--tx-2);
+    box-shadow:
+      inset 0 0 0 var(--ring-edge) var(--tx-2),
+      inset 0 0 0 calc(var(--ring-edge) + var(--ring-gap)) var(--bg);
   }
   .lane.pass i {
     display: none;
@@ -819,57 +821,35 @@
     display: grid;
   }
   .sources li {
+    --dot-y: calc(var(--line-h) / 2);
     position: relative;
     padding: 0 0 1.25rem 1.5rem;
   }
   .sources li:last-child {
     padding-bottom: 0;
   }
-  .sources li::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
+  .sources li::before,
+  .sources li::after {
     left: 0.375rem;
-    width: 1px;
-    margin-left: -0.5px;
-    background: var(--tx-faint);
   }
   .sources li:first-child::before {
-    top: calc(var(--line-h) / 2);
+    top: var(--dot-y);
   }
   .sources li:last-child::before {
     bottom: auto;
-    height: calc(var(--line-h) / 2);
+    height: var(--dot-y);
   }
   .sources li:only-child::before {
     display: none;
   }
   .sources li::after {
     content: '';
-    position: absolute;
-    top: calc(var(--line-h) / 2);
-    left: 0.375rem;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--tx-2);
-    transform: translate(-50%, -50%);
   }
   .sources li.current {
     color: var(--tx-2);
   }
   .sources li.current::after {
     background: var(--tx);
-  }
-  .sources li.grown::after {
-    width: 11px;
-    height: 11px;
-    background: var(--bg);
-    box-shadow:
-      inset 0 0 0 1.5px var(--tx-2),
-      inset 0 0 0 3.5px var(--bg),
-      inset 0 0 0 6px var(--tx-2);
   }
   .sources li.grown p:first-child a {
     font-weight: 600;
@@ -1013,16 +993,14 @@
   }
   .prose :not(pre, a) > code:not(.spaced) {
     display: inline-block;
-    max-inline-size: 100%;
+    max-inline-size: calc(100% - var(--code-tail, 0px));
+    white-space: normal;
     overflow-wrap: anywhere;
     line-height: normal;
   }
   .prose .code-glue {
+    --code-tail: calc(2 * var(--fs));
     white-space: nowrap;
-  }
-  .prose .code-glue > code {
-    max-inline-size: calc(100% - 1.5em);
-    white-space: normal;
   }
   .prose a:not(.h-link) > code {
     padding: 0;
@@ -1069,6 +1047,9 @@
   }
 
   figure.code-block {
+    --copy: 1.5rem;
+    --copy-gap: 0.5rem;
+    --copy-box: calc(var(--copy) + 2 * var(--copy-gap));
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1128,9 +1109,9 @@
     position: relative;
     display: inline-grid;
     place-items: center;
-    min-inline-size: 1.5rem;
-    min-block-size: 1.5rem;
-    margin: 0.5rem;
+    min-inline-size: var(--copy);
+    min-block-size: var(--copy);
+    margin: var(--copy-gap);
     padding: 0;
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
@@ -1194,10 +1175,10 @@
   .code-status {
     position: absolute;
     top: 0;
-    right: 2.5rem;
+    right: var(--copy-box);
     display: flex;
     align-items: center;
-    height: 2.5rem;
+    height: var(--copy-box);
     padding-inline-start: 1.25rem;
     background: linear-gradient(to right, transparent, var(--inline) 1rem);
     font-size: var(--fs-small);
