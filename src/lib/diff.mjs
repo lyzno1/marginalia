@@ -14,10 +14,11 @@ import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 //
 // Line height and scrollbar match a code block (style.css): the same --code-lh, a scrollbar
 // in the site's grey at the system's width (auto: the library asks Firefox for a thin one,
-// too small a target for some hands), shown only when a line is too long (the library's
-// overflow-x: scroll would draw an empty track on systems with classic scrollbars), and a
-// sideways swipe at its end doesn't turn into the browser's back gesture. A diff has no title,
-// so, like a code block without one, no header and no copy button.
+// too small a target for some hands; the colour is said again because the library sets its
+// own, which beats the one inherited from :root), shown only when a line is too long (the
+// library's overflow-x: scroll would draw an empty track on systems with classic
+// scrollbars), and a sideways swipe at its end doesn't turn into the browser's back gesture.
+// A diff has no title, so, like a code block without one, no header and no copy button.
 //
 // When a line is longer than the box, [data-code] scrolls and browsers make it a Tab stop.
 // style.css's focus rule can't reach into the shadow root and the library sets outline: none,
@@ -42,7 +43,7 @@ const CSS = `
   scrollbar-gutter: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: auto;
-  scrollbar-color: var(--code-scrollbar) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 [data-line] { padding-inline: var(--pad); }
 [data-line]::before { left: calc((var(--pad) - 1ch) / 2); }
