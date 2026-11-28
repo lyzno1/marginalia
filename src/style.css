@@ -427,16 +427,21 @@
       60rem
     );
     max-height: var(--photo-max);
-    /* a wheel or swipe over the photo doesn't scroll the page behind it */
+    /* a wheel or swipe over the photo doesn't scroll the page behind it. Safari doesn't yet
+       honour overscroll-behavior on a box that can't scroll, so there the page still moves;
+       not worked around with overflow: hidden on <html>, which shifts the layout and the
+       scroll position (modern-web-guidance prevent-page-scroll-under-modal-dialog) */
     overscroll-behavior: contain;
   }
   dialog.lightbox,
   dialog.lightbox::backdrop {
     opacity: 0;
     transition-property: opacity, display, overlay;
-    /* exit faster than enter, matching menus, popovers and dialogs */
-    transition-duration: 140ms;
-    transition-timing-function: var(--ease);
+    /* A plain ease, not --ease: the whole window darkens, and --ease's steep start did most of
+       the fade in the first two frames, so on a phone it read as a cut (WebKit, measured:
+       opacity 0.53 a frame into a 140ms exit). Exit still faster than enter. */
+    transition-duration: 200ms;
+    transition-timing-function: ease;
     /* on its own line: in the shorthand, a browser that doesn't know it drops the whole thing */
     transition-behavior: allow-discrete;
   }
@@ -448,13 +453,13 @@
   }
   dialog.lightbox[open]:where(:not([data-closing])) {
     opacity: 1;
-    transition-duration: 200ms;
+    transition-duration: 250ms;
     @starting-style {
       opacity: 0;
     }
     &::backdrop {
       opacity: 1;
-      transition-duration: 200ms;
+      transition-duration: 250ms;
       @starting-style {
         opacity: 0;
       }
@@ -467,14 +472,14 @@
     border-radius: var(--radius);
     cursor: zoom-out;
     scale: 0.97;
-    transition: scale 140ms var(--ease);
+    transition: scale 200ms var(--ease);
     @media (prefers-reduced-motion: reduce) {
       scale: none;
     }
   }
   dialog.lightbox[open]:where(:not([data-closing])) img {
     scale: 1;
-    transition-duration: 200ms;
+    transition-duration: 250ms;
     @starting-style {
       scale: 0.97;
     }
