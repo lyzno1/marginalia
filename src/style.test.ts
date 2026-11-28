@@ -189,12 +189,17 @@ describe('guards against tidying', () => {
     ).not.toMatch(/transition\s*:[^;]*allow-discrete/)
   })
 
-  test('the lightbox fades with plain ease', () => {
-    const fade = blocks(stripComments(site)).find(
-      (b) => b.header === 'dialog.lightbox, dialog.lightbox::backdrop',
+  test('the lightbox and its scrim fade with plain ease', () => {
+    const all = blocks(stripComments(site))
+    const photo = all.find(
+      (b) => b.header === 'dialog.lightbox' && /transition-property/.test(b.body),
     )
-    expect(fade?.body, 'docs/adr/0018-note-photos-and-lightbox.md').toMatch(
+    const scrim = all.find((b) => b.header === 'body::after')
+    expect(photo?.body, 'docs/adr/0018-note-photos-and-lightbox.md').toMatch(
       /transition-timing-function:\s*ease;/,
+    )
+    expect(scrim?.body, 'docs/adr/0018-note-photos-and-lightbox.md').toMatch(
+      /transition:\s*opacity\s+\d+ms\s+ease;/,
     )
   })
 
