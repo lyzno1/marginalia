@@ -196,6 +196,9 @@
         text-decoration-color: currentColor;
       }
     }
+    &:active {
+      text-decoration-color: currentColor;
+    }
   }
   /* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
      root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
@@ -366,10 +369,15 @@
     border: var(--border);
     border-radius: var(--radius-sm);
     background: var(--inline);
+    user-select: none;
+    -webkit-user-select: none;
     @media (hover: hover) and (pointer: fine) {
       &:hover img {
         transform: scale(1.025);
       }
+    }
+    &:active img {
+      opacity: 0.88;
     }
   }
   /* height: auto, so the box's aspect ratio wins over the img's height attribute (which is
@@ -379,7 +387,9 @@
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
-    transition: transform 200ms;
+    transition:
+      transform 200ms,
+      opacity 120ms;
   }
   .gallery.n1 img {
     aspect-ratio: 4 / 3;
@@ -1072,6 +1082,9 @@
         text-decoration-color: var(--tx-faint);
       }
     }
+    &:active {
+      text-decoration-color: var(--tx-faint);
+    }
   }
   /* Arriving at #heading lights it for a moment and fades, as a row does on the notes page when
      you come back to it (.row:target .entry). */
@@ -1320,7 +1333,7 @@
     scale: 1;
     filter: none;
     transition:
-      opacity 150ms var(--ease),
+      opacity 150ms ease,
       scale 150ms var(--ease),
       filter 150ms ease;
   }

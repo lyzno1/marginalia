@@ -178,7 +178,7 @@ const speculation = JSON.stringify({
     const swap = () => {
       if (showing === id) big.src = full
     }
-    void next.decode().then(swap, swap)
+    void next.decode().then(swap, () => {})
   }
 
   // The fade out (style.css) needs the overlay property and a display transition, which only
