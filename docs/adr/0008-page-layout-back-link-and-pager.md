@@ -19,7 +19,8 @@ Home, the notes feed, posts and note pages share one column ([0004](0004-type-sc
   - `prev` is older and `next` is newer. Items run newest first, so the older item is at index + 1 in both `src/pages/[id].astro` and `src/pages/notes/[id].astro`.
   - Note neighbours are named by the same excerpt their own page uses as its heading. Post titles are bold everywhere, so the post pager passes `bold`; note excerpts are plain.
   - The `aria-label` names what the items are neighbours of ("相邻文章", "相邻碎念"), without "导航", because the `nav` role already says that. A visually hidden colon after the word makes a link read "上一篇：标题", not "上一篇标题".
-- Note page: `.note-page .note` copies the feed `.entry` box (a negative margin plus equal padding, adding nothing to layout), so a note's view transition moves between two boxes of one size ([0020](0020-cross-document-view-transitions-and-prerendering.md)).
+- Note page: `.note-page .note` copies the feed `.entry` box (a negative margin plus equal padding, adding nothing to layout), so a note's view transition moves between two boxes of one size ([0020](0020-cross-document-view-transitions-and-prerendering.md)). A visually hidden `<h1>` gives the page its document heading without disturbing layout or the post-title view transition selector.
+- Clickable cards (`.link`, `.post-block`, `.pager-link`) step to `--hover` on pointer hover and `--line` on `:active`, matching buttons' press feedback.
 
 ## Consequences
 

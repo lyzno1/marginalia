@@ -80,11 +80,39 @@ function walk(parent) {
   parent.children = out
 }
 
-function inlineCode(node) {
-  if (node.type === 'inlineCode' && /\s/.test(node.value)) {
-    node.data = { ...node.data, hProperties: { className: ['spaced'] } }
+const TRAILING_PUNCT = /^[，。、；：！？）》」』】…]+/
+
+function inlineCode(node, inLink = false) {
+  if (!node.children) return
+  const link = inLink || node.type === 'link'
+  const out = []
+  const kids = node.children
+  for (let i = 0; i < kids.length; i++) {
+    const child = kids[i]
+    if (child.type === 'inlineCode') {
+      if (/\s/.test(child.value)) {
+        child.data = { ...child.data, hProperties: { className: ['spaced'] } }
+        out.push(child)
+        continue
+      }
+      const next = kids[i + 1]
+      if (!link && next?.type === 'text') {
+        const m = TRAILING_PUNCT.exec(next.value)
+        if (m) {
+          out.push(el('span', { className: ['code-glue'] }, [child, text(m[0])]))
+          const rest = next.value.slice(m[0].length)
+          if (rest) next.value = rest
+          else i++
+          continue
+        }
+      }
+      out.push(child)
+      continue
+    }
+    inlineCode(child, link)
+    out.push(child)
   }
-  for (const child of node.children ?? []) inlineCode(child)
+  node.children = out
 }
 
 const NOTATION = String.raw`(?:\/\/|\/\*|\{\/\*)\s*\[!code [^\]]*\]\s*(?:\*\/\}?)?`

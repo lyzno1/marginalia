@@ -24,6 +24,7 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
 
   <main>
     <article class="article note-page">
+      <h1 class="sr">{excerpt(item.entry.body ?? '')}</h1>
       <div class="note" id="fold">
         <Content />
         <NoteExtras note={item.entry} />

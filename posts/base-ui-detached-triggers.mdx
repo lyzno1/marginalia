@@ -85,7 +85,7 @@ function ItemCard({ item }) {
 
 原因很简单：弹窗写在卡片里，卡片卸载了，弹窗也跟着卸载了。焦点本该回到“更多”按钮，可“更多”按钮也一起没了，焦点只能掉到 `body` 上。
 
-<DeleteDemo client:visible />
+<DeleteDemo client:visible={{ rootMargin: '250px' }} />
 
 ## 那就把弹窗挪到列表上
 
@@ -236,7 +236,7 @@ const detail = Popover.createHandle<Item>() // [!code highlight]
 - Popup 换尺寸。宽高写成 `--popup-width`、`--popup-height`，再给 `width`、`height` 加 transition，新内容高一点矮一点都是平滑过渡。
 - Viewport 管内容。切换时，旧内容包在 `data-previous` 里，新内容包在 `data-current` 里，`data-activation-direction` 告诉你新 Trigger 在旧 Trigger 的哪个方向，比如 `right`，可以用来做往左或往右的滑动。
 
-<PopoverDemo client:visible />
+<PopoverDemo client:visible={{ rootMargin: '250px' }} />
 
 CSS 大概是这样：
 

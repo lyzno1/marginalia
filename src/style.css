@@ -72,7 +72,7 @@
       0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent),
       0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
     --scrim: light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.56));
-    --scrim-photo: rgb(0 0 0 / 0.72);
+    --scrim-photo: light-dark(rgb(0 0 0 / 0.76), rgb(0 0 0 / 0.88));
     --on-scrim: oklch(98.5% 0.003 var(--hue));
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -247,7 +247,7 @@
       }
     }
     &:active {
-      background: var(--hover);
+      background: var(--line);
     }
   }
   .link .icon {
@@ -353,6 +353,8 @@
   dialog.lightbox img {
     max-height: var(--photo-max);
     border-radius: var(--radius);
+    outline: 1px solid rgb(255 255 255 / 0.08);
+    outline-offset: -1px;
     cursor: zoom-out;
     scale: 0.97;
     transition: scale 200ms var(--ease);
@@ -538,7 +540,7 @@
       display: inline;
     }
     .day-date .year::after {
-      content: ' 年 ';
+      content: '年';
     }
     .row.is-post .day-date {
       margin-bottom: 0.25rem;
@@ -642,7 +644,7 @@
       }
     }
     &:active {
-      background: var(--hover);
+      background: var(--line);
     }
   }
   .post-title {
@@ -709,6 +711,9 @@
     }
   }
   @media (40rem <= width < 64rem) {
+    .t.has-lane .day-date {
+      text-align: right;
+    }
     .t:not(.has-lane) .row {
       grid-template-columns: 5.5rem 1fr;
       grid-template-areas: 'date body';
@@ -846,7 +851,7 @@
       }
     }
     &:active {
-      background: var(--hover);
+      background: var(--line);
     }
   }
   .pager-word {
@@ -957,6 +962,13 @@
     overflow-wrap: anywhere;
     line-height: normal;
   }
+  .prose .code-glue {
+    white-space: nowrap;
+  }
+  .prose .code-glue > code {
+    max-inline-size: calc(100% - 1.5em);
+    white-space: normal;
+  }
   .prose a:not(.h-link) > code {
     padding: 0;
     border-color: transparent;
@@ -1002,8 +1014,9 @@
   }
 
   figure.code-block {
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
   figure.code-block > figcaption {
@@ -1124,10 +1137,23 @@
     }
   }
   .code-status {
+    position: absolute;
+    top: 0;
+    right: 2.5rem;
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding-inline-start: 1.25rem;
+    background: linear-gradient(to right, transparent, var(--inline) 1rem);
     font-size: var(--fs-small);
     line-height: 1.5;
     color: var(--tx-2);
     white-space: nowrap;
+    pointer-events: none;
+    &:empty {
+      padding: 0;
+      background: none;
+    }
   }
 
   @supports (animation-timeline: scroll(self inline)) {

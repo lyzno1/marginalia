@@ -25,7 +25,7 @@ With no accent colour (README.md, 设计), all colours outside code are one fami
   - `--control-border` becomes `--tx-2`, so it stays stronger than a box edge.
 - `::selection` is `--tx-faint` mixed 40% with transparent. It stays in the grey family instead of the system blue, is still plain to see, and, being translucent, reads the same over `--bg`, `--inline` and a highlighted code line. Selected text keeps its own colour.
 - `--float-shadow`: `light-dark()` takes colours, not shadow lists, so it is applied to each shadow's colour. In dark the small first shadow is transparent, leaving the one wide shadow. Floating layers use the border plus this shadow.
-- `--scrim` (behind a dialog) depends on the scheme; `--scrim-photo` (behind an opened photo) is `rgb(0 0 0 / 0.72)` in either. `--on-scrim` is the light page colour in either scheme; its use is in [0018](0018-note-photos-and-lightbox.md).
+- `--scrim` (behind a dialog) and `--scrim-photo` (behind an opened photo: 0.76 light, 0.88 dark, so bright dark-mode text behind the photo does not bleed through) both depend on the scheme. `--on-scrim` is the light page colour in either scheme; its use is in [0018](0018-note-photos-and-lightbox.md).
 
 ## Consequences
 

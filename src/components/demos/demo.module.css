@@ -521,6 +521,12 @@
     max-width: 26rem;
     margin-inline: auto;
   }
+  @container stage (width < 20rem) {
+    .Console {
+      grid-template-columns: 4.75rem minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+  }
   .ConsoleNav {
     display: grid;
     align-content: start;
