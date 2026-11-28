@@ -16,6 +16,7 @@ export interface SiteLink {
 const links: SiteLink[] = [
   { label: 'GitHub', href: 'https://github.com/lyzno1', icon: 'github', me: true },
   { label: 'X', href: 'https://x.com/lyzno1', icon: 'xcom', me: true },
+  { label: 'Telegram', href: 'https://t.me/lyzno1', icon: 'telegram', me: true },
   { label: '邮箱', href: 'mailto:yuanyouhuilyz@gmail.com', icon: 'mail', me: true },
   { label: 'RSS', href: '/rss.xml', icon: 'rss' },
 ]
