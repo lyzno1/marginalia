@@ -16,9 +16,10 @@ With no accent colour (README.md, 设计), all colours outside code are one fami
   - `--tx-2`: light 5.3 / 5.0 / 4.7, dark 6.9 / 6.5 / 6.0 : 1
 - `--tx-faint` is never used for text: only underlines, the feed lane and icons beside a label.
 - `--hover` uses chroma 0.0074, not 0.007. At 0.007 the red channel lands on a rounding edge and draws as `#eeece7`.
+- `--float` is the surface for floating layers (menus, dialogs, popovers): identical to `--bg` in light, and lifted one step above `--inline` (L=24.5%) in dark so popups read as raised over the page and code frames. Text on it: `--tx` / `--tx-2` / `--tx-3` light 16.0 / 5.3 / 5.2, dark 13.6 / 6.2 / 4.8 : 1.
 - `--code-mark`, the band behind a highlighted code line, is one step past `--hover`.
 - `--scrollbar-thumb` is `--tx-2`: 5.3:1 on `--bg` in light, 6.9:1 in dark; on `--inline` 5.0 / 6.5 : 1. WCAG 1.4.11 asks 3:1.
-- `--control-border` exists because `--line`, a box's edge, is only 1.1 to 1.3:1. WCAG 1.4.11 asks 3:1 of the boundary that shows where a control is or that it is selected (a demo's text field, a selected tab). On `--bg` / `--inline` / `--hover`: light 3.6 / 3.4 / 3.2, dark 3.7 / 3.5 / 3.2 : 1.
+- `--control-border` exists because `--line`, a box's edge, is only 1.1 to 1.3:1. WCAG 1.4.11 asks 3:1 of the boundary that shows where a control is or that it is selected (a demo's text field, a selected tab). On `--bg` / `--inline` / `--hover` / `--float`: light 3.6 / 3.4 / 3.2 / 3.6, dark 3.6 / 3.4 / 3.1 / 3.2 : 1. Dark is L=54% (was 55%, 3.7 / 3.5 / 3.2 on the first three), so the selected tab's edge reads as a raised tab and not as a focus ring left behind. It keeps a little room on `--hover` (3.11); at 53% that drops to 2.98, below 3:1.
 - `@media (prefers-contrast: more)` only steps up the faint accents:
   - `--line` reaches 3:1 on `--bg` (light 3.5, dark 3.3; on `--inline` 3.2 / 3.1).
   - `--tx-faint` reaches 4.5:1 (light 4.9, dark 4.8; on `--inline` 4.5 / 4.5).

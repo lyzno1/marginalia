@@ -13,7 +13,7 @@ Styles and motion:
 - All demo styles are in one CSS Module (`demo.module.css`, hashed global classes), never a scoped style. It repeats the site's `@layer` statement ([0002](0002-cascade-layers-and-stacking-context.md)).
 - The frame's border, radius and background come from the shared box rule `[data-demo-frame]` in `src/style.css`, not from `.Frame`.
 - `.Frame` and `.Stage` are size containers (`frame`, `stage`), so cards size themselves to the stage, not the window.
-- Motion follows the Base UI docs' examples: short ease-out transitions on opacity and a small scale (0.96), driven by `data-starting-style` / `data-ending-style`, growing from `--transform-origin`. Reduced motion: [0019](0019-reduced-motion-in-the-motion-layer.md). Popover timings: [0022](0022-demo-behaviour.md).
+- Motion follows the Base UI docs' examples: short ease-out transitions on opacity and a small scale (0.96), driven by `data-starting-style` / `data-ending-style`, growing from `--transform-origin`. Floating popups (`.MenuPopup`, `.Dialog`, `.Popover`) use `--float` so they sit visually above `--bg` and `--inline` in dark mode ([0003](0003-colour-tokens-and-contrast.md)). Reduced motion: [0019](0019-reduced-motion-in-the-motion-layer.md). Popover timings: [0022](0022-demo-behaviour.md).
 - `.Backdrop` copies Base UI's own dialog demos: on the only engine with `-webkit-touch-callout` (Safari) it is `position: absolute` against the `position: relative` body, so it covers the page once scrolled; `min-height: 100dvh` covers a page shorter than the screen.
 
 Control sizes, contrast and focus:

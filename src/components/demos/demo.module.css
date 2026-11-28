@@ -316,7 +316,7 @@
     padding: 0.25rem;
     border: var(--border);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--float);
     color: var(--tx);
     box-shadow: var(--float-shadow);
     transform-origin: var(--transform-origin);
@@ -382,7 +382,7 @@
     padding: var(--pad);
     border: var(--border);
     border-radius: var(--radius);
-    background: var(--bg);
+    background: var(--float);
     color: var(--tx);
     box-shadow: var(--float-shadow);
     translate: -50% -50%;
@@ -437,7 +437,7 @@
     height: var(--popup-height, auto);
     border: var(--border);
     border-radius: var(--radius);
-    background: var(--bg);
+    background: var(--float);
     color: var(--tx);
     box-shadow: var(--float-shadow);
     transform-origin: var(--transform-origin);

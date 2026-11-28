@@ -132,7 +132,7 @@ const hex = (rgb: Rgb) =>
 
 describe('colour guards', () => {
   const ADR = 'docs/adr/0003-colour-tokens-and-contrast.md'
-  const surfaces = ['--bg', '--inline', '--hover']
+  const surfaces = ['--bg', '--inline', '--hover', '--float']
   const schemes = [
     [0, 'light'],
     [1, 'dark'],
