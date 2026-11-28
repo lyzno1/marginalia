@@ -9,7 +9,7 @@ The site is static, and its own pages load nothing from other origins, so a stri
 ## Decision
 
 - `security.csp` in `astro.config.mjs` makes Astro emit a `<meta http-equiv="content-security-policy">` on every page, with the hashes of that page's own scripts and styles. Directives: `default-src 'self'` (which also covers the beacon's same-origin reports), `img-src 'self' data:`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`.
-- `script-src` is `'self'`, `https://static.cloudflareinsights.com` for the analytics beacon, and the hashes. Only that one exact origin is allowed, with no wildcards. The first release of this policy left them out and blocked the beacon on every live page.
+- `script-src` is `'self'`, `https://static.cloudflareinsights.com` for the analytics beacon, and the hashes. Only that one exact origin is allowed, with no wildcards. The first release of this policy left it out and blocked the beacon on every live page.
 - `style-src` is `'self'` plus hashes, with `'unsafe-inline'` only for style attributes (Astro writes it as `style-src-attr 'unsafe-inline'`). Shiki colours each token through `style="--shiki-light:…;--shiki-dark:…"` attributes ([0010](0010-markdown-pipeline-and-post-conventions.md)), and the icon sprite has a `style` attribute too. `<style>` elements still need a hash.
 - The three `is:inline` scripts in `Base.astro` get their hashes from the frontmatter through `Astro.csp.insertScriptHash`, computed with SHA-256 from the same strings the template prints:
   - `transitions`, `view-transitions.js` inlined through `?raw` ([0020](0020-cross-document-view-transitions-and-prerendering.md))
