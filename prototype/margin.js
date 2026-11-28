@@ -139,6 +139,6 @@ function place() {
 }
 wide.addEventListener('change', place)
 new ResizeObserver(place).observe(article)
-document.fonts.ready.then(place)
+void document.fonts.ready.then(place)
 
 apply()
