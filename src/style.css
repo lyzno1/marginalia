@@ -485,10 +485,22 @@ dialog.lightbox img {
   margin: -0.5rem -0.75rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
-  transition: background-color 600ms;
 }
+/* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
+   to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
+   in the hover colour, for as long as the #id was in the address. Colour only, so it runs
+   under reduced motion too. */
 .row:target .entry {
-  background: var(--hover);
+  animation: arrived 1.6s var(--ease) both;
+}
+@keyframes arrived {
+  0%,
+  35% {
+    background-color: var(--hover);
+  }
+  to {
+    background-color: transparent;
+  }
 }
 .entry > * + * {
   margin-top: 0.625rem;
