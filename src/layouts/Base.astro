@@ -139,13 +139,12 @@ const speculation = JSON.stringify({
 
 {/* A photo opened large: the gallery's buttons (NoteExtras.astro) open it with
     command="show-modal". closedby="any": a click on the backdrop closes it, as Esc and the back
-    gesture do. The close button takes focus first, so a keyboard has a visible way out; the
-    photo itself closes it too (cursor: zoom-out). */}
+    gesture do. The close button takes focus first, so a keyboard has a visible way out; it sits
+    in the window's top-right corner (style.css), but stays inside the dialog, so focus stays
+    there too. The photo itself closes it as well (cursor: zoom-out). */}
 <dialog class="lightbox" id="lightbox" aria-label="大图" closedby="any">
-  <div class="lightbox-frame">
-    <img alt="">
-    <button type="button" class="lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
-  </div>
+  <button type="button" class="lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+  <img alt="">
 </dialog>
 <script>
   type Command = Event & { command: string; source: HTMLButtonElement | null }
