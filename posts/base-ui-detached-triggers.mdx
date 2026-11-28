@@ -10,7 +10,7 @@ import PopoverDemo from '../src/components/demos/PopoverDemo.tsx'
 
 ## 背景
 
-detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的维护者 Michał Dudak 提了一个 POC（[mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)）：列表每行一个按钮，打开的是同一种弹窗，只是数据不一样。按原来的写法，每一行都要带一整套 Root。POC 让所有行共用一个，按钮只负责把自己那一行的数据交过去。正式实现（[#2336](https://github.com/mui/base-ui/pull/2336)）落成了 [`createHandle()`](https://base-ui.com/react/components/dialog#createhandle)，现在 Dialog、AlertDialog、Drawer、Menu、Popover、Tooltip、PreviewCard 都有。
+detached triggers 最早是为长列表准备的。2025 年 7 月，Base UI 的维护者 [Michał Dudak](https://x.com/michaldudak) 提了一个 POC（[mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)）：列表每行一个按钮，打开的是同一种弹窗，只是数据不一样。按原来的写法，每一行都要带一整套 Root。POC 让所有行共用一个，按钮只负责把自己那一行的数据交过去。正式实现（[#2336](https://github.com/mui/base-ui/pull/2336)）落成了 [`createHandle()`](https://base-ui.com/react/components/dialog#createhandle)，现在 Dialog、AlertDialog、Drawer、Menu、Popover、Tooltip、PreviewCard 都有。
 
 ## 从一张卡片开始
 

@@ -155,6 +155,13 @@
 
 **源码链接用版本标签固定**，比如 `blob/v1.9.0/…#L79-L100`，不用 `main`。
 
+**人名在一篇文章里第一次出现时，链到这个人的主页**，后面再提就不链了。主页用本人自己列出来的那个，比如 Base UI 的 [About](https://base-ui.com/react/overview/about) 里团队成员留的 X 账号。引用的文章另外链，名字和文章各一个链接。
+
+- 改前：Base UI 的维护者 Michał Dudak 提了一个 POC
+- 改后：Base UI 的维护者 [Michał Dudak](https://x.com/michaldudak) 提了一个 POC
+- 改前：Jenna 的[这篇文章](https://jjenzz.com/best-loading-states-are-no-loading-states/)
+- 改后：[Jenna](https://x.com/jjenzz) 的[这篇文章](https://jjenzz.com/best-loading-states-are-no-loading-states/)
+
 ## 演示
 
 演示怎么设计见 [`CONTENT.md`](CONTENT.md)。和文字有关的两条：

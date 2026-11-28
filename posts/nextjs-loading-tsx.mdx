@@ -82,7 +82,7 @@ page 里自己写的 `<Suspense>` 就不一样，它本身在 RSC 里，RSC 返�
 
 ## 原地等待
 
-比起进了页面再看 skeleton，我更喜欢停在当前页面等新页面准备好再切过去。这其实就是 MPA 的体验，点击链接后浏览器停在原页面加载，用户不会看到一个没准备好的页面。Jenna 的[这篇文章](https://jjenzz.com/best-loading-states-are-no-loading-states/)把这个思路讲得比较完整，大概有这几点：
+比起进了页面再看 skeleton，我更喜欢停在当前页面等新页面准备好再切过去。这其实就是 MPA 的体验，点击链接后浏览器停在原页面加载，用户不会看到一个没准备好的页面。[Jenna](https://x.com/jjenzz) 的[这篇文章](https://jjenzz.com/best-loading-states-are-no-loading-states/)把这个思路讲得比较完整，大概有这几点：
 
 1. 切换路由时先在后台加载数据，数据好了再提交新页面。
 1. 鼠标悬停或者链接进入视口时就开始预加载，到点击之间的这一两百毫秒通常就够了。
