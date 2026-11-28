@@ -88,11 +88,7 @@
     if (!(el instanceof HTMLElement)) return
     // style.css turns data-vt into the view-transition-name
     el.dataset.vt = vt
-    // A skipped transition rejects `finished` (Chrome's "Page already revealed", seen on every
-    // navigation under `astro dev`): clear the name either way, and handle the rejection so it
-    // isn't an uncaught error.
-    const clear = () => delete el.dataset.vt
-    transition.finished.then(clear, clear)
+    void transition.finished.finally(() => delete el.dataset.vt)
   }
 
   addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url, true))
