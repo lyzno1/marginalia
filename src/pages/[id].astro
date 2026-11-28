@@ -29,7 +29,7 @@ const label = (id: string) => {
   <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>
-    <article class="article post-page">
+    <article class="article">
       <h1>{data.title}</h1>
       <p class="date" id="fold">
         <time datetime={item.stamp.iso}>{fullDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
