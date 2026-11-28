@@ -137,20 +137,109 @@ const speculation = JSON.stringify({
   <slot />
 </div>
 
-<dialog class="lightbox" aria-label="大图"><img alt=""></dialog>
+{/* A photo opened large: the gallery's buttons (NoteExtras.astro) open it with
+    command="show-modal". closedby="any": a click on the backdrop closes it, as Esc and the back
+    gesture do. The close button takes focus first, so a keyboard has a visible way out; the
+    photo itself closes it too (cursor: zoom-out). */}
+<dialog class="lightbox" id="lightbox" aria-label="大图" closedby="any">
+  <div class="lightbox-frame">
+    <img alt="">
+    <button type="button" class="lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+  </div>
+</dialog>
 <script>
-  const box = document.querySelector<HTMLDialogElement>('.lightbox')!
+  type Command = Event & { command: string; source: HTMLButtonElement | null }
+  const box = document.querySelector<HTMLDialogElement>('#lightbox')!
   const big = box.querySelector('img')!
-  document.querySelectorAll<HTMLButtonElement>('.gallery button').forEach((b) => {
-    b.addEventListener('click', () => {
-      const img = b.querySelector('img')!
-      // the large copy, not the thumbnail (NoteExtras.astro): fetched on the first open
-      big.src = b.dataset.full!
-      big.alt = img.alt
-      box.showModal()
-    })
+
+  // The photo of the button that opened it: the large copy (data-full, NoteExtras.astro),
+  // fetched only now, or else the thumbnail as drawn.
+  const show = (source: HTMLButtonElement) => {
+    const img = source.querySelector('img')!
+    big.src = source.dataset.full ?? img.currentSrc
+    big.alt = img.alt
+  }
+
+  // The fade out (style.css) needs the overlay property and a display transition, which only
+  // Chrome has. Elsewhere data-closing takes the open state away first, the fade runs while the
+  // dialog is still open, and only then does it close.
+  let displayFades: boolean | undefined
+  const fadesOut = () => {
+    if (displayFades === undefined) {
+      const probe = document.createElement('div')
+      // !important beats the reduced-motion rule (style.css, motion layer)
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
+      document.body.append(probe)
+      void getComputedStyle(probe).display // a style pass, so the change below can transition
+      probe.style.display = 'none'
+      displayFades = getComputedStyle(probe).display === 'block'
+      probe.remove()
+    }
+    return CSS.supports('overlay', 'auto') && displayFades
+  }
+  const close = async () => {
+    if (!fadesOut()) {
+      box.setAttribute('data-closing', '')
+      const fades = box.getAnimations({ subtree: true })
+      if (fades.length > 0) {
+        await Promise.race([
+          Promise.allSettled(fades.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 2000)),
+        ])
+      }
+      if (!box.hasAttribute('data-closing')) return // closed meanwhile
+      box.removeAttribute('data-closing')
+    }
+    box.close()
+  }
+
+  box.addEventListener('command', (event) => {
+    const { command, source } = event as Command
+    if (command === 'show-modal' && source) show(source)
+    else if (command === 'close' && !fadesOut()) {
+      event.preventDefault()
+      void close()
+    }
   })
-  box.addEventListener('click', () => box.close())
+  // Esc, the back gesture and a backdrop click fade out the same way
+  box.addEventListener('cancel', (event) => {
+    if (fadesOut()) return
+    event.preventDefault()
+    void close()
+  })
+  box.addEventListener('click', (event) => {
+    if (event.target === big) void close()
+  })
+
+  // Browsers without invoker commands: the same two buttons, by click. No polyfill (no
+  // dependency for two commands); this does what the browser would.
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented) return
+      const button = (event.target as Element).closest<HTMLButtonElement>(
+        'button[commandfor="lightbox"]',
+      )
+      if (!button) return
+      if (button.getAttribute('command') === 'show-modal') {
+        show(button)
+        box.showModal()
+      } else void close()
+    })
+  }
+  // Browsers without closedby (Safari): a press and a release both outside the dialog close
+  // it, so a drag that only ends on the backdrop doesn't. Tested by the pointer's position, not
+  // the target: the dialog is also the target of its own gaps.
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e: PointerEvent) => {
+      const r = box.getBoundingClientRect()
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+    }
+    let pressedOutside = false
+    box.addEventListener('pointerdown', (e) => (pressedOutside = outside(e)))
+    box.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e)) void close()
+    })
+  }
 </script>
 <script>
   // Code blocks (src/lib/code-block.mjs), as on Base UI's docs. Delegated listeners, no

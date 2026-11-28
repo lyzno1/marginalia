@@ -31,11 +31,12 @@ const sizes =
 )}
 {/* The button's label is its name, read in place of the photo's alt, so it carries the alt:
     "看大图：…". The lightbox (Base.astro) copies the alt to the large photo. */}
-{/* data-full is the large copy's address; the lightbox loads it only when opened. */}
+{/* data-full is the large copy's address; the lightbox loads it only when opened. The button
+    opens it with no script of its own (command="show-modal"). */}
 {n > 0 && (
   <div class={`gallery n${n}`}>
     {images.map((img) => (
-      <button type="button" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
+      <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
     ))}
   </div>
 )}
