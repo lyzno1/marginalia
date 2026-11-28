@@ -21,7 +21,7 @@ const links: SiteLink[] = [
 
 export const site = {
   name: 'yyh',
-  bio: 'Still figuring things out.',
+  bio: 'Product engineer',
   links,
   // Times in notes/ and posts/ are wall-clock times in this offset. Only RSS needs it.
   utcOffset: '+08:00',
