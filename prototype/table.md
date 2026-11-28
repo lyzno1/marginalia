@@ -1,6 +1,6 @@
 # 表格（2026-11-27）
 
-**后来（2026-11-28）**：`--space-block` 换成了按行算的 `--flow`（一行正文的 0.75 倍），段落和框之间用同一个间距；滚动条不再写 `scrollbar-width: thin`，滑块变量统一改名成 `:root` 上的 `--scrollbar-thumb`；`.table-box` 拆成了外框 `.table-box` 包滚动层 `.table-scroll`（和 `.code-block > pre` 一致），并在横向溢出时用纯 CSS `scroll(self inline)` 驱动首尾 `1.5rem` 边缘渐隐。
+**后来（2026-11-28）**：`--space-block` 换成了按行算的 `--flow`（一行正文的 0.75 倍），段落和框之间用同一个间距；滚动条不再写 `scrollbar-width: thin`，滑块变量统一改名成 `:root` 上的 `--scrollbar-thumb`；`.table-box` 拆成了外框 `.table-box` 包滚动层 `.table-scroll`（和 `.code-block > pre` 一致），并在横向溢出时用纯 CSS `scroll(self inline)` 驱动首尾 `1.5rem` 边缘渐隐。modern-web-guidance `scrollability-affordance-hints` 建议表格用阴影而不是渐隐（渐隐让边缘的字不好认），对比过后还是留了渐隐：深色模式下黑色阴影压在 `--bg` 上几乎看不见，调深又成了全站唯一的阴影；渐隐只在滚到中间时虚掉边缘一小段，滚到头就清楚，而且和代码块同一种提示。
 
 对象：文章里用 Markdown 写的表格。当时是为一篇草稿里四列的测量表做的，那篇草稿没有发出来，也从没进过仓库。现有的文章里还没有表格，样式已经在 `style.css` 里，下次写表格直接能用。
 
