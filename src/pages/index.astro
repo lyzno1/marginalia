@@ -51,7 +51,7 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
           {years.map((group) => (
             <div class="post-year">
               <h3 class="year-h">{group.y}</h3>
-              <ul class="post-list">
+              <ul class="post-list" role="list">
                 {group.posts.map((post) => (
                   <li>
                     <a class="post-list-title" href={postHref(post.id)}>{post.entry.data.title}</a>
@@ -68,7 +68,7 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
     {latest.length > 0 && (
       <section class="home-sec" aria-labelledby="h-notes">
         <h2 class="sec-h" id="h-notes">碎念</h2>
-        <Feed rows={latest} as="div" compact />
+        <Feed rows={latest} compact />
         {notes.length > latest.length && (
           <a class="back more" href="/notes/">全部碎念<span aria-hidden="true">→</span></a>
         )}

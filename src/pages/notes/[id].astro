@@ -25,40 +25,42 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
 <Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)}>
   <a class="back" href={`/notes/#n-${item.id}`}><span aria-hidden="true">←</span>碎念</a>
 
-  <article class="article note-page">
-    <div class="note" id="fold">
-      <Content />
-      <NoteExtras note={item.entry} />
-      <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
-    </div>
-  </article>
+  <main>
+    <article class="article note-page">
+      <div class="note" id="fold">
+        <Content />
+        <NoteExtras note={item.entry} />
+        <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
+      </div>
+    </article>
 
-  {thread && (
-    <section class="sources">
-      <h2>{thread.post ? '这条线' : '这条线，还在接着说'}</h2>
-      <ul>
-        {thread.items.map((t) =>
-          t.kind === 'post' ? (
-            <li class="grown">
-              <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
-              <p class="meta"><span>长成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
-            </li>
-          ) : (
-            <li class:list={{ current: t.id === item.id }} aria-current={t.id === item.id ? 'true' : undefined}>
-              <Fragment set:html={t.entry.rendered?.html} />
-              <p class="meta">
-                {t.id === item.id ? (
-                  <span>{monthDay(t.stamp)} {t.stamp.time} · 这一条</span>
-                ) : (
-                  <a href={noteHref(t.id)}>{monthDay(t.stamp)} {t.stamp.time}</a>
-                )}
-              </p>
-            </li>
-          ),
-        )}
-      </ul>
-    </section>
-  )}
+    {thread && (
+      <section class="sources">
+        <h2>{thread.post ? '这条线' : '这条线，还在接着说'}</h2>
+        <ul role="list">
+          {thread.items.map((t) =>
+            t.kind === 'post' ? (
+              <li class="grown">
+                <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
+                <p class="meta"><span>长成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
+              </li>
+            ) : (
+              <li class:list={{ current: t.id === item.id }} aria-current={t.id === item.id ? 'true' : undefined}>
+                <Fragment set:html={t.entry.rendered?.html} />
+                <p class="meta">
+                  {t.id === item.id ? (
+                    <span>{monthDay(t.stamp)} {t.stamp.time} · 这一条</span>
+                  ) : (
+                    <a href={noteHref(t.id)}>{monthDay(t.stamp)} {t.stamp.time}</a>
+                  )}
+                </p>
+              </li>
+            ),
+          )}
+        </ul>
+      </section>
+    )}
+  </main>
 
   <Pager label="相邻碎念" words={['上一条', '下一条']} prev={side(notes[at + 1])} next={side(notes[at - 1])} />
 </Base>

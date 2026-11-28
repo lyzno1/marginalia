@@ -13,10 +13,12 @@ const images = note.data.images.map(imageItem)
     ))}
   </div>
 )}
+{/* The button's label is its name, read in place of the photo's alt, so it carries the alt:
+    "看大图：…". The lightbox (Base.astro) copies the alt to the large photo. */}
 {images.length > 0 && (
   <div class={`gallery n${images.length}`}>
     {images.map((img) => (
-      <button type="button" aria-label="看大图"><img src={img.src} alt={img.alt} loading="lazy" /></button>
+      <button type="button" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'}><img src={img.src} alt={img.alt} loading="lazy" /></button>
     ))}
   </div>
 )}

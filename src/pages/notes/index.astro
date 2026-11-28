@@ -12,9 +12,11 @@ const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.
 <Base title={`碎念 · ${site.name}`} heading="碎念">
   <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
 
-  <header class="article">
-    <h1>碎念</h1>
-  </header>
+  <main>
+    <header class="article">
+      <h1>碎念</h1>
+    </header>
 
-  <Feed rows={feed} class="notes-feed" id="fold" />
+    <Feed rows={feed} class="notes-feed" id="fold" />
+  </main>
 </Base>

@@ -29,27 +29,29 @@ const label = (id: string) => {
 <Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)}>
   <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
 
-  <article class="article post-page">
-    <h1>{data.title}</h1>
-    <p class="date" id="fold">
-      <time datetime={item.stamp.iso}>{fullDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
-    </p>
-    <div class="prose"><Content /></div>
-  </article>
+  <main>
+    <article class="article post-page">
+      <h1>{data.title}</h1>
+      <p class="date" id="fold">
+        <time datetime={item.stamp.iso}>{fullDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
+      </p>
+      <div class="prose"><Content /></div>
+    </article>
 
-  {sources.length > 0 && (
-    <section class="sources" id="sources">
-      <h2>长自这 {sources.length} 条碎念</h2>
-      <ul>
-        {sources.map((n) => (
-          <li>
-            <Fragment set:html={n.rendered?.html} />
-            <p class="meta"><a href={noteHref(n.id)}>{label(n.id)}</a></p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
+    {sources.length > 0 && (
+      <section class="sources" id="sources">
+        <h2>长自这 {sources.length} 条碎念</h2>
+        <ul role="list">
+          {sources.map((n) => (
+            <li>
+              <Fragment set:html={n.rendered?.html} />
+              <p class="meta"><a href={noteHref(n.id)}>{label(n.id)}</a></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </main>
 
   <Pager label="相邻文章" words={['上一篇', '下一篇']} prev={side(posts[at + 1])} next={side(posts[at - 1])} bold />
 </Base>
