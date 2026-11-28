@@ -509,10 +509,7 @@
     height: 2.25rem;
     border-radius: var(--radius-control);
     color: var(--tx-2);
-    &:focus-visible {
-      border-radius: var(--radius-control);
-      outline-offset: 0;
-    }
+    --focus-offset: 0px;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         color: var(--tx);
