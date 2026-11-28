@@ -1,8 +1,3 @@
-# Response headers for Workers static assets (copied to dist/_headers; Wrangler reads it and
-# does not serve it). No Content-Security-Policy yet: Base.astro has inline scripts.
-
-# HSTS: browsers go straight to https for a year. No includeSubDomains or preload yet: both
-# are hard to take back, so they wait until every subdomain is known to be https.
 /*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
@@ -10,6 +5,5 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Frame-Options: DENY
 
-# Astro's build output: file names carry a content hash, so they never change.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

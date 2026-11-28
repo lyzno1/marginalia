@@ -1,4 +1,1 @@
-# Redirects for Workers static assets (copied to dist/_redirects; Wrangler reads it and does
-# not serve it). Posts moved from /posts/<slug>/ to /<slug>/; old links keep working.
-
 /posts/* /:splat 301

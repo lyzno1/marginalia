@@ -1,28 +1,19 @@
 ---
-// The feed: one row per note or post, its date hung beside it, and the thread lane when the
-// rows have one (loadSite().rows). The notes page is the whole feed. The home page shows its
-// latest notes with it, compact: a short list under its own "碎念" heading, with no day
-// headings and nothing beside the text; each note's date goes in its time link instead.
 import { render } from 'astro:content'
 import NoteExtras from './NoteExtras.astro'
 import { fullDate, monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row, type Stamp } from '../lib/content'
 
 interface Props {
   rows: Row[]
-  /** Home: no day headings and no lane; the meta line under each note carries its date. */
   compact?: boolean
   class?: string
-  /** "fold" on the notes page: the back link from a note lands on any row (Base.astro). */
   id?: string
 }
 const { rows, compact = false, class: extra, id } = Astro.props
-// only a note's text is shown in the feed; a post is its title and summary
 const rendered = await Promise.all(
   rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
 )
 
-// Compact: "6月14日 18:03", with the year only on a note from another year than the newest
-// one, as the post list's year labels only change between groups.
 const newestYear = rows[0]?.item.stamp.y
 const when = (stamp: Stamp) =>
   compact ? `${stamp.y === newestYear ? monthDay(stamp) : fullDate(stamp)} ${stamp.time}` : stamp.time
@@ -32,7 +23,6 @@ const laneClass = (row: Row) =>
     .filter(Boolean)
     .join(' ')
 
-// Screen readers can't see the lane, so a note on a thread says where it connects.
 function threadText(row: Row) {
   if (row.item.kind !== 'note') return ''
   const parts: string[] = []

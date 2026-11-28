@@ -6,14 +6,13 @@ import { site } from '../site'
 export type Note = CollectionEntry<'notes'>
 export type Post = CollectionEntry<'posts'>
 
-/** A wall-clock time to the minute. Kept as parts so no time zone ever shifts it. */
 export interface Stamp {
-  key: string // "2026-11-24 23:40", sorts as text
+  key: string
   y: number
   mo: number
   d: number
-  time: string // "23:40"
-  iso: string // "2026-11-24T23:40", for <time datetime>
+  time: string
+  iso: string
 }
 
 function stamp(y: string, mo: string, d: string, h: string, mi: string): Stamp {
@@ -40,14 +39,12 @@ export function postStamp(post: Post): Stamp {
 
 export const monthDay = (s: Stamp) => `${s.mo}月${s.d}日`
 export const fullDate = (s: Stamp) => `${s.y}年${s.mo}月${s.d}日`
-/** "2026-11-24T23:40:00+08:00": the wall-clock time with its offset, for meta tags and JSON-LD. */
 export const isoOffset = (s: Stamp) => `${s.iso}:00${site.utcOffset}`
 export const toDate = (s: Stamp) => new Date(isoOffset(s))
 
 export const noteHref = (id: string) => `/notes/${id}/`
 export const postHref = (id: string) => `/${id}/`
 
-// Posts live at the root, so a post can't take a name a page or section there already has or will.
 export const RESERVED_NAMES = [
   'notes',
   'posts',
@@ -73,12 +70,6 @@ const JSX_LINE = /^[ \t]*<\/?[A-Z][\w.]*\b[^>]*>[ \t]*$/gm
 const ESM_LINE = /^(import|export)\s.*$/gm
 const CJK = /[㐀-鿿豈-﫿]/g
 
-/**
- * Minutes to read a post. Only prose is read at speed: about 400 Chinese characters or 200
- * English words a minute. Code is skimmed, not read word by word, so identifiers in it don't
- * count as English: about a second per non-empty line. A demo takes ~20s to try. MDX imports,
- * component tags and link targets aren't read at all.
- */
 export function readingMinutes(markdown: string) {
   let codeLines = 0
   const prose = markdown
@@ -96,7 +87,6 @@ export function readingMinutes(markdown: string) {
   return Math.max(1, Math.round(seconds / 60))
 }
 
-/** First words of a note, for its page title and the RSS item title. */
 export function excerpt(markdown: string, length = 24) {
   const text = markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -118,42 +108,32 @@ export function linkCard(link: Note['data']['links'][number]) {
   }
 }
 
-// At webp's default quality (80) a screenshot's small text rings and its thin lines fade; 90
-// keeps them clean on a 2x screen.
 export const IMAGE_QUALITY = 90
 
-// src is the imported image (ImageMetadata), for astro:assets to resize
 export function imageItem(image: Note['data']['images'][number]) {
   return 'alt' in image ? image : { src: image, alt: '' }
 }
 
-// The large copy, which the lightbox opens and the feed carries: 1920px covers the lightbox (at
-// most 60rem wide) on a 2x screen, and a smaller original keeps its own width.
 export function fullImage(src: ImageMetadata) {
   return getImage({ src, width: Math.min(src.width, 1920), quality: IMAGE_QUALITY })
 }
-
-// ---------- the feed and its threads ----------
 
 export type Item =
   | { kind: 'note'; id: string; stamp: Stamp; entry: Note }
   | { kind: 'post'; id: string; stamp: Stamp; entry: Post }
 
-/** One thread: notes joined by reply_to, and the post that grew out of them if there is one. */
 export interface Thread {
-  items: Item[] // oldest first
+  items: Item[]
   post?: Post
 }
 
 export interface Lane {
-  /** none: no thread here. pass: a thread goes by this row. node: this row is on the thread. */
   kind: 'none' | 'pass' | 'node'
   end?: 'top' | 'bottom'
 }
 
 export interface Row {
   item: Item
-  /** The day heading, only on the first row of each day; year only when it changes. */
   date?: { year?: number; text: string }
   lane: Lane
   thread?: Thread
@@ -178,14 +158,12 @@ export async function loadSite() {
       entry,
     })),
   ]
-  // Newest first; a post goes above a note written in the same minute.
   items.sort((a, b) =>
     a.stamp.key === b.stamp.key ? (a.kind === 'post' ? -1 : 1) : a.stamp.key < b.stamp.key ? 1 : -1,
   )
 
   const noteById = new Map(notes.map((n) => [n.id, n]))
 
-  // Join reply_to and from into threads (union-find over item keys).
   const parent = new Map<string, string>()
   const find = (k: string): string => {
     const p = parent.get(k) ?? k
@@ -204,7 +182,7 @@ export async function loadSite() {
       throw new Error(`notes/${note.id}.md: reply_to ${to} must be an earlier note`)
     join(`note:${note.id}`, `note:${to}`)
   }
-  const grownFrom = new Map<string, Post>() // note id -> the post it grew into
+  const grownFrom = new Map<string, Post>()
   for (const post of posts) {
     if (RESERVED_NAMES.includes(post.id))
       throw new Error(`posts/${post.id}: the name ${post.id} is reserved for the site's own pages`)
@@ -241,19 +219,11 @@ export async function loadSite() {
     noteById,
     threadOf,
     grownFrom,
-    /**
-     * The feed rows for a list of items, newest first: a day's date on its first row, the year
-     * when it changes, both counted within this list only. With lanes, the list draws one
-     * lane for the threads in it (the notes page); without, none at all (the home page's
-     * latest notes, which are seldom one thread, so a lane would only be stubs).
-     */
     rows: (list: Item[], { lanes = true } = {}) => feedRows(list, threadOf, lanes),
   }
 }
 
 function feedRows(items: Item[], threadOf: (i: Item) => Thread | undefined, lanes: boolean): Row[] {
-  // One lane. Threads that follow one another share it; when two run at the same time only
-  // the newer one is drawn (how to draw both is still undecided).
   const index = new Map(items.map((i, n) => [keyOf(i), n]))
   const threads = new Set(lanes ? items.map(threadOf).filter((t) => !!t) : [])
   const spans = [...threads]

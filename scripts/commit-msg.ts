@@ -1,15 +1,9 @@
-// Commit messages are English, titled "[Scope] Imperative summary".
-// Scopes are free: any capitalised English word, one or two of them, e.g. [Feed][Post].
-// Run by .vite-hooks/commit-msg with the message file; `vp test` covers the rules.
-
 import { readFileSync } from 'node:fs'
 
 const PASS_THROUGH = ['Merge ', 'Revert "', 'fixup! ', 'squash! ', 'amend! ']
-// Han characters, CJK punctuation and full-width forms.
 const NOT_ENGLISH = /[\p{Script=Han}　-〿＀-￯]/u
 const TITLE = /^((?:\[[A-Z][A-Za-z0-9]*\]){1,2}) (.+)$/
 
-/** The lines git keeps: no comments, nothing below a `--verbose` scissors line. */
 function messageLines(raw: string) {
   const lines: string[] = []
   for (const line of raw.split('\n')) {
@@ -19,7 +13,6 @@ function messageLines(raw: string) {
   return lines
 }
 
-/** Returns why the message is rejected, or null when it is fine. */
 export function checkCommitMessage(raw: string): string | null {
   const lines = messageLines(raw)
   const title = lines.find((l) => l.trim() !== '') ?? ''

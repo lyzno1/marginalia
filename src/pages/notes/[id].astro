@@ -1,5 +1,4 @@
 ---
-// One note on its own page: the address its time links to.
 import { render } from 'astro:content'
 import Base from '../../layouts/Base.astro'
 import NoteExtras from '../../components/NoteExtras.astro'
@@ -16,8 +15,6 @@ const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
 const { items, threadOf } = await loadSite()
 const thread = threadOf(item)
 const { Content } = await render(item.entry)
-// items run newest first, so the older note is the next one down the list; each is named by
-// the excerpt its own page uses as its heading
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }

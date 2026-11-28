@@ -1,14 +1,5 @@
-// Page transitions (style.css, "page transitions"). Pages crossfade by themselves; this names
-// the one element a navigation carries over, so it moves instead: a post's title between a
-// list and the post, a note between the feed and its page. The name goes on that element only,
-// and only until the transition ends: two of one name skip the transition, and a name left on
-// a page kept for the back button would join its next transition. Base.astro inlines this at
-// the start of <body>, ahead of #fold: pagereveal fires before the first frame, which a module
-// script can miss (and Base.astro says why not in <head>).
-// Firefox has no cross-document view transitions; it fires neither event and just navigates.
+// @ts-check
 ;(() => {
-  // Reduced motion: nothing moves, things still fade (README, "设计"). So no names, only the
-  // crossfade, where the usual advice is to turn the transition off.
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
   /** @param {string} path */
@@ -24,7 +15,6 @@
             : ''
 
   /**
-   * The link to `path` among `selector`, or the element `inner` picks inside it.
    * @param {string} selector
    * @param {string} path
    */
@@ -37,11 +27,6 @@
   }
 
   /**
-   * This page's half of the pair for a navigation between here and `there`, as [element, name].
-   * Each pair is the same element on either side, so it doesn't matter which page is being left.
-   * Between two posts (the pager's older and newer) nothing moves, the pages only fade: the pager sits at the foot of the page and the new one opens at
-   * its top, so the title would fly the whole height of the window, and the next post isn't the
-   * link you clicked turning into a page, as a list's title is.
    * @param {URL} there
    * @returns {[Element | null | undefined, string] | undefined}
    */
@@ -50,11 +35,9 @@
     if (there.origin !== location.origin || to === location.pathname) return
     const here = kind(location.pathname)
     const other = kind(to)
-    // a post's page is the one whose h1 has a date under it (the 404's has none)
     const h1 = document.querySelector('.article > h1:has(+ .date)')
     if (here === 'post' && h1) {
       if (other === 'home') return [h1, 'title']
-      // the notes page shows the posts that grew from notes: the ones with a source list
       if (other === 'notes' && document.getElementById('sources')) return [h1, 'title']
       if (other === 'note' && link('#sources a', to)) return [h1, 'title']
       return
@@ -75,20 +58,18 @@
 
   /**
    * @param {{ finished: Promise<void> } | null} transition
-   * @param {string | undefined} there
+   * @param {string | null | undefined} there
    */
   const name = (transition, there) => {
     if (!transition || !there || still.matches) return
     const [el, vt] = pair(new URL(there)) ?? []
     if (!(el instanceof HTMLElement)) return
-    // style.css turns data-vt into the view-transition-name
     el.dataset.vt = vt
     void transition.finished.finally(() => delete el.dataset.vt)
   }
 
   addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url))
   addEventListener('pagereveal', (e) =>
-    // @ts-ignore: TypeScript's DOM lib may not have the Navigation API yet
     name(e.viewTransition, globalThis.navigation?.activation?.from?.url),
   )
 })()

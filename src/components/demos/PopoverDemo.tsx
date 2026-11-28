@@ -1,10 +1,3 @@
-// "换成需要锚点定位的浮层": the same three cards twice. In one every card has its own Popover
-// Root, so moving to another card closes one popup and opens another. In the other one Root on
-// the list is opened from every card through a handle, and moving between cards moves that one
-// popup to the new anchor. Either way the whole card is the trigger: it opens on click, Enter
-// or Space, and on hover with a mouse (Base UI's openOnHover ignores touch). Design:
-// prototype/popover.md, prototype/demo-count.md, prototype/grid.md.
-
 import { Popover } from '@base-ui/react/popover'
 import { Tabs } from '@base-ui/react/tabs'
 import { useState } from 'react'
@@ -18,8 +11,6 @@ interface Item {
   text: string
 }
 
-// Three cards, the same as the delete demo's: from the middle one the popup can slide left or
-// right. The details are two lines, three lines and one line, so it visibly grows and shrinks.
 const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
   {
@@ -46,7 +37,6 @@ export default function PopoverDemo() {
         top={<VersionTabs versions={VERSIONS} />}
         stage={
           <>
-            {/* not a tab stop of its own: Tab goes from the tabs straight to the first card */}
             <Tabs.Panel value="per-card" tabIndex={-1}>
               {version === 'per-card' && <PerCardList />}
             </Tabs.Panel>
@@ -60,14 +50,8 @@ export default function PopoverDemo() {
   )
 }
 
-// ---------- shared pieces ----------
-
-/** The card's trigger props. Named by its visible text; Base UI adds aria-haspopup and
-    aria-expanded. closeDelay bridges the 6px gap between adjacent cards (Base UI defaults to 0). */
 const triggerProps = { openOnHover: true, closeDelay: 100, className: styles.CardTrigger } as const
 
-/** The popup, under the card and centred on it, so moving one card over moves it one column.
-    `item` is missing only while a shared Root has no payload yet. */
 function DetailPortal({ item }: { item?: Item }) {
   return (
     <Popover.Portal>
@@ -87,8 +71,6 @@ function DetailPortal({ item }: { item?: Item }) {
   )
 }
 
-// ---------- version 1: a Root in every card ----------
-
 function PerCardList() {
   return (
     <ul role="list" className={styles.Grid}>
@@ -103,8 +85,6 @@ function PerCardList() {
     </ul>
   )
 }
-
-// ---------- version 2: one Root on the list, opened through a handle ----------
 
 function SharedList() {
   const [detail] = useState(() => Popover.createHandle<Item>())

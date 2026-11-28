@@ -1,18 +1,5 @@
-/* marginalia: one column, one type size, no accent colour.
-   Every page shares one column and these tokens (prototype/proposal.md, section 4, plan B).
-   Pages don't carry their own numbers: a value used twice lives here. Type sizes are rem, so
-   a reader's browser font-size setting scales the page; px below are at the default 16px. */
-
-/* Cascade layers, lowest first. A later layer wins over an earlier one whatever the
-   selectors, so no rule needs !important or an extra selector to beat another:
-   reset       the browser's defaults taken away
-   base        tokens, the page, links and the focus ring
-   components  everything else, and the demos (demo.module.css declares the same order)
-   motion      page transitions and reduced motion, which must win over every component
-   CSS outside any layer beats all of them; the one rule kept outside is at the end. */
 @layer reset, base, components, motion;
 
-/* ---------- reset ---------- */
 @layer reset {
   * {
     box-sizing: border-box;
@@ -30,117 +17,70 @@
   ul {
     list-style: none;
   }
-  /* A photo's button has no look of its own (.gallery button, below). It is unset here, under
-     base, so the focus ring still reaches it. */
   .gallery button {
     all: unset;
   }
 }
 
-/* ---------- base ---------- */
 @layer base {
   :root {
-    /* colour: each is light-dark(light, dark), picked by color-scheme below. All of them are
-       one family of warm greys, so they are written in OKLCH with one hue: lightness (L) reads
-       straight across the steps, chroma stays near zero, and a new step is a new L. */
     --hue: 85;
-    /* #fbfaf8 / #161615: site.ts (pageColor) holds these for theme-color and the icons */
     --bg: light-dark(oklch(98.5% 0.003 var(--hue)), oklch(20% 0.002 var(--hue)));
     --tx: light-dark(oklch(23.5% 0.004 var(--hue)), oklch(94% 0.004 var(--hue)));
     --tx-2: light-dark(oklch(51.8% 0.01 var(--hue)), oklch(70.6% 0.009 var(--hue)));
-    /* Text greys: --tx-2 and --tx-3 both reach 4.5:1 (WCAG 1.4.3) on --bg, --inline and --hover,
-       so in light they are nearly one grey and small type, not colour, sets meta lines apart. */
-    /* --tx-3 on --bg / --inline / --hover: light 5.2 / 4.8 / 4.6, dark 5.3 / 5.0 / 4.6 : 1
-       (--tx-2: light 5.3 / 5.0 / 4.7, dark 6.9 / 6.5 / 6.0 : 1) */
     --tx-3: light-dark(oklch(52.5% 0.01 var(--hue)), oklch(63.8% 0.01 var(--hue)));
-    /* never text: underlines, the lane, icons beside a label */
     --tx-faint: light-dark(oklch(69.7% 0.011 var(--hue)), oklch(52.5% 0.009 var(--hue)));
     --line: light-dark(oklch(92% 0.007 var(--hue)), oklch(28.5% 0.004 var(--hue)));
     --inline: light-dark(oklch(96.2% 0.006 var(--hue)), oklch(22.7% 0.002 var(--hue)));
-    /* 0.0074, not 0.007: at 0.007 the red channel lands on a rounding edge and draws as #eeece7 */
+    /* ADR-0003: chroma 0.0074, not 0.007 */
     --hover: light-dark(oklch(94.4% 0.0074 var(--hue)), oklch(25.6% 0.004 var(--hue)));
-    /* a highlighted code line: a band a step past --hover */
     --code-mark: light-dark(oklch(93.2% 0.009 var(--hue)), oklch(27.3% 0.004 var(--hue)));
-    /* a scrollbar's thumb: on --bg 5.3:1 in light, 6.9:1 in dark; on --inline 5.0 / 6.5 : 1;
-       WCAG 1.4.11 asks 3:1 */
     --scrollbar-thumb: var(--tx-2);
-    /* A control's edge: a demo's text field and its selected tab. --line is a box's edge, 1.1 to
-       1.3:1, which a control can't use: WCAG 1.4.11 asks 3:1 of the boundary that shows where it
-       is or that it is selected. On --bg / --inline / --hover: light 3.6 / 3.4 / 3.2,
-       dark 3.7 / 3.5 / 3.2 : 1. */
     --control-border: light-dark(oklch(61% 0.011 var(--hue)), oklch(55% 0.009 var(--hue)));
 
-    /* type: one size for text and headings; small grey text, code and a post's title are the
-       only others. rem, so the column (--col, 40 characters) grows with the reader's setting. */
     --sans:
       -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
     --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-    --fs: 1.0625rem; /* 17px */
+    --fs: 1.0625rem;
     --lh: 1.8;
-    --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
-    --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
-    --fs-title: calc(var(--fs) * 1.25); /* a post's h1, 21.25px: the one heading a step up */
-    --code-fs: 0.9375rem; /* 15px: the longest line in the first post, 63 characters, is 569px */
-    /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
-       (15 x 1.55 = 23.25). 1.4375rem / 0.9375rem (23/15) = 1.53 here, 1.25rem / 0.8125rem
-       (20/13) = 1.54 on phones, as Base UI's 13/20. */
-    --code-lh: 1.4375rem; /* 23px */
+    --line-h: calc(var(--fs) * var(--lh));
+    --fs-small: calc(var(--fs) * 0.875);
+    --fs-title: calc(var(--fs) * 1.25);
+    --code-fs: 0.9375rem;
+    --code-lh: 1.4375rem;
 
-    /* layout: 40 characters of body text a line (17px x 40 = 680px at the default size), the
-       clreq and WCAG limit */
     --col: calc(var(--fs) * 40);
-    --gutter: 1rem; /* page edge */
-    --pad: 1.25rem; /* inside every box: code, diff, demo, link card, post card */
+    --gutter: 1rem;
+    --pad: 1.25rem;
 
-    /* rhythm: vertical space in running text and between a page's parts, in lines of body text,
-       so it keeps time with the text. calc, not the lh unit: lh follows each element's own line
-       height, which differs on a title or small text. Page edges and the space inside components
-       and lists stay in rem: that is their geometry, not text rhythm. */
-    --flow: calc(var(--line-h) * 0.75); /* between paragraphs, and above and below a box, 23px */
-    --flow-tight: calc(var(--line-h) * 0.25); /* a heading to its text, list items, 7.65px */
-    --flow-heading: calc(var(--line-h) * 1.5); /* above a section heading (h2), 45.9px */
-    --space-start: var(--line-h); /* from a page's head to its content, 30.6px */
-    --space-section: calc(var(--line-h) * 1.5); /* between a page's large sections, 45.9px */
+    --flow: calc(var(--line-h) * 0.75);
+    --flow-tight: calc(var(--line-h) * 0.25);
+    --flow-heading: calc(var(--line-h) * 1.5);
+    --space-start: var(--line-h);
+    --space-section: calc(var(--line-h) * 1.5);
 
-    /* shape */
     --border: 1px solid var(--line);
-    --rule: 2px solid var(--line); /* quote and source lists: a line down the left */
-    --radius: 0.75rem; /* boxes: code, diff, demo frame, link and post cards, images, dialogs */
-    --radius-sm: 0.625rem; /* things inside a box, and menus */
-    --radius-control: 0.5rem; /* buttons, inputs, the tab list */
-    --radius-xs: 0.375rem; /* inline code, tabs, menu items */
-    --radius-link: 0.25rem; /* the focus ring around a text link or a text-like button */
+    --rule: 2px solid var(--line);
+    --radius: 0.75rem;
+    --radius-sm: 0.625rem;
+    --radius-control: 0.5rem;
+    --radius-xs: 0.375rem;
+    --radius-link: 0.25rem;
 
-    /* Floating layers lift off the page with the border plus this. light-dark() takes colours,
-       not a shadow list, so it sits on each shadow's colour: in dark the small first shadow is
-       transparent, leaving the one wide shadow. */
     --float-shadow:
       0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent),
       0 8px 24px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
-    --scrim: light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.56)); /* behind a dialog */
-    --scrim-photo: rgb(0 0 0 / 0.72); /* behind a photo opened large, in either scheme */
-    /* an icon on that scrim, dark in either scheme: the light page colour, about 9:1 over the
-       light page under the scrim and 19:1 over the dark one */
+    --scrim: light-dark(rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.56));
+    --scrim-photo: rgb(0 0 0 / 0.72);
     --on-scrim: oklch(98.5% 0.003 var(--hue));
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Keyboard focus: the secondary text colour, so no accent colour. It is 5.3:1 against the
-       page in light and 6.9:1 in dark, above the 3:1 that WCAG 2.2 asks of a focus indicator. */
     --focus-ring: 2px solid var(--tx-2);
     --focus-offset: 2px;
 
     color-scheme: light dark;
-    /* Every scrollbar on the site, the page's and each box's: the grey thumb on no track, at the
-       system's own width (a thin one is too small a target for some hands). scrollbar-color
-       inherits, so the boxes that scroll take it from here; only the diff, whose library sets
-       its own inside the shadow root, says it again (lib/diff.mjs). */
     scrollbar-color: var(--scrollbar-thumb) transparent;
 
-    /* Increased contrast, as the reader asked: the faint accents step up and nothing else
-       changes. --line, every box's edge and the rules, reaches 3:1 on --bg (light 3.5, dark 3.3;
-       on --inline 3.2 / 3.1); --tx-faint, underlines and icons, 4.5:1 (light 4.9, dark 4.8; on
-       --inline 4.5 / 4.5); a control's edge takes the secondary text colour, so it stays
-       stronger than a box's. */
     @media (prefers-contrast: more) {
       --line: light-dark(oklch(62% 0.009 var(--hue)), oklch(52% 0.006 var(--hue)));
       --tx-faint: light-dark(oklch(54% 0.01 var(--hue)), oklch(61% 0.009 var(--hue)));
@@ -149,17 +89,13 @@
     @media (width >= 40rem) {
       --gutter: 1.5rem;
     }
-    /* phones: boxes stay in the column with their border and radius, as on a wide screen
-       (prototype/codeblock.md); only the padding and the code get smaller */
     @media (width < 40rem) {
       --pad: 1rem;
-      --code-fs: 0.8125rem; /* 13px */
-      --code-lh: 1.25rem; /* 20px */
+      --code-fs: 0.8125rem;
+      --code-lh: 1.25rem;
     }
   }
 
-  /* relative, so a dialog's absolute backdrop (iOS 26+ Safari, demo.module.css) covers the whole
-     page once it has scrolled, as Base UI's quick start asks */
   body {
     position: relative;
     background: var(--bg);
@@ -167,23 +103,13 @@
     font: var(--fs) / var(--lh) var(--sans);
     -webkit-font-smoothing: antialiased;
     text-autospace: normal;
-    /* A word or URL longer than the line breaks inside itself, so nothing pushes the page wider
-       than a 320px screen (WCAG 1.4.10). Once here, inherited by every box: a post's paragraph,
-       a note, a pager link. Not anywhere: break-word leaves ordinary words whole when a flex or
-       grid item sizes itself; only inline code, which is all long tokens, asks for anywhere. */
     overflow-wrap: break-word;
   }
 
-  /* Selected text: the faint grey at 40%, so a selection stays in the page's one family of
-     greys instead of the system's blue, and is still plain to see. Translucent, so it reads the
-     same over --bg, --inline and a highlighted code line. The text keeps its own colour. */
   ::selection {
     background: color-mix(in oklch, var(--tx-faint) 40%, transparent);
   }
 
-  /* Touch defaults: no double-tap zoom delay on links/buttons, and buttons never select their
-     label on long-press (non-button controls like .back, .card-links a and menu items set
-     user-select individually; body text and prose links stay selectable). */
   a,
   button {
     touch-action: manipulation;
@@ -212,17 +138,10 @@
       text-decoration-color: currentColor;
     }
   }
-  /* The focus ring: its tokens and the site's only outline rules live here (the diff's shadow
-     root, which these can't reach, repeats them in src/lib/diff.mjs). Components tune
-     --focus-offset only, and the lightbox's close button its colour, since it sits on the dark
-     scrim (.lightbox-close). Only keyboard focus shows a ring, never a mouse action. */
   :focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
-  /* A code block's <pre> or a table's scroller scrolls sideways, so Base.astro makes it a Tab
-     stop: the ring goes round the whole box, header and border included, not round the inner
-     scroller (whose scroll-fade mask would also sit inside the box). */
   .code-block > pre:focus-visible,
   .table-scroll:focus-visible {
     outline: none;
@@ -232,8 +151,6 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
-  /* The ring takes the element's own border-radius; a link with none gets a small one. In base,
-     under components, so any class that sets a radius wins. */
   :where(a:focus-visible) {
     border-radius: var(--radius-link);
   }
@@ -255,9 +172,6 @@
 }
 
 @layer components {
-  /* ---------- the one column ---------- */
-  /* The page's own stacking context, as Base UI's quick start asks of the app root: popups are
-     portalled to <body>, outside it, so they always sit above the page whatever its z-index. */
   .page {
     isolation: isolate;
     max-width: calc(var(--col) + 2 * var(--gutter));
@@ -265,15 +179,11 @@
     padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px))
       calc(4rem + env(safe-area-inset-bottom, 0px))
       max(var(--gutter), env(safe-area-inset-left, 0px));
-    /* No footer, so this is where every page ends: room enough below the last item that it
-       reads as the end, not as cut off at the window's edge. More on a wide screen, as the
-       card's top. */
     @media (width >= 40rem) {
       padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
     }
   }
 
-  /* small grey text: dates, meta lines, captions */
   .meta,
   .date,
   .sources h2,
@@ -307,7 +217,6 @@
     content: '·';
   }
 
-  /* ---------- boxes: one frame for code, diff, demos, link and post cards ---------- */
   .link,
   .post-block,
   .code-block,
@@ -319,7 +228,6 @@
     background: var(--inline);
   }
 
-  /* link preview */
   .links {
     display: grid;
     gap: 0.5rem;
@@ -358,7 +266,6 @@
     font-size: var(--fs-small);
   }
 
-  /* images: no cap on count */
   .gallery {
     display: grid;
     gap: 0.375rem;
@@ -373,7 +280,6 @@
     grid-template-columns: repeat(2, 1fr);
     max-width: 28rem;
   }
-  /* the button's own look is unset in the reset layer */
   .gallery button {
     cursor: zoom-in;
     display: block;
@@ -381,8 +287,6 @@
     border: var(--border);
     border-radius: var(--radius-sm);
     background: var(--inline);
-    /* hover grows the photo a little; under reduced motion it stays still, as every other scale
-       on the site does */
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
       &:hover img {
         transform: scale(1.025);
@@ -392,62 +296,42 @@
       opacity: 0.88;
     }
   }
-  /* height: auto, so the box's aspect ratio wins over the img's height attribute (which is
-     there for the space it holds before the file loads) */
   .gallery img {
     width: 100%;
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
     transition:
-      transform 200ms,
-      opacity 120ms;
+      opacity 120ms,
+      transform 200ms;
   }
   .gallery.n1 img {
     aspect-ratio: 4 / 3;
   }
 
-  /* The photo opened large (Base.astro). It fades in and out, the photo and the scrim together:
-     opacity only, so it stays under reduced motion. display and overlay transition too, so the
-     closing dialog stays shown, in the top layer, until its fade ends (Chrome; elsewhere the
-     script fades it with data-closing before closing it). */
   dialog.lightbox {
-    /* The photo stays clear of the close button in the window's corner (.lightbox-close): a
-       button's height plus its gap and the page edge above and below, so even a tall photo,
-       centred, ends below it. dvh: the visible height, with a phone's browser bars. */
     --photo-max: calc(100dvh - 2 * (var(--gutter) + 2.25rem + 0.5rem));
     margin: auto;
     border: 0;
     padding: 0;
     background: transparent;
-    /* 4vw each side, or more beside a phone's notch held sideways (viewport-fit=cover lets the
-       page reach under it); the same on both sides, so the photo stays centred */
     max-width: min(
       100vw - 2 * max(4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)),
       60rem
     );
     max-height: var(--photo-max);
-    /* a wheel or swipe over the photo doesn't scroll the page behind it. Safari doesn't yet
-       honour overscroll-behavior on a box that can't scroll, so there the page still moves;
-       not worked around with overflow: hidden on <html>, which shifts the layout and the
-       scroll position (modern-web-guidance prevent-page-scroll-under-modal-dialog) */
     overscroll-behavior: contain;
   }
   dialog.lightbox,
   dialog.lightbox::backdrop {
     opacity: 0;
     transition-property: opacity, display, overlay;
-    /* A plain ease, not --ease: the whole window darkens, and --ease's steep start did most of
-       the fade in the first two frames, so on a phone it read as a cut (WebKit, measured:
-       opacity 0.53 a frame into a 140ms exit). Exit still faster than enter. */
     transition-duration: 200ms;
     transition-timing-function: ease;
-    /* on its own line: in the shorthand, a browser that doesn't know it drops the whole thing */
     transition-behavior: allow-discrete;
   }
   dialog.lightbox::backdrop {
     background: var(--scrim-photo);
-    /* nor one over the scrim: a scroll container (hidden), so overscroll-behavior applies */
     overflow: hidden;
     overscroll-behavior: contain;
   }
@@ -465,8 +349,6 @@
       }
     }
   }
-  /* Scale the photo, not the <dialog>: a transform on the dialog would trap the fixed close
-     button inside the photo's box. Reduced motion drops the scale, leaving a plain fade. */
   dialog.lightbox img {
     max-height: var(--photo-max);
     border-radius: var(--radius);
@@ -484,11 +366,6 @@
       scale: 0.97;
     }
   }
-  /* The close button: in the window's top-right corner, as photo viewers put it, so it is in
-     one place whatever the photo's size and never covers it. Fixed, but inside the dialog, so it
-     is still in the top layer and the dialog keeps focus. A ghost icon button like the card's
-     links (2.25rem, the icon 1.25rem), on the scrim, so --on-scrim, not the page's colours; past
-     the safe-area insets, in case the page is ever drawn under a notch. */
   .lightbox-close {
     appearance: none;
     position: fixed;
@@ -499,7 +376,7 @@
     min-inline-size: 2.25rem;
     min-block-size: 2.25rem;
     padding: 0;
-    border: 1px solid transparent; /* forced colours draw it */
+    border: 1px solid transparent;
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--on-scrim);
@@ -507,7 +384,6 @@
     transition:
       background-color 120ms,
       scale 120ms var(--ease);
-    /* the site's ring is --tx-2, 1.7:1 on the scrim over the light page; WCAG asks 3:1 */
     outline-color: var(--on-scrim);
     @media (hover: hover) and (pointer: fine) {
       &:hover {
@@ -520,7 +396,6 @@
         scale: 0.96;
       }
     }
-    /* touch: a 44 x 44 hit area round the same button */
     @media (pointer: coarse) {
       &::before {
         content: '';
@@ -534,7 +409,6 @@
     height: 1.25rem;
   }
 
-  /* ---------- card ---------- */
   .card {
     padding: 3rem 0 0;
     @media (width >= 40rem) {
@@ -561,9 +435,6 @@
     color: var(--tx-2);
     line-height: 1.5;
   }
-  /* icons only: each link's name is in a .sr span (and its title, for a mouse), its hit box is
-     2.25rem (WCAG 2.5.8 asks 24px), and the row is pulled left so the first glyph lines up with
-     the avatar */
   .card-links {
     display: flex;
     flex-wrap: wrap;
@@ -603,20 +474,13 @@
     height: 1.25rem;
   }
 
-  /* ---------- home: the post list and the latest notes ---------- */
-  /* the card is followed by sections a line and a half apart, each under a small grey label
-     (.sec-h, styled with .sources h2) */
   .home-sec {
     margin-top: var(--space-section);
   }
-  /* "全部碎念 →": the inner pages' .back link, a line below the last note's time */
   .home-sec > .more {
     margin-top: var(--space-start);
   }
 
-  /* One heading per year; the rows under it carry only "11月12日". A group is set off by more
-     than the 0.5rem between rows. Everything stays in the column at every width, so the titles,
-     the notes below and the card share one left edge. */
   .post-years {
     display: grid;
     gap: 1.5rem;
@@ -625,19 +489,15 @@
     display: grid;
     gap: 0.5rem;
   }
-  /* the year a line of its own, like the "文章" label above it */
   .year-h {
     margin-bottom: 0.25rem;
   }
-  /* The date to the right of the title, on its first line. On the right, not above, so a post
-     is one line, not two. */
   .post-list li {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
   }
-  /* a post title in a list is .sources li.grown's: a link at weight 600 */
   .post-list-title {
     font-weight: 600;
     min-width: 0;
@@ -653,10 +513,8 @@
     font-size: var(--fs-small);
   }
 
-  /* ---------- the feed and its one thread lane ----------
-     The notes page. Home's latest notes are the compact feed (.t.compact, below). */
   .notes-feed {
-    margin-top: var(--space-start); /* below the h1, as .article sits below the back link */
+    margin-top: var(--space-start);
   }
   .row {
     display: grid;
@@ -671,13 +529,9 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--line-h);
   }
-  /* The year, on a day that starts one, is a label one line above the date, so the date stays
-     level with its note's first line (40rem up, below). It stays in the day's heading, so a
-     screen reader hears "2026 11月25日" once. */
   .day-date .year {
     display: block;
   }
-  /* phones: the date sits above the note, on one line */
   @media (width < 40rem) {
     .day-date .year {
       display: inline;
@@ -685,8 +539,6 @@
     .day-date .year::after {
       content: ' 年 ';
     }
-    /* a post's block has an edge, so the date above it gets the same gap as the meta line
-       below it: about 11px between the block's edge and the text on either side */
     .row.is-post .day-date {
       margin-bottom: 0.25rem;
     }
@@ -706,10 +558,6 @@
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius);
   }
-  /* Back from a note's page ("← 碎念" links to /notes/#n-<id>): that row lights up for a moment
-     to say "you were here", then fades out. A highlight that stayed read as a tap stuck on it,
-     in the hover colour, for as long as the #id was in the address. Colour only, so it runs
-     under reduced motion too. */
   .row:target .entry {
     animation: arrived 1.6s var(--ease) both;
   }
@@ -726,7 +574,6 @@
     margin-top: 0.625rem;
   }
 
-  /* the lane: a 1px line, and a dot level with the middle of the row's first line */
   .lane {
     --dot-y: calc(var(--line-h) / 2);
     grid-area: lane;
@@ -746,11 +593,11 @@
     display: none;
   }
   .lane.top::before {
-    top: var(--dot-y); /* newest end of a thread */
+    top: var(--dot-y);
   }
   .lane.bottom::before {
     bottom: auto;
-    height: var(--dot-y); /* where the thread began */
+    height: var(--dot-y);
   }
   .lane i {
     position: absolute;
@@ -778,15 +625,13 @@
   .lane.pass i {
     display: none;
   }
-  /* the thread only passes these notes by: dashed, so solid + dot = part of the thread */
   .lane.pass::before {
     background: repeating-linear-gradient(to bottom, var(--tx-faint) 0 3px, transparent 3px 8px);
     opacity: 0.7;
   }
 
-  /* articles are blocks, not a line of small print */
   .post-block {
-    --title-y: calc(1px + 0.75rem); /* border + top padding: where the title's line starts */
+    --title-y: calc(1px + 0.75rem);
     display: block;
     padding: 0.75rem var(--pad);
     text-decoration: none;
@@ -803,8 +648,6 @@
     display: block;
     font-weight: 600;
   }
-  /* the summary is the author's own words, shown in full like a note; only other sites' link
-     titles are ever cut short */
   .post-excerpt {
     display: block;
     margin-top: 0.25rem;
@@ -822,7 +665,6 @@
     .day-date {
       font-size: 1em;
     }
-    /* a post's dot and date sit level with the title inside its block */
     .row.is-post .lane {
       --dot-y: calc(1px + 0.75rem + var(--line-h) / 2);
     }
@@ -830,14 +672,11 @@
       padding-top: calc(1px + 0.75rem);
     }
   }
-  /* Wide screens: the date and the lane hang in the left margin, so notes, post blocks and
-     the card all start at the column's edge, like an article's text. */
   @media (width >= 64rem) {
     .row {
       display: block;
       position: relative;
     }
-    /* as a block, the entry's -0.5rem top margin would collapse through .body */
     .row .body {
       display: flow-root;
     }
@@ -848,9 +687,6 @@
       width: 6rem;
       text-align: right;
     }
-    /* The year hangs one line above the date and takes no line of the row.
-       It lands in the margin beside the gap above the row: the label's or the h1's for the
-       first row, the previous row's 2.25rem padding for later ones, which is more than a line. */
     .row.has-year .day-date {
       top: calc(-1 * var(--line-h));
     }
@@ -862,8 +698,6 @@
       width: 1.25rem;
     }
   }
-  /* Below wide screens the lane takes a column of its own. With no thread in the feed there is
-     nothing to draw in it, so the column goes and the notes line up with what is above them. */
   @media (width < 64rem) {
     .t:not(.has-lane) .row {
       grid-template-columns: 1fr;
@@ -878,11 +712,6 @@
       grid-template-columns: 5.5rem 1fr;
       grid-template-areas: 'date body';
     }
-    /* The date column's left edge is the h1's here, 2rem below it, so a year hung above would
-       sit on it. Instead the year takes a line of its own in the date column, and the row's
-       text starts on the date's line below it. The lane
-       runs through the year's line, so a thread stays unbroken, and its dot moves down a line
-       with the text. */
     .row.has-year {
       grid-template-rows: var(--line-h) auto;
     }
@@ -900,22 +729,11 @@
       --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
     }
   }
-  /* Home's latest notes: a short list, not a timeline. No day headings, no lane, nothing in the
-     margin; each note is its text and one meta line with its date and time. 1.5rem apart, as
-     the post list's year groups are: well clear of the 0.625rem between a note's text and its
-     meta line, so each note reads as one item, but not the notes page's 2.25rem, which spaces
-     out days. */
   .t.compact {
     display: grid;
     gap: 1.5rem;
   }
 
-  /* ---------- article and note pages ---------- */
-  /* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
-     page's end has no second one: it ends with the content, or the pager when there are
-     neighbours (.pager). Body size, not the small grey text: it is the page's navigation and the
-     first thing on it, not a note on the text, and the home card's name is this size too. Grey,
-     so the title below still leads. The arrow is the card's line icon, not a font's "←". */
   .back {
     display: inline-flex;
     align-items: center;
@@ -932,7 +750,6 @@
     &:active {
       color: var(--tx);
     }
-    /* touch: a 44px-tall hit area round the one line of text */
     @media (pointer: coarse) {
       position: relative;
       &::before {
@@ -953,14 +770,10 @@
     font-weight: 600;
     text-wrap: balance;
   }
-  /* A post's title a step up from the text, so the page opens with it rather than with what
-     looks like one more bold line. 1.4 (29.75px) holds a two-line title together; the body's
-     1.8 would set its lines as far apart as paragraphs. */
   .post-page > h1 {
     font-size: var(--fs-title);
     line-height: 1.4;
   }
-  /* the bigger title's lines sit closer, so the date gets a little more than the usual 0.25rem */
   .post-page > h1 + .date {
     margin-top: 0.375rem;
   }
@@ -969,8 +782,6 @@
     color: var(--tx-3);
     font-variant-numeric: tabular-nums;
   }
-  /* The feed's .entry box, which adds nothing to the layout: so a note's page transition moves
-     between two boxes of one size (src/lib/view-transitions.js) */
   .note-page .note {
     margin: -0.5rem -0.75rem;
     padding: 0.5rem 0.75rem;
@@ -979,7 +790,6 @@
     margin-top: 0.625rem;
   }
 
-  /* notes a post grew from; a note page's thread */
   .sources {
     margin-top: var(--space-section);
   }
@@ -1007,9 +817,6 @@
     margin-top: 0.125rem;
   }
 
-  /* The older and the newer post or note, as docs sites end a page: two cells side by side,
-     older left, newer right and right-aligned; stacked on phones. The whole cell is the link.
-     Bordered and unfilled, so it reads as the page's chrome, not one more box of content. */
   .pager {
     display: grid;
     gap: 0.75rem;
@@ -1019,7 +826,6 @@
     .pager {
       grid-template-columns: 1fr 1fr;
     }
-    /* a newer one alone still sits on the right, where it always is */
     .pager-next {
       grid-column: 2;
       text-align: end;
@@ -1055,11 +861,9 @@
     font-weight: 600;
   }
 
-  /* ---------- long-form prose ---------- */
   .prose {
     margin-top: var(--space-start);
   }
-  /* paragraphs and boxes (code, diff, table, demo, link card) all sit --flow apart */
   .prose > * + * {
     margin-top: var(--flow);
   }
@@ -1078,16 +882,11 @@
   .prose h3 + * {
     margin-top: var(--flow-tight);
   }
-  /* but a box right under a heading keeps --flow: a bordered frame 7.65px under the heading's
-     text looks stuck to it, where a paragraph's first line doesn't */
   .prose :is(h2, h3) + :is(.code-block, .code-pair, figure, .table-box, .links, astro-island) {
     margin-top: var(--flow);
   }
-  /* Each h2 and h3 is a link to itself (src/lib/rehype-heading-links.mjs), with no mark of its
-     own: it keeps the heading's colour and weight, and shows a faint underline only on hover. */
   .prose :is(h2, h3) {
-    scroll-margin-top: var(--line-h); /* a jump leaves a line above the heading */
-    /* room for the arrival band below, without moving the text */
+    scroll-margin-top: var(--line-h);
     margin-inline: -0.5rem;
     padding-inline: 0.5rem;
     border-radius: var(--radius-sm);
@@ -1103,8 +902,6 @@
       text-decoration-color: var(--tx-faint);
     }
   }
-  /* Arriving at #heading lights it for a moment and fades, as a row does on the notes page when
-     you come back to it (.row:target .entry). */
   .prose :is(h2, h3):target {
     animation: arrived 1.6s var(--ease) both;
   }
@@ -1113,7 +910,6 @@
     border-left: var(--rule);
     color: var(--tx-2);
   }
-  /* lists written in Markdown have no class; a demo's own lists are left alone */
   .prose ul:not([class]),
   .prose ol:not([class]) {
     padding-left: 1.25em;
@@ -1130,12 +926,6 @@
   .prose li::marker {
     color: var(--tx-3);
   }
-  /* Running text keeps default wrapping and flush-left alignment:
-     - Not text-wrap: pretty: WebKit (Safari and iOS browsers) balances the entire paragraph, so
-       on phones Chinese lines stop well short of the right edge instead of filling the column.
-     - Not text-align: justify: these posts mix Chinese with English words, code tokens and names
-       that don't break, so a line often ends 100px or more short, and justify spreads that slack
-       between characters (17px -> 21.5px a character in Chrome, looser in Safari and Firefox). */
   .prose figure > figcaption {
     color: var(--tx-3);
   }
@@ -1152,7 +942,6 @@
     background: var(--inline);
   }
 
-  /* inline code: monochrome, 0.875 of the text */
   .prose code {
     padding: 0.05em 0.35em;
     border: var(--border);
@@ -1161,37 +950,23 @@
     font-family: var(--mono);
     font-size: 0.875em;
   }
-  /* A single token stays whole: an inline-block moves to the next line as one piece, and only a
-     token longer than the line breaks, anywhere, so the page never runs wider than a 320px screen
-     (WCAG 1.4.10). Not white-space: nowrap: a token that starts with "-", like --popup-height,
-     can't move down after "、" (Unicode line breaking allows no break before a hyphen), so nowrap
-     pushed it past the column. line-height: normal keeps the box the size the inline one was. */
   .prose :not(pre, a) > code:not(.spaced) {
     display: inline-block;
     max-inline-size: 100%;
     overflow-wrap: anywhere;
     line-height: normal;
   }
-  /* code inside a link drops its box, as on Base UI's docs: the mono face says code, the
-     link's own underline says link, and nothing runs through a border. A heading's link has no
-     underline at rest, so code there keeps its box. */
   .prose a:not(.h-link) > code {
     padding: 0;
     border-color: transparent;
     background: none;
   }
-  /* inline code with spaces (a whole JSX tag) may wrap at its spaces; remark-blocks.mjs marks
-     it .spaced. A single token never splits. */
   .prose :not(pre) > code.spaced {
     white-space: normal;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
 
-  /* ---------- tables: a box like a labelled code block (prototype/table.md) ----------
-     The header row is the box's header bar: grey text over a --border. Rows are split by the
-     same line. Cells stay on one line, as a code line does, and the box scrolls sideways when
-     the table is wider than the column; the <table> inside keeps its table semantics. */
   .table-scroll {
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -1208,7 +983,6 @@
     text-align: start;
     white-space: nowrap;
   }
-  /* the first and last columns line up with a code block's text, --pad in from the border */
   .table-box :is(th, td):first-child {
     padding-inline-start: var(--pad);
   }
@@ -1225,13 +999,7 @@
   .table-box tbody tr + tr {
     border-top: var(--border);
   }
-  /* Markdown's |--:| and |:-:| come through as inline text-align, which beats the start above */
 
-  /* ---------- code blocks: the one place colour is allowed (Shiki, Pierre themes) ----------
-     Built by src/lib/code-block.mjs, as on Base UI's docs: a block with label="…" is a
-     <figure> whose <figcaption> is a 2.5rem header bar (label left, then the copy status and
-     the copy button right); a block without one, and a diff, has no header and no button, just
-     1rem of padding all round. */
   figure.code-block {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -1249,7 +1017,6 @@
   .code-block > pre {
     padding-block: 1rem;
     overflow-x: auto;
-    /* a sideways swipe at the end of the code doesn't become the browser's back gesture */
     overscroll-behavior-x: contain;
     font: var(--code-fs) / var(--code-lh) var(--mono);
     tab-size: 2;
@@ -1267,8 +1034,6 @@
     background: none;
     font-size: inherit;
   }
-  /* Each line is as wide as the box or the longest line, padded by --pad, so a highlighted
-     line's band runs edge to edge and keeps going when the block scrolls sideways. */
   .code-block .line {
     display: inline-block;
     min-width: 100%;
@@ -1277,7 +1042,6 @@
   .code-block .line.highlighted {
     background: var(--code-mark);
   }
-  /* Shiki writes both themes' colours on each token as --shiki-light and --shiki-dark */
   .astro-code span[style] {
     color: light-dark(var(--shiki-light), var(--shiki-dark));
   }
@@ -1290,14 +1054,11 @@
     overflow: hidden;
   }
 
-  /* The copy button: the demos' ghost icon button (24px, a transparent border so forced colours
-     draw it, --hover under a mouse), centred in the header, 0.5rem in from the box's edge. */
   .code-copy {
     appearance: none;
     position: relative;
     display: inline-grid;
     place-items: center;
-    /* at least 24px: content may grow the target, never shrink it */
     min-inline-size: 1.5rem;
     min-block-size: 1.5rem;
     margin: 0.5rem;
@@ -1311,7 +1072,6 @@
       background-color 120ms,
       color 120ms,
       scale 120ms var(--ease);
-    /* the ring sits just outside the button, inside the header */
     --focus-offset: 0px;
     &[data-copied] {
       color: var(--tx);
@@ -1328,7 +1088,6 @@
         scale: 0.96;
       }
     }
-    /* touch: a 44 x 44 hit area round the same 24px button, ending at the box's inner edge */
     @media (pointer: coarse) {
       &::before {
         content: '';
@@ -1352,9 +1111,6 @@
       scale 150ms var(--ease),
       filter 150ms ease;
   }
-  /* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused.
-     Stacked in one grid cell and crossfaded with a 2px blur and small scale (as the popover
-     viewport's text swap); reduced motion drops the scale and blur, leaving a plain fade. */
   .code-copy:not([data-copied]) .icon:not([data-icon='copy']),
   .code-copy[data-copied='done'] .icon:not([data-icon='done']),
   .code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
@@ -1366,9 +1122,6 @@
       filter: none;
     }
   }
-  /* "已复制" / "复制失败" left of the button for those 2s: small grey type like other meta, no
-     colour, so the words and the icon say it, not a green or red. Empty, it takes no room; it
-     is never display: none, which would take the live region out of the accessibility tree. */
   .code-status {
     font-size: var(--fs-small);
     line-height: 1.5;
@@ -1376,12 +1129,6 @@
     white-space: nowrap;
   }
 
-  /* Horizontal scroll fades for code blocks and tables: pure CSS, driven by the scroller's own
-     inline scroll position. Each fade is 0px when content fits or rests at that edge, and grows
-     proportionally up to --fade-size when more content hides off-edge. Because the mask lives on
-     the inner scroller, the outer box's border and --inline background stay untouched; no-clip
-     subtract also keeps any outline unclipped. Diffs repeat this inside their shadow root
-     (src/lib/diff.mjs). */
   @supports (animation-timeline: scroll(self inline)) {
     .code-block > pre,
     .table-scroll {
@@ -1423,8 +1170,6 @@
   }
 }
 
-/* Typed custom properties for the scroll fades above (and inside diff shadow roots): registered
-   at the top level so the browser interpolates them as lengths. */
 @property --fade-start {
   syntax: '<length>';
   inherits: false;
@@ -1436,12 +1181,6 @@
   initial-value: 0px;
 }
 
-/* ---------- page transitions ----------
-   Native cross-document view transitions (src/lib/view-transitions.js names the morphs). The
-   page itself only fades: the old one out quickly, the new one in a little slower. Firefox
-   doesn't do these and just navigates. Kept under reduced motion, which only fades too: the
-   script gives out no names then, so nothing moves.
-   The opt-in is an at-rule, not a style, so it stays outside the layers. */
 @view-transition {
   navigation: auto;
 }
@@ -1462,10 +1201,6 @@
       opacity: 0;
     }
   }
-  /* A post's title, list <-> h1, and a note, feed <-> its page, move to their new place. The
-     title's box is its text (a block h1 is as wide as the column, a list title as its words), so
-     both snapshots hold the same words. The h1's is 1.25 times the list's, and the morph scales
-     it evenly: a snapshot keeps its aspect ratio, so nothing stretches. */
   [data-vt='title'] {
     view-transition-name: post-title;
     display: block;
@@ -1479,9 +1214,6 @@
     animation-duration: 300ms;
     animation-timing-function: var(--ease);
   }
-  /* Old and new are the same text in the same type. A crossfade would show both at half
-     strength, a double image wherever the lines don't land exactly on each other. So the new
-     one is there in full from the start, on top, and the old one under it is gone in 90ms. */
   ::view-transition-old(post-title),
   ::view-transition-old(note) {
     animation: 90ms linear both vt-out;
@@ -1492,26 +1224,12 @@
     animation: none;
     mix-blend-mode: normal;
   }
-  /* Each snapshot is drawn as wide as the moving box and as tall as that makes it. The h1's
-     lines are 1.4 high, a list title's 1.8, so at one width the old one is the taller; hung from
-     the top, its text would sit a few pixels low and show as a second image while it fades.
-     Centred in the box, the two texts' middles meet. */
   ::view-transition-old(post-title),
   ::view-transition-new(post-title) {
     inset-block-start: 50%;
     translate: 0 -50%;
   }
 
-  /* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and
-     gentler animations, not none; keep opacity, drop movement). The one place this is decided:
-     only opacity and colour may transition (colour changes don't move), and Base UI's
-     opening/closing states keep their size and place, so a popup doesn't jump to its start
-     scale or offset before fading. (Only scale everywhere: a dialog is centred with translate,
-     so translate is reset just for a popover viewport's sliding content.) The motion layer is
-     the last one, so these win over every component and demo rule without !important; Base UI
-     sets none of these properties inline. display and overlay stay too: they don't move
-     anything, they only keep the lightbox shown, in the top layer, while it fades out. Its
-     ::backdrop isn't matched by *, so it keeps its own fade. */
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -1529,11 +1247,7 @@
   }
 }
 
-/* ---------- outside the layers ---------- */
-/* An island is an inline custom element by default; a demo is a block like a code block.
-   Astro puts `astro-island { display: contents }` in every page with an island, outside any
-   layer, where it would beat a layered rule; this one stays outside too and wins on
-   specificity. */
+/* ADR-0002: outside every @layer, so it beats Astro's display: contents */
 .prose > astro-island {
   display: block;
 }

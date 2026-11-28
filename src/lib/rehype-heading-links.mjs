@@ -1,8 +1,3 @@
-// A post's h2 and h3 become links to themselves, so a section's address can be copied from its
-// heading: <h2 id="x"><a class="h-link" href="#x">…</a></h2>. No mark is added; style.css shows
-// the underline on hover. Runs after rehypeHeadingIds (astro.config.mjs), which gives the ids.
-// Notes are left alone, and a heading that already holds a link is skipped: links don't nest.
-
 const hasLink = (node) =>
   (node.children ?? []).some((c) => c.type === 'element' && (c.tagName === 'a' || hasLink(c)))
 

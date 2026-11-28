@@ -1,29 +1,6 @@
-// Before/after of the same code as a diff, rendered at build time by @pierre/diffs. The output
-// is declarative shadow DOM, so no client script is loaded for it.
+// @ts-check
 import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 
-// Inside the diff's shadow root: the site's code-block colours and type (the tokens inherit
-// through the shadow boundary, so phones get the smaller code size and padding too), and no
-// file header, whose icon and +/- counts would put colour outside the code.
-//
-// Laid out like a plain code block (prototype/diff-review.md): the code starts at --pad, the
-// +/- sits centred in that left padding, and there is 1rem above and below. Like a pre, no
-// room is kept for a scrollbar (the library keeps some, which only showed as uneven spacing).
-// No line numbers (a unified diff mixes old and new ones), so the gutter, which is left 4px
-// wide for the 'bars' indicator we don't use, is hidden.
-//
-// Line height and scrollbar match a code block (style.css): the same --code-lh, a scrollbar
-// in the site's grey at the system's width (auto: the library asks Firefox for a thin one,
-// too small a target for some hands; the colour is said again because the library sets its
-// own, which beats the one inherited from :root), shown only when a line is too long (the
-// library's overflow-x: scroll would draw an empty track on systems with classic
-// scrollbars), and a sideways swipe at its end doesn't turn into the browser's back gesture.
-// A diff has no title, so, like a code block without one, no header and no copy button.
-//
-// When a line is longer than the box, [data-code] scrolls and browsers make it a Tab stop.
-// style.css's focus rule can't reach into the shadow root and the library sets outline: none,
-// so the site's ring goes on the host, where it sits like a code block's: outside the
-// border, following its radius (the host's overflow: hidden would clip one on the code).
 const CSS = `
 :host {
   --diffs-light-bg: var(--inline);
@@ -82,8 +59,8 @@ const CSS = `
   }
 }`
 
-/** A <figure class="diff"> holding the diff. */
-export async function renderDiff({ before, after, lang }) {
+/** @param {{ before: string, after: string, lang?: string }} diff */
+const prerender = async ({ before, after, lang }) => {
   const name = `code.${lang || 'txt'}`
   const { prerenderedHTML } = await preloadMultiFileDiff({
     oldFile: { name, contents: before.replace(/\n?$/, '\n') },
@@ -99,5 +76,11 @@ export async function renderDiff({ before, after, lang }) {
       unsafeCSS: CSS,
     },
   })
+  return prerenderedHTML
+}
+
+/** @param {{ before: string, after: string, lang?: string }} diff */
+export async function renderDiff(diff) {
+  const prerenderedHTML = await prerender(diff)
   return `<figure class="diff"><diffs-container><template shadowrootmode="open">${prerenderedHTML}</template></diffs-container></figure>`
 }

@@ -1,7 +1,3 @@
-// "删一张试试": the same three cards twice, in a row. In one the dialogs live inside each card
-// and die with it; in the other one Root per dialog lives on the list and cards open it through
-// a handle. Layout: prototype/grid.md.
-
 import { AlertDialog } from '@base-ui/react/alert-dialog'
 import { Button } from '@base-ui/react/button'
 import { Dialog } from '@base-ui/react/dialog'
@@ -18,9 +14,6 @@ interface Item {
   name: string
 }
 
-// Three cards, the fewest that show every place focus can go after a delete: the card on the
-// right (delete the middle one), the card on the left (delete the last one), the list (delete
-// them all).
 const ITEMS: Item[] = [
   { id: 'a', name: '周报草稿' },
   { id: 'b', name: '读书笔记' },
@@ -44,7 +37,7 @@ export default function DeleteDemo() {
   const reset = (next: Version = version) => {
     setVersion(next)
     setItems(ITEMS)
-    setRound((r) => r + 1) // fresh components, so nothing carries over between versions
+    setRound((r) => r + 1)
   }
   const remove = (id: string) => setItems((list) => list.filter((i) => i.id !== id))
 
@@ -57,14 +50,11 @@ export default function DeleteDemo() {
 
   return (
     <div ref={root}>
-      {/* The two versions are two views of the same list: tabs, with the list as their panel. */}
       <Tabs.Root value={version} onValueChange={(value) => reset(value as Version)}>
         <Frame
           top={<VersionTabs versions={VERSIONS} />}
           stage={
             <>
-              {/* Not a tab stop of its own: it always holds the cards' buttons, or the list,
-                  so Tab goes from the tabs straight to the first "更多" (WAI-ARIA APG). */}
               <Tabs.Panel value="inline" tabIndex={-1}>
                 {version === 'inline' && list('inline')}
               </Tabs.Panel>
@@ -87,8 +77,6 @@ export default function DeleteDemo() {
   )
 }
 
-// ---------- shared pieces ----------
-
 interface MoreMenuProps {
   item: Item
   onEdit: () => void
@@ -108,7 +96,6 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
         <MoreIcon />
       </Menu.Trigger>
       <Menu.Portal>
-        {/* the button is at the card's right edge: the menu lines up with it there */}
         <Menu.Positioner sideOffset={4} align="end">
           <Menu.Popup className={styles.MenuPopup} data-demo-popup="" data-focus-label="打开的菜单">
             <Menu.Item className={styles.Item} onClick={onEdit} data-focus-label="菜单里的“编辑”">
@@ -124,7 +111,6 @@ function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
   )
 }
 
-/** Three dots, in the text colour. Decorative: the button's name is its aria-label. */
 function MoreIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -141,10 +127,6 @@ function EditPopup({ item }: { item: Item }) {
       <Dialog.Backdrop className={styles.Backdrop} />
       <Dialog.Popup className={styles.Dialog} data-demo-popup="">
         <Dialog.Title className={styles.DialogTitle}>编辑</Dialog.Title>
-        {/* Dialog.Close renders a native <button> and accepts type="submit", so Enter in the
-            input clicks it (implicit submission) and closes the dialog with no callback prop;
-            onSubmit just prevents navigation. (A real form with validation or async save would
-            close in onSubmit instead.) */}
         <form onSubmit={(event) => event.preventDefault()}>
           <input
             className={styles.Input}
@@ -206,8 +188,6 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
   )
 }
 
-// ---------- version 1: the dialogs are written inside each card ----------
-
 function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
   return (
     <ul role="list" className={styles.Grid}>
@@ -229,21 +209,17 @@ function InlineCard({ item, onRemove }: { item: Item; onRemove: (id: string) => 
         <EditPopup item={item} />
       </Dialog.Root>
       <AlertDialog.Root open={dialog === 'delete'} onOpenChange={() => setDialog(null)}>
-        {/* the data refreshes and this card, with its dialog, is gone at once */}
         <DeletePopup item={item} onConfirm={() => onRemove(item.id)} />
       </AlertDialog.Root>
     </li>
   )
 }
 
-// ---------- version 2: one Root per dialog on the list, opened through handles ----------
-
 function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
   const [editDialog] = useState(() => Dialog.createHandle<Item>())
   const [deleteDialog] = useState(() => AlertDialog.createHandle<Item>())
   const list = useRef<HTMLUListElement>(null)
   const moreButtons = useRef(new Map<string, HTMLElement>())
-  // Set when a card is deleted: where focus goes once its "更多" button is gone.
   const focusAfterDelete = useRef<string | null>(null)
 
   const confirmDelete = (item: Item) => {
@@ -282,9 +258,6 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
             <DeletePopup
               item={payload}
               onConfirm={() => confirmDelete(payload)}
-              // Cancelled: the default, back to "更多". Deleted: that button is gone, so the
-              // next card's (the one on the right, else the left), or the list itself when
-              // nothing is left.
               finalFocus={() => {
                 const target = focusAfterDelete.current
                 focusAfterDelete.current = null

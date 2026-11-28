@@ -3,18 +3,6 @@ import { fromHtml } from 'hast-util-from-html'
 import { toHtml } from 'hast-util-to-html'
 import { toText } from 'hast-util-to-text'
 
-// A post's HTML as the page has it, made fit for a feed reader, which has none of the page's
-// CSS, scripts or SVG sprite and drops <template> (so declarative shadow DOM) altogether:
-//
-//   <astro-island> (a demo)        -> a line pointing to the demo on the page
-//   <figure class="diff">          -> the diff as plain text in a <pre>, +/- in front of the lines
-//   .code-copy, .code-status,      -> gone: the copy button, its message and sprite icons do
-//   svg.icon                          nothing there
-//   <script>, <style>, <link>      -> gone
-//   Shiki's <pre>                  -> a bare <pre><code class="language-…">: its colours are only
-//                                     CSS variables for style.css, so they are dropped
-//   src="/…", href="/…"            -> absolute
-
 const h = (tagName: string, properties: Element['properties'], children: ElementContent[]) =>
   ({ type: 'element', tagName, properties, children }) satisfies Element
 const text = (value: string) => ({ type: 'text' as const, value })
@@ -34,9 +22,6 @@ function* elements(node: Root | Element): Generator<Element> {
   }
 }
 
-// @pierre/diffs (diff.mjs) marks every code line with data-line-type: context,
-// change-addition or change-deletion. Those are the lines; the gutter repeats them as numbers.
-// If an upgrade renames them, the build fails here rather than the feed losing the diff.
 const MARK: Record<string, string> = {
   context: ' ',
   'change-addition': '+',
@@ -68,10 +53,8 @@ export function forFeed(html: string, { site, page }: { site: string; page: stri
     if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//'))
       node.properties[name] = new URL(value, site).href
   }
-  // the nearest heading above a demo, so the link lands next to it
   let anchor = ''
 
-  // Shiki puts the language on <pre data-language>; readers that highlight look on <code>.
   const plainPre = (pre: Element) => {
     const lang = pre.properties.dataLanguage
     pre.properties = {}

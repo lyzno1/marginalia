@@ -1,5 +1,4 @@
 ---
-// A note's optional links and images, under its text.
 import { Image } from 'astro:assets'
 import { fullImage, IMAGE_QUALITY, imageItem, linkCard, type Note } from '../lib/content'
 
@@ -9,11 +8,6 @@ const images = await Promise.all(
   note.data.images.map(imageItem).map(async (img) => ({ ...img, full: (await fullImage(img.src)).src })),
 )
 const n = images.length
-// Thumbnails are cut to the box they fill (style.css, .gallery): 4:3 for one image, square for
-// more, so the file holds only what shows. sizes is that box's width, from the same rules: the
-// column is 100vw minus 1rem gutters on a phone (1.5rem from 40rem), 680px (42.5rem) at most;
-// one image is at most 22rem, two or four share at most 28rem, three share the column, with
-// 0.375rem gaps. The widths cover these at 1x to 3x.
 const [width, height] = n === 1 ? [1080, 810] : [1080, 1080]
 const sizes =
   n === 1
@@ -29,10 +23,6 @@ const sizes =
     ))}
   </div>
 )}
-{/* The button's label is its name, read in place of the photo's alt, so it carries the alt:
-    "看大图：…". The lightbox (Base.astro) copies the alt to the large photo. */}
-{/* data-full is the large copy's address; the lightbox loads it only when opened. The button
-    opens it with no script of its own (command="show-modal"). */}
 {n > 0 && (
   <div class={`gallery n${n}`}>
     {images.map((img) => (

@@ -8,8 +8,6 @@ import { loadSite, monthDay, postHref, type Item } from '../lib/content'
 
 const { items, rows } = await loadSite()
 
-// Every post, newest first, under one heading per year; a row's date is only "11月12日".
-// Past 10 posts this becomes the latest 10 and a "全部文章 →" link to a /posts/ page.
 type PostItem = Extract<Item, { kind: 'post' }>
 const years: { y: number; posts: PostItem[] }[] = []
 for (const item of items) {
@@ -19,8 +17,6 @@ for (const item of items) {
   else years.push({ y: item.stamp.y, posts: [item] })
 }
 
-// The latest 3 notes as a short list: no lane, no day headings (see Feed and loadSite().rows).
-// "全部碎念 →" only when the notes page holds more than these.
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3), { lanes: false })
 ---

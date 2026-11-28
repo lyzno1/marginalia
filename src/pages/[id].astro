@@ -17,7 +17,6 @@ const { Content } = await render(item.entry)
 const sources = (data.from ?? [])
   .map((id) => noteById.get(id)!)
   .sort((a, b) => (a.id < b.id ? -1 : 1))
-// items run newest first, so the older post is the next one down the list
 const posts = items.filter((i) => i.kind === 'post')
 const at = posts.findIndex((p) => p.id === item.id)
 const side = (p?: Extract<Item, { kind: 'post' }>) => p && { href: postHref(p.id), title: p.entry.data.title }

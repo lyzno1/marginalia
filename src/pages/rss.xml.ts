@@ -20,9 +20,6 @@ import { forFeed } from '../lib/feed'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
-// A post goes into the feed in full: rendered the way its page renders it (an .mdx post's
-// demos included, which is what the React renderer is for), then cut down for a reader by
-// forFeed(). The Container API is how an endpoint renders a collection entry's <Content />.
 const container = await experimental_AstroContainer.create({
   renderers: await loadRenderers([mdxRenderer(), reactRenderer()]),
 })
@@ -44,7 +41,6 @@ export async function GET(context: APIContext) {
     ),
   )
 
-  // items are newest first; the self link is what the W3C feed validator asks for
   const lastBuild = items.length ? toDate(items[0].stamp) : new Date()
   return rss({
     title: site.name,
@@ -71,7 +67,6 @@ export async function GET(context: APIContext) {
         const links = data.links
           .map(linkCard)
           .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
-        // the large copy, as the lightbox opens it
         const images = await Promise.all(
           data.images.map(imageItem).map(async (i) => {
             const { src } = await fullImage(i.src)
@@ -80,7 +75,6 @@ export async function GET(context: APIContext) {
         )
         return {
           title: excerpt(item.entry.body ?? ''),
-          // feed readers want a description ahead of content:encoded (W3C validator)
           description: excerpt(item.entry.body ?? '', 80),
           link: noteHref(item.id),
           pubDate: toDate(item.stamp),

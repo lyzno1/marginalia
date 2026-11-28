@@ -1,17 +1,12 @@
 {
   "name": "marginalia",
   "compatibility_date": "2026-11-25",
-  // Served only at the custom domain; www.yyh.moe redirects here through a zone rule.
   "routes": [{ "pattern": "yyh.moe", "custom_domain": true }],
-  // No *.workers.dev address and no per-version preview URLs: the site has one address.
   "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": "./dist",
-    // A missing path gets dist/404.html with status 404.
     "not_found_handling": "404-page",
-    // The default, stated because it matches Astro's trailingSlash: 'always':
-    // foo/index.html is served at /foo/ and /foo redirects there.
     "html_handling": "auto-trailing-slash",
   },
 }

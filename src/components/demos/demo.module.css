@@ -1,25 +1,11 @@
-/* Demos inside posts, built from Base UI parts and styled like the rest of the site: one
-   type size, the site's colour variables, no accent. Popups are portalled to <body>, so all
-   of this is a CSS Module (hashed global classes), never an .astro scoped style.
-
-   Motion follows the Base UI docs' examples: short ease-out transitions on opacity and a
-   small scale, driven by data-starting-style / data-ending-style, growing from
-   --transform-origin. With reduced motion style.css keeps only the opacity transitions, so
-   popups fade in and out without moving or scaling. */
-
-/* The site's layer order, as style.css declares it. Repeated here so the order holds whichever
-   stylesheet the browser reads first: the first declaration fixes it. */
 @layer reset, base, components, motion;
 
 @layer components {
-  /* ---------- frame: stage on top, a strip of controls and status below ---------- */
   .Frame {
-    /* border, radius and background: the shared box rule in style.css ([data-demo-frame]) */
     container: frame / inline-size;
     overflow: clip;
   }
   .Stage {
-    /* the cards size themselves to the room the stage has, not to the window */
     container: stage / inline-size;
     padding: 1.25rem var(--pad);
     background: var(--bg);
@@ -42,15 +28,12 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---------- buttons (Base UI Button, Menu.Trigger, Dialog.Close) ---------- */
   .Button {
     appearance: none;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    /* a minimum, not a height: text spaced wider by the reader (WCAG 1.4.12) grows the button
-       instead of being clipped. The same for menu items and the text field. */
     min-block-size: 2rem;
     padding: 0 0.75rem;
     border: var(--border);
@@ -115,9 +98,6 @@
     }
   }
 
-  /* ---------- focus: the ring itself is style.css's ---------- */
-  /* No ring on popups, which are already the visible context, or on menu items, whose
-     highlight background shows focus. */
   .MenuPopup,
   .Item,
   .Dialog,
@@ -125,7 +105,6 @@
     outline: none;
   }
 
-  /* ---------- versions as tabs (Base UI Tabs), above the stage ---------- */
   .Top {
     padding: 0.5rem var(--pad);
     background: var(--inline);
@@ -153,7 +132,6 @@
     font: inherit;
     cursor: default;
     transition: color 120ms;
-    /* tabs sit 2px apart in the list, so the usual 2px offset would touch the neighbour */
     --focus-offset: 0px;
     &[data-active] {
       color: var(--tx);
@@ -167,10 +145,6 @@
       color: var(--tx);
     }
   }
-  /* the selected tab's background slides to the newly selected one */
-  /* The narrowest phones (320): the two tabs take 262px and the frame leaves 254 inside its
-     padding. The strips above and below the stage come in to 12px, the tabs to 8px a side,
-     so each label stays on one line (258px in 262). */
   @container frame (width < 18.5rem) {
     .Top,
     .Bar {
@@ -188,14 +162,7 @@
     box-sizing: border-box;
     width: var(--active-tab-width);
     height: var(--active-tab-height);
-    /* Move via translate on the compositor rather than animating left; width still transitions
-       because the indicator keeps a 1px WCAG border (scaleX would distort the vertical edges,
-       and clip-path would clip the border away). */
     translate: var(--active-tab-left) 0;
-    /* The --hover background alone is 1.1:1 on the list, too faint to show which tab is
-       selected; the border is a control's, 3:1 or more on the list's --bg and on the --hover
-       inside it (WCAG 1.4.11). Forced colors drop the background but draw this border, so the
-       selected tab keeps a box there too. */
     border: 1px solid var(--control-border);
     border-radius: var(--radius-xs);
     background: var(--hover);
@@ -204,10 +171,6 @@
       width 200ms var(--ease);
   }
 
-  /* ---------- the cards: three in a row, each one row high ----------
-     A card is 1 border + 8 padding + 68 name (four 17px characters) + 4 gap + 24 button
-     + 4 padding + 1 border = 110px. On a desktop the grid stops at 3 x 8rem + 2 gaps = 396px,
-     centred in the stage. Design and measurements: prototype/grid.md. */
   .Grid {
     --card-h: 3rem;
     --card-pad-end: 0.25rem;
@@ -221,8 +184,6 @@
     list-style: none;
     border-radius: var(--radius-sm);
   }
-  /* With every card deleted the grid keeps one card's height, so focus landing on it shows a
-     ring around a visible box and the frame doesn't jump. */
   .Grid:empty {
     min-height: var(--card-h);
   }
@@ -243,10 +204,6 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
-  /* Phones: the stage's padding leaves 343px at 375 and 288px at 320, not enough for three
-     110px cards. The grid takes the stage's padding but 4px, the gaps and the card padding
-     shrink, and the name sits right against the button's empty edge (the dots are inset
-     6px in it): a card needs 1 + 4 + 68 + 24 + 2 + 1 = 100px, and 320 gives 101.3. */
   @container stage (width < 24rem) {
     .Grid {
       --card-pad-end: 0.125rem;
@@ -259,15 +216,10 @@
       gap: 0;
       padding-inline-start: 0.25rem;
     }
-    /* the 4px gap: a 2px ring 1px out keeps clear of the neighbour and the screen edge */
     .CardTrigger {
       --focus-offset: 1px;
     }
   }
-  /* Below 360 (a 274px stage at 340, 254 at 320) three 100px cards with a button no longer fit
-     even with the stage's padding taken: 3 x 100 + 2 x 4 = 308px, against 298 and 278. The
-     cards with a button go two to a row, back inside the stage's padding (125px at 320), so no
-     name breaks; the details cards, names only, still fit three (68px in 90). */
   @container stage (width < 17.75rem) {
     .Grid:has(> .Card) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -275,8 +227,6 @@
     }
   }
 
-  /* "更多" as an icon button. Ghost: no box until hovered or open, so a card reads as a name,
-     not a box in a box. 1.5rem is WCAG 2.5.8's 24px minimum. */
   .IconButton {
     appearance: none;
     position: relative;
@@ -287,7 +237,6 @@
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
-    /* transparent, so forced colors still draw the button's outline */
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
     background: none;
@@ -297,7 +246,6 @@
       background-color 120ms,
       color 120ms,
       scale 120ms var(--ease);
-    /* the ring sits just outside the button, inside the card's padding */
     --focus-offset: 0px;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
@@ -315,9 +263,6 @@
         scale: 0.96;
       }
     }
-    /* Touch: a 44 x 44 hit area around the same 24px button. It ends at the card's inner edge
-       on the right and reaches left over the name, never past the card: 44px fits the card's
-       46px inner height. */
     @media (pointer: coarse) {
       &::before {
         content: '';
@@ -329,7 +274,6 @@
     }
   }
 
-  /* the details demo: the whole card is the trigger, the same size */
   .CardTrigger {
     appearance: none;
     display: flex;
@@ -366,7 +310,6 @@
     }
   }
 
-  /* ---------- menu ---------- */
   .MenuPopup {
     box-sizing: border-box;
     min-width: 7.5rem;
@@ -405,7 +348,6 @@
   .Item:active {
     background: var(--line);
   }
-  /* items have no ring, and forced colors drop the highlight background: use the system's */
   @media (forced-colors: active) {
     .Item:is([data-highlighted], :active) {
       forced-color-adjust: none;
@@ -414,10 +356,6 @@
     }
   }
 
-  /* ---------- dialogs ---------- */
-  /* As Base UI's own dialog demos: iOS 26+ Safari draws the page under its toolbars, which a
-     fixed backdrop leaves uncovered, so there (the only engine with -webkit-touch-callout) it is
-     absolute against the relative body; min-height covers a page shorter than the screen. */
   .Backdrop {
     position: fixed;
     inset: 0;
@@ -470,13 +408,11 @@
     min-block-size: 2.25rem;
     margin-top: 0.75rem;
     padding: 0 0.625rem;
-    /* a text field's edge is what shows it is one, so it is a control's, at 3:1 (style.css) */
     border: 1px solid var(--control-border);
     border-radius: var(--radius-control);
     background: var(--inline);
     color: var(--tx);
     font: inherit;
-    /* cover the 1px border instead of floating 2px outside it, so focus is one ring, not two */
     --focus-offset: -1px;
   }
   .Actions {
@@ -486,19 +422,6 @@
     margin-top: 1.25rem;
   }
 
-  /* ---------- details popover: one popup that slides between triggers ----------
-     Times and distances are measured, not picked (prototype/popover.md):
-     open      150ms, opacity and a small scale, from the trigger (as the menu and dialogs)
-     close     100ms, faster than opening
-     slide     the positioner's top/left and the popup's width/height, 200ms: the popup lands
-               ~130ms after the pointer stops (350ms, Base UI's example, needs ~230ms and
-               trails a card and a half behind the pointer)
-     content   a crossfade that only hints at the direction: slides 0.75rem (12px; 30%, Base
-               UI's 64-73px, cut from old to new text within ~40ms with a 100ms fade and read
-               as a flicker). The new text fades in over the whole 200ms, the old out in
-               120ms, with plain ease, so they never sit at half opacity together; a 2px blur
-               on both blends the overlap (Emil Kowalski's crossfade)
-     keyboard  Enter/Space opens and Esc closes with data-instant: no animation */
   .Positioner {
     width: var(--positioner-width);
     height: var(--positioner-height);
@@ -519,9 +442,9 @@
     box-shadow: var(--float-shadow);
     transform-origin: var(--transform-origin);
     transition:
+      opacity 150ms var(--ease),
       width 200ms var(--ease),
       height 200ms var(--ease),
-      opacity 150ms var(--ease),
       scale 150ms var(--ease);
   }
   .Popover[data-starting-style],
@@ -548,8 +471,6 @@
     translate: 0;
     opacity: 1;
     filter: none;
-    /* opacity first: under reduced motion style.css keeps only opacity, which then takes the
-       first duration */
     transition:
       opacity 200ms ease,
       translate 200ms var(--ease),
@@ -558,9 +479,6 @@
   .Viewport [data-previous] {
     transition-duration: 120ms, 200ms, 120ms;
   }
-  /* Base UI also marks the viewport data-instant="trigger-change" once a move ends, and under
-     reduced motion (nothing on the positioner to wait for) in the same frame the swap starts:
-     only the keyboard's instant opens skip the fade */
   .Viewport[data-instant]:not([data-instant='trigger-change']) [data-current],
   .Viewport[data-instant]:not([data-instant='trigger-change']) [data-previous] {
     transition: none;
@@ -569,7 +487,6 @@
   .Viewport [data-previous][data-ending-style] {
     opacity: 0;
     filter: blur(2px);
-    /* reduced motion keeps only the fade (style.css): no blur either, which wouldn't transition */
     @media (prefers-reduced-motion: reduce) {
       filter: none;
     }
@@ -597,9 +514,6 @@
     color: var(--tx-2);
   }
 
-  /* ---------- a small console: page links on the left, the page on the right (NavigationDemo)
-     The page area holds two lines, a title and a sentence; the skeleton draws the same two lines
-     as bars, so switching between them moves nothing. */
   .Console {
     display: grid;
     grid-template-columns: 6rem minmax(0, 1fr);

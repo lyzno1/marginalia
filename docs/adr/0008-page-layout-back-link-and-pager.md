@@ -1,0 +1,33 @@
+# 0008. Page layout: page end, home lists, back link, arrival highlight and pager
+
+Status: Accepted
+
+## Context
+
+Home, the notes feed, posts and note pages share one column ([0004](0004-type-scale-and-rhythm.md)). There is no header or footer; each page starts with a way back and ends with its content or its neighbours. The feed's own lane and dates are in [0016](0016-notes-feed-threads-and-lanes.md).
+
+## Decision
+
+- Page end: with no footer, `.page`'s bottom padding (4rem, 6rem from 40rem up, plus the safe-area inset) is where every page ends. It is enough room that the last item reads as the end, not as cut off.
+- Home post list: one heading per year (`.year-h`), and rows carry only "11月12日". Year groups are 1.5rem apart, more than the 0.5rem between rows. Everything stays in the column at every width, so titles, notes and the card share one left edge. The date sits to the right of the title on its first line, so a post is one line, not two.
+- Home latest notes (`.t.compact`): a short list under its own "碎念" heading, not a timeline: no day headings and no lane ([0016](0016-notes-feed-threads-and-lanes.md)), nothing beside the text. Each note's date goes in its time link instead and reads "6月14日 18:03", with the year only on a note from a different year than the newest one (the same way the post list's year labels change only between groups). Notes are 1.5rem apart, as the year groups: well clear of the 0.625rem between a note's text and its meta line, so each note reads as one item, but not the feed's 2.25rem, which spaces out days.
+- Back link (`.back`): above every page but home. Home's "全部碎念 →" (`.back.more`, spaced by `.home-sec > .more`) looks the same. The page's end has no second one; it ends with the content or the pager. It is body size, not small text, because it is the page's navigation and its first item, and the home card's name is this size too. It is grey so the title below leads. The arrow is the card's line icon (`#i-arrow-left` / `#i-arrow-right`), not a font "←".
+- Arrival: the back link from a note's page ("← 碎念") goes to `/notes/#n-<id>`, and that row lights up in `--hover` and fades out over 1.6s (`.row:target .entry`, `@keyframes arrived`). A highlight that stayed read as a stuck tap for as long as the `#id` was in the address. It changes colour only, so it runs under reduced motion. Prose headings reuse it ([0004](0004-type-scale-and-rhythm.md)).
+- Pager (`src/components/Pager.astro`): a post or note page ends with its older and newer neighbours, as docs sites do.
+  - Two cells, older left, newer right and right-aligned; stacked on phones. The whole cell is the link. Bordered and unfilled, so it reads as page chrome, not content. A newer one alone still sits in the right column.
+  - A missing side is left out; with neither, nothing is drawn and the page ends with its own content (the back link above is the way home).
+  - `prev` is older and `next` is newer. Items run newest first, so the older item is at index + 1 in both `src/pages/[id].astro` and `src/pages/notes/[id].astro`.
+  - Note neighbours are named by the same excerpt their own page uses as its heading. Post titles are bold everywhere, so the post pager passes `bold`; note excerpts are plain.
+  - The `aria-label` names what the items are neighbours of ("相邻文章", "相邻碎念"), without "导航", because the `nav` role already says that. A visually hidden colon after the word makes a link read "上一篇：标题", not "上一篇标题".
+- Note page: `.note-page .note` copies the feed `.entry` box (a negative margin plus equal padding, adding nothing to layout), so a note's view transition moves between two boxes of one size ([0020](0020-cross-document-view-transitions-and-prerendering.md)).
+
+## Consequences
+
+Reversing item order breaks the prev/next index arithmetic in both page files. Removing the hidden colon runs word and title together for screen readers. Changing the `.entry` box without `.note-page .note` makes the note's morph change size.
+
+## Where
+
+- `src/style.css`: `.page`, `.home-sec`, `.post-years`, `.post-list`, `.year-h`, `.t.compact`, `.entry`, `.row:target .entry`, `@keyframes arrived`, `.back`, `.home-sec > .more`, `.pager*`, `.note-page .note`
+- `src/components/Feed.astro`: `when`
+- `src/components/Pager.astro`
+- `src/pages/index.astro`, `src/pages/notes/index.astro`, `src/pages/[id].astro`, `src/pages/notes/[id].astro`, `src/pages/404.astro`

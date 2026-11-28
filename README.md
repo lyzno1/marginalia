@@ -20,14 +20,14 @@ yyh 的个人网站：<https://yyh.moe>
 - 不用强调色，彩色只出现在代码里。跟着系统深浅色走，不放切换按钮。
 - 首页的东西都在这一栏里，不往页边伸。只有 `/notes/` 在宽屏上把日期和线挂在左边页边。
 - 名片上的链接只放图标（GitHub、X、Telegram、邮箱、RSS），图标都是同一种线稿，名字给读屏软件和鼠标悬停看。返回链接和“全部碎念”的箭头也是这套线稿，不用字体里的 ← →。
-- 换页时整页淡入淡出；文章标题从列表移到文章页的标题，碎念从流移到它自己的页（浏览器自带的跨页 view transition，Firefox 直接跳转）。上一篇 / 下一篇之间只淡入淡出，标题不动。
-- 正文左对齐，不两端对齐：中英文和代码混排，两端对齐会把行尾的空当摊进字距里，字被拉松。也不用 `text-wrap: pretty`：Safari 会整段一起调，手机上中文行没填满就换行。
+- 换页时整页淡入淡出；文章标题从列表移到文章页的标题，碎念从流移到它自己的页（浏览器自带的跨页 view transition，[0020](docs/adr/0020-cross-document-view-transitions-and-prerendering.md)）。上一篇 / 下一篇之间只淡入淡出，标题不动。
+- 正文左对齐，不两端对齐，也不用 `text-wrap: pretty`（[0007](docs/adr/0007-long-word-wrapping.md)）。
 - 长网址、长单词在行内断开，320px 宽的屏幕也不会左右滚动。代码块和表格放不下时在框里横向滚动，还有内容的那一侧边缘渐隐，滚到头就没有。
 - 手机上不用系统的点按灰块：能点的东西都有自己的按下效果（链接的下划线变清楚，按钮底色加重、稍微缩小），手指一碰就出现。悬停效果只给鼠标，手机上点过不会停在悬停色。页面四周和看大图时的关闭按钮避开刘海和底部横条。
-- 碎念的图片点开看大图：淡入淡出，照片稍微放大一点。Safari 还不支持拦住大图背后的页面滚动，没用锁住整页的老办法绕过去。
+- 碎念的图片点开看大图：淡入淡出，照片稍微放大一点。不锁住大图背后的页面滚动（[0018](docs/adr/0018-note-photos-and-lightbox.md)）。
 - 焦点框只在键盘操作时出现；系统开了减弱动态效果时，什么都不移动，只保留淡入淡出。
 
-每个决定的来由和量出来的数，记在 [`prototype/`](prototype/)：[`proposal.md`](prototype/proposal.md) 是最初的总体设计，其余 `*.md` 是之后每次改动的依据，`*.html` 是能打开操作的原型。记录里和现在不一样的地方，开头都注明了。
+上面每条为什么这样做，记在 [`docs/adr/`](docs/adr/)（代码里的注释只能指向 ADR，见 [0001](docs/adr/0001-comments-only-point-to-adrs.md)）。设计稿和当时的讨论记在 [`prototype/`](prototype/)：[`proposal.md`](prototype/proposal.md) 是最初的总体设计，其余 `*.md` 是之后每次改动的依据，`*.html` 是能打开操作的原型。记录里和现在不一样的地方，开头都注明了。
 
 ## 目录
 
@@ -41,8 +41,10 @@ src/layouts/        页面外壳：<head>、图标、复制按钮和代码块滚
 src/components/     碎念的流、链接卡片和图片、上一篇 / 下一篇、交互演示
 src/lib/            内容读取、代码块和 diff、RSS 全文、换页动画
 src/style.css       全站样式和设计变量
+docs/adr/           实现上的决定（ADR）
 prototype/          设计记录和原型
 scripts/            提交信息检查
+lint/               注释检查
 ```
 
 ## 开发
@@ -60,6 +62,8 @@ vp test
 看构建出来的结果用 `pnpm exec astro preview --port 4329`（和 dev 分开端口，`.claude/launch.json` 里的 `marginalia-preview`）。
 
 提交前会自动跑 `vp staged`；提交信息要用英文，标题写成 `[Scope] Imperative summary`（scope 随意，最多两个），规则在 `scripts/commit-msg.ts`。
+
+注释的规则和检查见 [0001](docs/adr/0001-comments-only-point-to-adrs.md)；检查失败时用 `/delete-comment`。
 
 ## 部署
 

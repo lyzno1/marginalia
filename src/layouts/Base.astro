@@ -7,11 +7,8 @@ import transitions from '../lib/view-transitions.js?raw'
 interface Props {
   title: string
   description?: string
-  /** The page's own name, without the site's, for og:title and a post's headline. */
   heading?: string
-  /** A post's publication time with its offset (isoOffset); makes the page an article. */
   published?: string
-  /** The 404 page: kept out of search results, and no canonical URL. */
   noindex?: boolean
 }
 const { title, description = site.bio, heading = title, published, noindex = false } = Astro.props
@@ -54,8 +51,6 @@ const structured = published
     : undefined
 const jsonLd =
   structured && JSON.stringify({ '@context': 'https://schema.org', ...structured }).replace(/</g, '\\u003c')
-// Which links the browser may load ahead of a click: pages only, not the feed, images, assets
-// or other files. One list for both rules below, so they can't drift apart.
 const pages = {
   and: [
     { href_matches: '/*' },
@@ -66,15 +61,11 @@ const pages = {
     { not: { selector_matches: '[rel~=nofollow]' } },
   ],
 }
-// Chrome's two-step pattern. Prefetch (the HTML only) is cheap, so it goes early: on a phone
-// once a link has been on screen for a moment, on a desktop as soon as the pointer is on it.
-// Prerender (the whole page, ready to show) is dear, so it waits for a hover or a press on a
-// desktop, and on a phone for the large links near the last tap. Chrome caps both, so a long
-// notes page loads only the few links in view.
 const speculation = JSON.stringify({
   prefetch: [{ where: pages, eagerness: 'eager' }],
   prerender: [{ where: pages, eagerness: 'moderate' }],
 })
+const touch = "document.body.addEventListener('touchstart', () => {}, { passive: true })"
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -82,7 +73,6 @@ const speculation = JSON.stringify({
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-{/* the browser's chrome in the page's own colour, in either scheme */}
 <meta name="theme-color" content={pageColor.light} media="(prefers-color-scheme: light)">
 <meta name="theme-color" content={pageColor.dark} media="(prefers-color-scheme: dark)">
 <title>{title}</title>
@@ -104,31 +94,13 @@ const speculation = JSON.stringify({
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
-{/* Page transitions (style.css). The new page is painted, and its snapshot taken, only once
-    the element with id="fold" is parsed: the last thing every page shows on its first screen
-    (home's post list, the notes feed, a post's date line, the note, the 404's text). A page
-    without one waits for the whole document, which is only slower. */}
 <link rel="expect" href="#fold" blocking="render">
 </head>
 <body>
-{/* Page transitions and prerendering, first thing in <body>, not in <head>. Astro puts the
-    stylesheets last in <head>, and in Chrome a script there ahead of them (this one, or the
-    speculation rules) drops the cross-document view transition on any page still being parsed
-    when its first frame is drawn: a long post, every time. Here they come after the
-    stylesheets, and still before #fold, so the pagereveal listener is in place before the
-    first frame. */}
+{/* ADR-0020: these inline scripts stay at the top of <body>, not in <head> */}
 <script is:inline set:html={transitions} />
-{/* Load the page behind a link before it is clicked, so it shows at once and its transition
-    starts straight away (the rules are in the frontmatter). */}
 <script is:inline type="speculationrules" set:html={speculation} />
-{/* iOS Safari: with no touch listener on the page, a link or button only matches :active for
-    a frame or two after the tap is recognised, so the press states in style.css (which stand in
-    for the tap highlight it turns off) barely show. Apple's Safari Web Content Guide, "Handling
-    Events": "emulated mouse events are sent so quickly that the down or active pseudo state of
-    buttons may never occur". A touchstart listener on <body> makes it match as the finger lands
-    (WebKit's behaviour, not a spec; checked on an iPhone, 2026-11-28, and a scroll that starts
-    on a link doesn't light it). Passive and empty: it never delays a scroll. */}
-<script is:inline>document.body.addEventListener('touchstart', () => {}, { passive: true })</script>
+<script is:inline set:html={touch} />
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-3.2c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 3.1 5.4 3.4 5.4 3.4a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.8c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/><path d="M9 18.6c-3.4 1-3.4-1.6-4.8-2"/></symbol>
@@ -148,11 +120,6 @@ const speculation = JSON.stringify({
   <slot />
 </div>
 
-{/* A photo opened large: the gallery's buttons (NoteExtras.astro) open it with
-    command="show-modal". closedby="any": a click on the backdrop closes it, as Esc and the back
-    gesture do. The close button takes focus first, so a keyboard has a visible way out; it sits
-    in the window's top-right corner (style.css), but stays inside the dialog, so focus stays
-    there too. The photo itself closes it as well (cursor: zoom-out). */}
 <dialog class="lightbox" id="lightbox" aria-label="大图" closedby="any">
   <button type="button" class="lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
   <img alt="">
@@ -162,9 +129,6 @@ const speculation = JSON.stringify({
   const box = document.querySelector<HTMLDialogElement>('#lightbox')!
   const big = box.querySelector('img')!
 
-  // The photo of the button that opened it: the large copy (data-full, NoteExtras.astro),
-  // fetched only now, or else the thumbnail as drawn. While an uncached large copy decodes,
-  // show the already-decoded thumbnail so switching photos never flashes the previous image.
   let showing = 0
   const show = (source: HTMLButtonElement) => {
     const img = source.querySelector('img')!
@@ -189,17 +153,14 @@ const speculation = JSON.stringify({
     void next.decode().then(swap, () => {})
   }
 
-  // The fade out (style.css) needs the overlay property and a display transition, which only
-  // Chrome has. Elsewhere data-closing takes the open state away first, the fade runs while the
-  // dialog is still open, and only then does it close.
   let displayFades: boolean | undefined
   const fadesOut = () => {
     if (displayFades === undefined) {
       const probe = document.createElement('div')
-      // !important beats the reduced-motion rule (style.css, motion layer)
-      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
+      probe.style.cssText = 'transition: display 1s allow-discrete; display: block;'
       document.body.append(probe)
-      void getComputedStyle(probe).display // a style pass, so the change below can transition
+      // ADR-0018: a forced style pass, so the display change below can transition
+      void getComputedStyle(probe).display
       probe.style.display = 'none'
       displayFades = getComputedStyle(probe).display === 'block'
       probe.remove()
@@ -216,7 +177,7 @@ const speculation = JSON.stringify({
           new Promise((r) => setTimeout(r, 2000)),
         ])
       }
-      if (!box.hasAttribute('data-closing')) return // closed meanwhile
+      if (!box.hasAttribute('data-closing')) return
       box.removeAttribute('data-closing')
     }
     box.close()
@@ -230,7 +191,6 @@ const speculation = JSON.stringify({
       void close()
     }
   })
-  // Esc, the back gesture and a backdrop click fade out the same way
   box.addEventListener('cancel', (event) => {
     if (fadesOut()) return
     event.preventDefault()
@@ -240,8 +200,6 @@ const speculation = JSON.stringify({
     if (event.target === big) void close()
   })
 
-  // Browsers without invoker commands: the same two buttons, by click. No polyfill (no
-  // dependency for two commands); this does what the browser would.
   if (!('commandForElement' in HTMLButtonElement.prototype)) {
     document.addEventListener('click', (event) => {
       if (event.defaultPrevented) return
@@ -255,9 +213,6 @@ const speculation = JSON.stringify({
       } else void close()
     })
   }
-  // Browsers without closedby (Safari): a press and a release both outside the dialog close
-  // it, so a drag that only ends on the backdrop doesn't. Tested by the pointer's position, not
-  // the target: the dialog is also the target of its own gaps.
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     const outside = (e: PointerEvent) => {
       const r = box.getBoundingClientRect()
@@ -271,14 +226,6 @@ const speculation = JSON.stringify({
   }
 </script>
 <script>
-  // Code blocks (src/lib/code-block.mjs), as on Base UI's docs. Delegated listeners, no
-  // framework. The copy button (only in a labelled block's header) copies the <code>'s text,
-  // exactly the source; for 2s it shows a check (a cross if the browser refuses) and the
-  // status beside it says "已复制" or "复制失败", seen and heard alike (code-block.mjs). It is
-  // never disabled, so a retry just restarts the 2s.
-  // A delegated click, not command="--copy": that needs an id on every block and this same
-  // click listener as the fallback where invoker commands are missing, so two ways in where
-  // one serves every browser.
   let timer: ReturnType<typeof setTimeout> | undefined
   let shown: HTMLElement | undefined
   let last = ''
@@ -302,16 +249,14 @@ const speculation = JSON.stringify({
     shown = button
     button.dataset.copied = ok ? 'done' : 'failed'
     let message = ok ? '已复制' : '复制失败'
-    // VoiceOver skips a message identical to the previous one; a no-break space isn't read
-    if (message === last) message += ' '
+    // ADR-0013: VoiceOver skips a repeated message, so make it differ
+    if (message === last) message += '\u00a0'
     last = message
     const status = button.previousElementSibling!
-    // a frame after emptying it, so the region reads as changed
     requestAnimationFrame(() => (status.textContent = message))
     timer = setTimeout(reset, 2000)
   })
 
-  // Cmd/Ctrl+A in a focused code block selects that block's code, not the page.
   document.addEventListener('keydown', (event) => {
     if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
     if (event.key.toLowerCase() !== 'a') return
@@ -321,10 +266,6 @@ const speculation = JSON.stringify({
     getSelection()?.selectAllChildren(el)
   })
 
-  // A code block is a Tab stop only while it scrolls sideways, so a keyboard can reach its
-  // hidden part (WCAG 2.1.1); a block that fits is no stop at all. While it is one it is a
-  // region named by its label, or "代码" (aria-labelledby on a bare <pre>, whose role is
-  // generic, would be ignored). The diff's scroller is in its open, declarative shadow root.
   const labels = new Map<HTMLElement, string | undefined>()
   const sync = (el: HTMLElement) => {
     if (el.scrollWidth > el.clientWidth) {
@@ -333,12 +274,12 @@ const speculation = JSON.stringify({
       const label = labels.get(el)
       if (label) el.setAttribute('aria-labelledby', label)
       else el.setAttribute('aria-label', el.matches('.table-scroll') ? '表格' : '代码')
-    } else if (!el.hasAttribute('tabindex')) {
-      // already not a stop
-    } else if ((el.getRootNode() as Document | ShadowRoot).activeElement === el) {
-      el.addEventListener('blur', () => sync(el), { once: true })
-    } else {
-      for (const a of ['tabindex', 'role', 'aria-labelledby', 'aria-label']) el.removeAttribute(a)
+    } else if (el.hasAttribute('tabindex')) {
+      if ((el.getRootNode() as Document | ShadowRoot).activeElement === el) {
+        el.addEventListener('blur', () => sync(el), { once: true })
+      } else {
+        for (const a of ['tabindex', 'role', 'aria-labelledby', 'aria-label']) el.removeAttribute(a)
+      }
     }
   }
   const scrollers = new ResizeObserver((entries) => {
@@ -348,7 +289,6 @@ const speculation = JSON.stringify({
     labels.set(pre, pre.parentElement!.querySelector(':scope > figcaption')?.id)
     scrollers.observe(pre)
   }
-  // a table's scroller scrolls the same way (style.css), and is a stop by the same rule
   for (const scroll of document.querySelectorAll<HTMLElement>('.table-scroll')) scrollers.observe(scroll)
   for (const host of document.querySelectorAll('figure.diff diffs-container')) {
     const code = host.shadowRoot?.querySelector<HTMLElement>('[data-code]')
