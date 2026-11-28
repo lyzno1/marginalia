@@ -2,8 +2,9 @@
 // the one element a navigation carries over, so it moves instead: a post's title between a
 // list and the post, a note between the feed and its page. The name goes on that element only,
 // and only until the transition ends: two of one name skip the transition, and a name left on
-// a page kept for the back button would join its next transition. Base.astro inlines this in
-// the <head>: pagereveal fires before the first frame, which a module script can miss.
+// a page kept for the back button would join its next transition. Base.astro inlines this at
+// the start of <body>, ahead of #fold: pagereveal fires before the first frame, which a module
+// script can miss (and Base.astro says why not in <head>).
 // Firefox has no cross-document view transitions; it fires neither event and just navigates.
 ;(() => {
   // Reduced motion: nothing moves, things still fade (README, "设计"). So no names, only the
