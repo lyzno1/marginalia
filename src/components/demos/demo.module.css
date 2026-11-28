@@ -61,7 +61,10 @@
     white-space: nowrap;
     cursor: default;
     user-select: none;
-    transition: background-color 120ms;
+    -webkit-user-select: none;
+    transition:
+      background-color 120ms,
+      scale 120ms var(--ease);
     &[data-popup-open] {
       background: var(--hover);
     }
@@ -72,6 +75,9 @@
     }
     &:active {
       background: var(--line);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.97;
+      }
     }
   }
   .Primary {
@@ -101,10 +107,15 @@
     text-decoration-color: var(--tx-faint);
     text-underline-offset: 0.2em;
     cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         color: var(--tx);
       }
+    }
+    &:active {
+      color: var(--tx);
     }
   }
 
@@ -145,6 +156,8 @@
     color: var(--tx-2);
     font: inherit;
     cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
     transition: color 120ms;
     /* tabs sit 2px apart in the list, so the usual 2px offset would touch the neighbour */
     --focus-offset: 0px;
@@ -283,9 +296,12 @@
     background: none;
     color: var(--tx-2);
     cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       background-color 120ms,
-      color 120ms;
+      color 120ms,
+      scale 120ms var(--ease);
     /* the ring sits just outside the button, inside the card's padding */
     --focus-offset: 0px;
     @media (hover: hover) and (pointer: fine) {
@@ -300,6 +316,9 @@
     }
     &:active {
       background: var(--line);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.96;
+      }
     }
     /* Touch: a 44 x 44 hit area around the same 24px button. It ends at the card's inner edge
        on the right and reaches left over the name, never past the card: 44px fits the card's
@@ -334,7 +353,10 @@
     overflow-wrap: anywhere;
     cursor: default;
     user-select: none;
-    transition: background-color 120ms;
+    -webkit-user-select: none;
+    transition:
+      background-color 120ms,
+      scale 120ms var(--ease);
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         background: var(--hover);
@@ -345,6 +367,9 @@
     }
     &:active {
       background: var(--line);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.985;
+      }
     }
   }
 
@@ -379,6 +404,7 @@
     border-radius: var(--radius-xs);
     cursor: default;
     user-select: none;
+    -webkit-user-select: none;
   }
   .Item[data-highlighted] {
     background: var(--hover);
@@ -592,6 +618,8 @@
     font: inherit;
     text-align: start;
     cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       background-color 120ms,
       color 120ms;
@@ -599,6 +627,10 @@
       &:hover {
         color: var(--tx);
       }
+    }
+    &:active {
+      background: var(--hover);
+      color: var(--tx);
     }
     &[aria-current='page'] {
       background: var(--hover);

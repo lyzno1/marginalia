@@ -21,6 +21,7 @@
   }
   html {
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   img {
     display: block;
@@ -175,6 +176,11 @@
     background: color-mix(in oklch, var(--tx-faint) 40%, transparent);
   }
 
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
   a {
     color: inherit;
     text-decoration: underline;
@@ -241,12 +247,14 @@
     isolation: isolate;
     max-width: calc(var(--col) + 2 * var(--gutter));
     margin: 0 auto;
-    padding: 0 var(--gutter) 4rem;
+    padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px))
+      calc(4rem + env(safe-area-inset-bottom, 0px))
+      max(var(--gutter), env(safe-area-inset-left, 0px));
     /* No footer, so this is where every page ends: room enough below the last item that it
        reads as the end, not as cut off at the window's edge. More on a wide screen, as the
        card's top. */
     @media (width >= 40rem) {
-      padding-bottom: 6rem;
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
     }
   }
 
@@ -275,6 +283,9 @@
       &:hover {
         color: var(--tx);
       }
+    }
+    &:active {
+      color: var(--tx);
     }
   }
   .meta .sep::before {
@@ -310,6 +321,9 @@
       &:hover {
         background: var(--hover);
       }
+    }
+    &:active {
+      background: var(--hover);
     }
   }
   .link .icon {
@@ -441,7 +455,11 @@
     background: transparent;
     color: var(--on-scrim);
     cursor: default;
-    transition: background-color 120ms;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      background-color 120ms,
+      scale 120ms var(--ease);
     /* the site's ring is --tx-2, 1.7:1 on the scrim over the light page; WCAG asks 3:1 */
     outline-color: var(--on-scrim);
     @media (hover: hover) and (pointer: fine) {
@@ -451,6 +469,9 @@
     }
     &:active {
       background: color-mix(in oklch, var(--on-scrim) 24%, transparent);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.96;
+      }
     }
     /* touch: a 44 x 44 hit area round the same button */
     @media (pointer: coarse) {
@@ -509,11 +530,24 @@
     height: 2.25rem;
     border-radius: var(--radius-control);
     color: var(--tx-2);
+    user-select: none;
+    -webkit-user-select: none;
     --focus-offset: 0px;
+    transition:
+      color 140ms,
+      background-color 140ms,
+      scale 120ms var(--ease);
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         color: var(--tx);
         background: var(--hover);
+      }
+    }
+    &:active {
+      color: var(--tx);
+      background: var(--hover);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.96;
       }
     }
   }
@@ -714,6 +748,9 @@
         background: var(--hover);
       }
     }
+    &:active {
+      background: var(--hover);
+    }
   }
   .post-title {
     display: block;
@@ -838,10 +875,15 @@
     gap: 0.375rem;
     color: var(--tx-2);
     text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
         color: var(--tx);
       }
+    }
+    &:active {
+      color: var(--tx);
     }
     /* touch: a 44px-tall hit area round the one line of text */
     @media (pointer: coarse) {
@@ -949,6 +991,9 @@
       &:hover {
         background: var(--hover);
       }
+    }
+    &:active {
+      background: var(--hover);
     }
   }
   .pager-word {
@@ -1213,9 +1258,12 @@
     background: none;
     color: var(--tx-2);
     cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       background-color 120ms,
-      color 120ms;
+      color 120ms,
+      scale 120ms var(--ease);
     /* the ring sits just outside the button, inside the header */
     --focus-offset: 0px;
     &[data-copied] {
@@ -1229,6 +1277,9 @@
     }
     &:active {
       background: var(--line);
+      @media (prefers-reduced-motion: no-preference) {
+        scale: 0.96;
+      }
     }
     /* touch: a 44 x 44 hit area round the same 24px button, ending at the box's inner edge */
     @media (pointer: coarse) {
