@@ -24,11 +24,15 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
+        "connect-src 'self' https://cloudflareinsights.com",
         "img-src 'self' data:",
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",
       ],
+      scriptDirective: {
+        resources: ["'self'", 'https://static.cloudflareinsights.com'],
+      },
       styleDirective: {
         resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }],
         hashes: await diffStyleHashes(),
