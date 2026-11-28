@@ -158,6 +158,13 @@
     text-autospace: normal;
   }
 
+  /* Selected text: the faint grey at 40%, so a selection stays in the page's one family of
+     greys instead of the system's blue, and is still plain to see. Translucent, so it reads the
+     same over --bg, --inline and a highlighted code line. The text keeps its own colour. */
+  ::selection {
+    background: color-mix(in oklch, var(--tx-faint) 40%, transparent);
+  }
+
   a {
     color: inherit;
     text-decoration: underline;
