@@ -199,12 +199,15 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
-  /* A code block's <pre> scrolls, so Shiki makes it a Tab stop: the ring goes round the whole
-     box, header included, not round the bare <pre> inside it. */
-  .code-block > pre:focus-visible {
+  /* A code block's <pre> or a table's scroller scrolls sideways, so Base.astro makes it a Tab
+     stop: the ring goes round the whole box, header and border included, not round the inner
+     scroller (whose scroll-fade mask would also sit inside the box). */
+  .code-block > pre:focus-visible,
+  .table-scroll:focus-visible {
     outline: none;
   }
-  .code-block:has(> pre:focus-visible) {
+  .code-block:has(> pre:focus-visible),
+  .table-box:has(> .table-scroll:focus-visible) {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
@@ -1098,7 +1101,7 @@
      The header row is the box's header bar: grey text over a --border. Rows are split by the
      same line. Cells stay on one line, as a code line does, and the box scrolls sideways when
      the table is wider than the column; the <table> inside keeps its table semantics. */
-  .table-box {
+  .table-scroll {
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }
@@ -1243,14 +1246,30 @@
     }
   }
   .code-copy .icon {
+    grid-area: 1 / 1;
     width: 1rem;
     height: 1rem;
+    opacity: 1;
+    scale: 1;
+    filter: none;
+    transition:
+      opacity 150ms var(--ease),
+      scale 150ms var(--ease),
+      filter 150ms ease;
   }
-  /* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused */
+  /* one icon at a time: copy; a check for 2s after copying; a cross if the browser refused.
+     Stacked in one grid cell and crossfaded with a 2px blur and small scale (as the popover
+     viewport's text swap); reduced motion drops the scale and blur, leaving a plain fade. */
   .code-copy:not([data-copied]) .icon:not([data-icon='copy']),
   .code-copy[data-copied='done'] .icon:not([data-icon='done']),
   .code-copy[data-copied='failed'] .icon:not([data-icon='failed']) {
-    display: none;
+    opacity: 0;
+    scale: 0.75;
+    filter: blur(2px);
+    @media (prefers-reduced-motion: reduce) {
+      scale: none;
+      filter: none;
+    }
   }
   /* "已复制" / "复制失败" left of the button for those 2s: small grey type like other meta, no
      colour, so the words and the icon say it, not a green or red. Empty, it takes no room; it
@@ -1261,6 +1280,65 @@
     color: var(--tx-2);
     white-space: nowrap;
   }
+
+  /* Horizontal scroll fades for code blocks and tables: pure CSS, driven by the scroller's own
+     inline scroll position. Each fade is 0px when content fits or rests at that edge, and grows
+     proportionally up to --fade-size when more content hides off-edge. Because the mask lives on
+     the inner scroller, the outer box's border and --inline background stay untouched; no-clip
+     subtract also keeps any outline unclipped. Diffs repeat this inside their shadow root
+     (src/lib/diff.mjs). */
+  @supports (animation-timeline: scroll(self inline)) {
+    .code-block > pre,
+    .table-scroll {
+      --fade-size: 1.5rem;
+      --fade-dir: right;
+      --fade-start-pos: 0;
+      --fade-end-pos: 100%;
+      scroll-padding-inline: var(--fade-size);
+      mask:
+        linear-gradient(#000, #000) no-clip subtract,
+        linear-gradient(to var(--fade-dir), #000, transparent) var(--fade-start-pos) 0 /
+          var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to var(--fade-dir), transparent, #000) var(--fade-end-pos) 0 /
+          var(--fade-end) 100% no-repeat no-clip;
+      animation-name: scroll-fade-start, scroll-fade-end;
+      animation-duration: auto, auto;
+      animation-timing-function: linear, linear;
+      animation-fill-mode: both, both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0 var(--fade-size),
+        calc(100% - var(--fade-size)) 100%;
+      &:dir(rtl) {
+        --fade-dir: left;
+        --fade-start-pos: 100%;
+        --fade-end-pos: 0;
+      }
+    }
+    @keyframes scroll-fade-start {
+      to {
+        --fade-start: var(--fade-size);
+      }
+    }
+    @keyframes scroll-fade-end {
+      from {
+        --fade-end: var(--fade-size);
+      }
+    }
+  }
+}
+
+/* Typed custom properties for the scroll fades above (and inside diff shadow roots): registered
+   at the top level so the browser interpolates them as lengths. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
 
 /* ---------- page transitions ----------

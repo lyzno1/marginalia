@@ -79,9 +79,13 @@ function walk(parent) {
     }
     if (node.children && node.type !== 'paragraph') walk(node)
     if (node.type === 'table') {
-      // the box that scrolls sideways when the table is wider than the column (style.css),
-      // so the <table> itself keeps its table semantics
-      out.push(el('div', { className: ['table-box'] }, [node]))
+      // outer frame (.table-box) holds the border and --inline background; inner .table-scroll
+      // scrolls sideways and carries the edge-fade mask (as .code-block > pre does)
+      out.push(
+        el('div', { className: ['table-box'] }, [
+          el('div', { className: ['table-scroll'] }, [node]),
+        ]),
+      )
       continue
     }
     out.push(node)

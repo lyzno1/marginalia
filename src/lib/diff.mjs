@@ -50,6 +50,36 @@ const CSS = `
 :host:has([data-code]:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
+}
+@supports (animation-timeline: scroll(self inline)) {
+  [data-code] {
+    --fade-size: 1.5rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(#000, #000) no-clip subtract,
+      linear-gradient(to var(--fade-dir), #000, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, #000) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation-name: scroll-fade-start, scroll-fade-end;
+    animation-duration: auto, auto;
+    animation-timing-function: linear, linear;
+    animation-fill-mode: both, both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+  [data-code]:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
+  @keyframes scroll-fade-start {
+    to { --fade-start: var(--fade-size); }
+  }
+  @keyframes scroll-fade-end {
+    from { --fade-end: var(--fade-size); }
+  }
 }`
 
 /** A <figure class="diff"> holding the diff. */
