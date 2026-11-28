@@ -10,7 +10,7 @@ const { items, rows } = await loadSite()
 const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.length))
 ---
 <Base title={`碎念 · ${site.name}`} heading="碎念">
-  <a class="back" href="/"><span aria-hidden="true">←</span>{site.name}</a>
+  <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>
     <header class="article">

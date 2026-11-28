@@ -244,7 +244,6 @@
   /* small grey text: dates, meta lines, captions */
   .meta,
   .date,
-  .back,
   .sources h2,
   .sec-h,
   .year-h,
@@ -824,7 +823,9 @@
   /* ---------- article and note pages ---------- */
   /* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
      page's end has no second one: it ends with the content, or the pager when there are
-     neighbours (.pager). */
+     neighbours (.pager). Body size, not the small grey text: it is the page's navigation and the
+     first thing on it, not a note on the text, and the home card's name is this size too. Grey,
+     so the title below still leads. The arrow is the card's line icon, not a font's "←". */
   .back {
     display: inline-flex;
     align-items: center;

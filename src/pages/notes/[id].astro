@@ -23,7 +23,7 @@ const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
 <Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)}>
-  <a class="back" href={`/notes/#n-${item.id}`}><span aria-hidden="true">←</span>碎念</a>
+  <a class="back" href={`/notes/#n-${item.id}`}><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>碎念</a>
 
   <main>
     <article class="article note-page">

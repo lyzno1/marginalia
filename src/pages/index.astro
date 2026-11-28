@@ -70,7 +70,7 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
         <h2 class="sec-h" id="h-notes">碎念</h2>
         <Feed rows={latest} compact />
         {notes.length > latest.length && (
-          <a class="back more" href="/notes/">全部碎念<span aria-hidden="true">→</span></a>
+          <a class="back more" href="/notes/">全部碎念<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg></a>
         )}
       </section>
     )}
