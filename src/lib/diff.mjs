@@ -1,4 +1,5 @@
 // @ts-check
+import { createHash } from 'node:crypto'
 import { preloadMultiFileDiff } from '@pierre/diffs/ssr'
 
 const CSS = `
@@ -83,4 +84,12 @@ const prerender = async ({ before, after, lang }) => {
 export async function renderDiff(diff) {
   const prerenderedHTML = await prerender(diff)
   return `<figure class="diff"><diffs-container><template shadowrootmode="open">${prerenderedHTML}</template></diffs-container></figure>`
+}
+
+/** @returns {Promise<`sha256-${string}`[]>} */
+export async function diffStyleHashes() {
+  const html = await prerender({ before: 'a', after: 'b' })
+  return [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(
+    (m) => /** @type {const} */ (`sha256-${createHash('sha256').update(m[1]).digest('base64')}`),
+  )
 }

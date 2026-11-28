@@ -7,6 +7,7 @@ import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'j
 import { transformerNotationHighlight } from '@shikijs/transformers'
 import { defineConfig } from 'astro/config'
 import { transformerCodeBlock } from './src/lib/code-block.mjs'
+import { diffStyleHashes } from './src/lib/diff.mjs'
 import { rehypeHeadingLinks } from './src/lib/rehype-heading-links.mjs'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
 
@@ -19,6 +20,21 @@ export default defineConfig({
   site: 'https://yyh.moe',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "object-src 'none'",
+      ],
+      styleDirective: {
+        resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }],
+        hashes: await diffStyleHashes(),
+      },
+    },
+  },
   integrations: [react(), mdx(), sitemap({ filter: (page) => !page.endsWith('/404/') })],
   markdown: {
     syntaxHighlight: 'shiki',
