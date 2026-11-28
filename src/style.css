@@ -1036,19 +1036,12 @@
   .prose li::marker {
     color: var(--tx-3);
   }
-  /* Running text breaks its lines for a better last line: a Chinese paragraph doesn't end
-     with one or two characters on a line of their own. Only paragraphs and list items, a
-     note's included, not text inside a box, where a shorter line would leave a gap.
-     Flush left, not justified: these posts mix Chinese with English words, code tokens and
-     names that don't break, so a line often ends 100px or more short, and justify spread that
-     between the characters (17px -> 21.5px a character in Chrome, looser in Safari and Firefox).
-     A ragged right is the cost of mixed text. */
-  .prose > p,
-  .prose blockquote > p,
-  .prose :is(ul, ol):not([class]) > li,
-  :is(.entry, .note, .sources li) > p:not(.meta) {
-    text-wrap: pretty;
-  }
+  /* Running text keeps default wrapping and flush-left alignment:
+     - Not text-wrap: pretty: WebKit (Safari and iOS browsers) balances the entire paragraph, so
+       on phones Chinese lines stop well short of the right edge instead of filling the column.
+     - Not text-align: justify: these posts mix Chinese with English words, code tokens and names
+       that don't break, so a line often ends 100px or more short, and justify spreads that slack
+       between characters (17px -> 21.5px a character in Chrome, looser in Safari and Firefox). */
   .prose figure > figcaption {
     color: var(--tx-3);
   }
