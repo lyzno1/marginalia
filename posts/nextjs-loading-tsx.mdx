@@ -1,0 +1,89 @@
+---
+title: Next.js 的 loading.tsx 为什么请求再快也会出现
+summary: '给 Dify 的首页加了 loading.tsx，请求再快也会先看到 skeleton，写在 page 里的 Suspense 就不会。原因在 React 的 transition 和 Next 放这个边界的位置。'
+date: "2026-08-08 15:00"
+---
+import NavigationDemo from '../src/components/demos/NavigationDemo.tsx'
+
+Dify 控制台的首页会在服务端预取几个请求，skeleton 放在 page 里的一层 `<Suspense>` 中。
+
+首页等待的是整个路由的数据，我觉得这个边界应该放在路由这一级。Next 提供的 `loading.tsx` 就是路由级的 Suspense，所以在 [#40135](https://github.com/langgenius/dify/pull/40135) 里把 skeleton 移到了 `loading.tsx`。
+
+改完后，从其他页面进入首页，每次都会先显示 skeleton，再显示内容。而在这之前，点击后会停留在当前页面，首页准备好后直接切换过去，不会看到 skeleton。
+
+首页的请求并不慢，只是等 RSC 返回的这段时间也要显示一次 skeleton，这不是我想要的效果，于是在 [#40167](https://github.com/langgenius/dify/pull/40167) 里 revert 了。
+
+我原本的猜测是 `loading.tsx` 的 Suspense 包在比较外层，请求 RSC 时整个页面都挂起在它上面。看了 Next 16.3 和 React 19.2 的源码后，发现只猜对了一半。
+
+## 两种写法
+
+skeleton 和等待的请求都一样，只是 Suspense 的位置不同：
+
+```tsx
+// app/loading.tsx
+export default function Loading() {
+  return <HomeSkeleton />
+}
+
+// app/page.tsx
+export default function Page() {
+  return <Apps />
+}
+```
+
+```tsx
+// app/page.tsx
+import { Suspense } from 'react'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <Apps />
+    </Suspense>
+  )
+}
+```
+
+## Next 是怎么包 loading.tsx 的
+
+在 [`layout-router.tsx`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx) 中，每个路由段渲染出来的结构简化后如下：
+
+```tsx
+<TemplateContext.Provider key={stateKey}>
+  <ErrorBoundary>
+    <LoadingBoundary>       {/* loading.tsx 的 Suspense */}
+      <InnerLayoutRouter /> {/* use(rsc) */}
+    </LoadingBoundary>
+  </ErrorBoundary>
+</TemplateContext.Provider>
+```
+
+`InnerLayoutRouter` 通过 [`use(rsc)`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx#L549) 读取 RSC，返回前会挂起，由 `LoadingBoundary` 接住，这和我的猜测一致。
+
+问题出在最外层的 [`key`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx#L926) 上。路由一变，整棵子树重新挂载，`loading.tsx` 的 Suspense 每次都是新的。Next 的导航在 [`startTransition`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/app-router-instance.ts#L168) 中进行，而在 transition 中，只有[显示过内容的 Suspense](https://react.dev/reference/react/useTransition#preventing-unwanted-loading-indicators) 会保留当前画面，新挂载的会直接显示 fallback。
+
+另外，没开 PPR（`cacheComponents`）的路由，[预取](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/segment-cache/scheduler.ts#L1651-L1720)只取到 `loading.tsx` 为止，点击时 skeleton 已经在本地，马上就能显示。
+
+page 里自己写的 `<Suspense>` 就不一样，它本身在 RSC 里，RSC 返回之前它还不存在，没有新的 Suspense 能接住挂起，React 就停留在当前页面。RSC 返回后，如果 `Apps` 的数据还没好，它才显示 skeleton，并且只覆盖它包裹的部分。
+
+下面的演示中，三个页面的数据都在 100ms 后返回，两个版本分别对应上面两种写法：
+
+<NavigationDemo client:visible />
+
+## skeleton 会停多久
+
+演示中数据 100ms 就返回了，`loading.tsx` 版本的 skeleton 却显示了 300ms 左右。这是 React 的 [`FALLBACK_THROTTLE_MS`](https://github.com/facebook/react/blob/v19.2.8/packages/react-reconciler/src/ReactFiberWorkLoop.js#L514)，fallback 显示出来后，内容最早在约 300ms 后才会换上去。
+
+## 什么时候用 loading.tsx
+
+大部分路由我觉得不需要。请求快的页面，加上它每次进入都要看约 300ms 的 skeleton，不加只会在当前页面停留一百多毫秒。
+
+页面确实很慢，比如服务端要等几秒的请求，`loading.tsx` 至少能让导航马上有反应。但我更愿意先把慢的那部分请求挪到预取里，或者给一个全局的提示。开启 PPR 后预取的范围会不同，这个我还没有试过。
+
+## 原地等待
+
+比起进了页面再看 skeleton，我更喜欢停在当前页面等新页面准备好再切过去。这其实就是 MPA 的体验，点击链接后浏览器停在原页面加载，用户不会看到一个没准备好的页面。Jenna 的[这篇文章](https://jjenzz.com/best-loading-states-are-no-loading-states/)把这个思路讲得比较完整，大概有这几点：
+
+1. 切换路由时先在后台加载数据，数据好了再提交新页面。
+1. 鼠标悬停或者链接进入视口时就开始预加载，到点击之间的这一两百毫秒通常就够了。
+1. 确实要等的时候，只在固定的位置显示一个全局的加载条，并且延迟一点再出现，很快的跳转什么都不显示。
