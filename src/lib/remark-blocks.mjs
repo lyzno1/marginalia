@@ -80,7 +80,7 @@ function walk(parent) {
   parent.children = out
 }
 
-const TRAILING_PUNCT = /^[，。、；：！？）》」』】…]+/
+const TRAILING_PUNCT = /^[，。、；：！？）》」』】〉〕”’…]+/
 
 function inlineCode(node, inLink = false) {
   if (!node.children) return
