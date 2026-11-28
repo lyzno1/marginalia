@@ -19,7 +19,7 @@ for (const item of items) {
   else years.push({ y: item.stamp.y, posts: [item] })
 }
 
-// The latest 3 notes, about a screen on a phone, with no lane (see Feed and loadSite().rows).
+// The latest 3 notes as a short list: no lane, no day headings (see Feed and loadSite().rows).
 // "全部碎念 →" only when the notes page holds more than these.
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3), { lanes: false })
@@ -68,7 +68,7 @@ const latest = rows(notes.slice(0, 3), { lanes: false })
     {latest.length > 0 && (
       <section class="home-sec" aria-labelledby="h-notes">
         <h2 class="sec-h" id="h-notes">碎念</h2>
-        <Feed rows={latest} as="div" heading="h3" />
+        <Feed rows={latest} as="div" compact />
         {notes.length > latest.length && (
           <a class="back more" href="/notes/">全部碎念<span aria-hidden="true">→</span></a>
         )}

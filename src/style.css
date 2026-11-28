@@ -16,7 +16,8 @@
   --code-mark: #ebe8e2; /* a highlighted code line: a band a step past --hover */
   --code-scrollbar: var(--tx-2); /* the thumb: about 5:1 on --inline, WCAG 1.4.11 asks 3:1 */
 
-  /* type: one size for text and headings; small grey text and code are the only others */
+  /* type: one size for text and headings; small grey text, code and a post's title are the
+     only others */
   --sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
@@ -24,6 +25,7 @@
   --lh: 1.8;
   --line-h: calc(var(--fs) * var(--lh)); /* one line of body text, 30.6px */
   --fs-small: calc(var(--fs) * 0.875); /* meta, captions, back links */
+  --fs-title: calc(var(--fs) * 1.25); /* a post's h1, 21.25px: the one heading a step up */
   --code-fs: 15px; /* the longest line in the first post, 63 characters, is 569px */
   /* A length, not a ratio: no one ratio near 1.55 gives whole pixels at both 15px and 13px
      (15 x 1.55 = 23.25). 23/15 = 1.53 here, 20/13 = 1.54 on phones, as Base UI's 13/20. */
@@ -172,7 +174,14 @@ a:hover {
   isolation: isolate;
   max-width: calc(var(--col) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: 0 var(--gutter) 3rem;
+  padding: 0 var(--gutter) 4rem;
+}
+/* No footer, so this is where every page ends: room enough below the last item that it reads
+   as the end, not as cut off at the window's edge. More on a wide screen, as the card's top. */
+@media (min-width: 40rem) {
+  .page {
+    padding-bottom: 6rem;
+  }
 }
 
 /* small grey text: dates, meta lines, captions */
@@ -371,13 +380,14 @@ dialog.lightbox img {
 .home-sec {
   margin-top: 3.5rem;
 }
-/* "全部碎念 →": the inner pages' .back link, 2rem below the last note's text with its 0.5rem */
+/* "全部碎念 →": the inner pages' .back link, 2rem below the last note's time */
 .home-sec > .more {
-  margin-top: 1.5rem;
+  margin-top: 2rem;
 }
 
 /* One heading per year; the rows under it carry only "11月12日". A group is set off by more
-   than the 0.5rem between rows. */
+   than the 0.5rem between rows. Everything stays in the column at every width, so the titles,
+   the notes below and the card share one left edge. */
 .post-years {
   display: grid;
   gap: 1.5rem;
@@ -385,6 +395,18 @@ dialog.lightbox img {
 .post-list {
   display: grid;
   gap: 0.5rem;
+}
+/* the year a line of its own, like the "文章" label above it */
+.year-h {
+  margin-bottom: 0.25rem;
+}
+/* The date to the right of the title, on its first line. On the right, not above, so a post
+   is one line, not two. */
+.post-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
 }
 /* a post title in a list is .sources li.grown's: a link at weight 600 */
 .post-list-title {
@@ -397,78 +419,13 @@ dialog.lightbox img {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-/* phones: the year a line of its own, like the label above it; the date to the right of the
-   title, on its first line. On the right, not above, so a post is one line, not two. */
-@media (max-width: 39.99rem) {
-  .year-h {
-    margin-bottom: 0.25rem;
-  }
-  .post-list li {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-  .post-date {
-    flex: none;
-    font-size: var(--fs-small);
-  }
-}
-/* 40rem to 64rem: the feed's date column (5.5rem, 0.75rem gap), so the posts' dates and the
-   notes' dates below are one column. The year takes its own line in that column, straight
-   above the group's first date as the feed's .day-date .year is; the title column on that
-   line is empty, so every title stays on its date's line. */
-@media (min-width: 40rem) {
-  .year-h {
-    width: 5.5rem;
-    font-size: 1em;
-    line-height: var(--line-h);
-  }
-  .post-list li {
-    display: grid;
-    grid-template-columns: 5.5rem 1fr;
-    column-gap: 0.75rem;
-  }
-  .post-list-title {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .post-date {
-    grid-column: 1;
-    grid-row: 1;
-    line-height: var(--line-h);
-  }
-}
-/* Wide screens: the dates and the year hang in the left margin where the feed's .day-date
-   hangs. The year sits one line above the group's first date, so it takes no line of the
-   column and the first title is level with its date. The first year sits beside the "文章"
-   label's gap; later ones in the gap between groups, which is that line plus 0.5rem. */
-@media (min-width: 64rem) {
-  .post-years {
-    gap: calc(var(--line-h) + 0.5rem);
-  }
-  .post-year,
-  .post-list li {
-    position: relative;
-  }
-  .post-list li {
-    display: block;
-  }
-  .post-date,
-  .year-h {
-    position: absolute;
-    top: 0;
-    right: calc(100% + 2.75rem);
-    width: 6rem;
-    text-align: right;
-  }
-  .year-h {
-    top: calc(-1 * var(--line-h));
-  }
+.post-date {
+  flex: none;
+  font-size: var(--fs-small);
 }
 
 /* ---------- the feed and its one thread lane ----------
-   The notes page, and the latest notes on home (which never draw the lane). */
+   The notes page. Home's latest notes are the compact feed (.t.compact, below). */
 .notes-feed {
   margin-top: 2rem; /* below the h1, as .article sits below the back link */
 }
@@ -485,9 +442,9 @@ dialog.lightbox img {
   font-variant-numeric: tabular-nums;
   line-height: var(--line-h);
 }
-/* The year, on a day that starts one, is a label one line above the date, as the post list's
-   .year-h is, so the date stays level with its note's first line (40rem up, below). It stays
-   in the day's heading, so a screen reader hears "2026 11月25日" once. */
+/* The year, on a day that starts one, is a label one line above the date, so the date stays
+   level with its note's first line (40rem up, below). It stays in the day's heading, so a
+   screen reader hears "2026 11月25日" once. */
 .day-date .year {
   display: block;
 }
@@ -645,7 +602,7 @@ dialog.lightbox img {
     width: 6rem;
     text-align: right;
   }
-  /* The year hangs one line above the date, as .year-h does, and takes no line of the row.
+  /* The year hangs one line above the date and takes no line of the row.
      It lands in the margin beside the gap above the row: the label's or the h1's for the
      first row, the previous row's 2.25rem padding for later ones, which is more than a line. */
   .row.has-year .day-date {
@@ -659,9 +616,8 @@ dialog.lightbox img {
     width: 1.25rem;
   }
 }
-/* Below wide screens the lane takes a column of its own. With no thread in the feed (and
-   never on home) there is nothing to draw in it, so the column goes and the notes line up
-   with what is above them. */
+/* Below wide screens the lane takes a column of its own. With no thread in the feed there is
+   nothing to draw in it, so the column goes and the notes line up with what is above them. */
 @media (max-width: 63.99rem) {
   .t:not(.has-lane) .row {
     grid-template-columns: 1fr;
@@ -676,9 +632,9 @@ dialog.lightbox img {
     grid-template-columns: 5.5rem 1fr;
     grid-template-areas: 'date body';
   }
-  /* The date column's left edge is the label's or the h1's here, 1rem or 2rem below it, so a
-     year hung above would sit on it. Instead the year takes a line of its own in the date
-     column, as .year-h does, and the row's text starts on the date's line below it. The lane
+  /* The date column's left edge is the h1's here, 2rem below it, so a year hung above would
+     sit on it. Instead the year takes a line of its own in the date column, and the row's
+     text starts on the date's line below it. The lane
      runs through the year's line, so a thread stays unbroken, and its dot moves down a line
      with the text. */
   .row.has-year {
@@ -698,6 +654,16 @@ dialog.lightbox img {
     --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
   }
 }
+/* Home's latest notes: a short list, not a timeline. No day headings, no lane, nothing in the
+   margin; each note is its text and one meta line with its date and time. 1.5rem apart, as
+   the post list's year groups are: well clear of the 0.625rem between a note's text and its
+   meta line, so each note reads as one item, but not the notes page's 2.25rem, which spaces
+   out days. */
+.t.compact {
+  display: grid;
+  gap: 1.5rem;
+}
+
 /* ---------- article and note pages ---------- */
 /* The link home above every page but home itself (home's "全部碎念 →" looks the same). The
    page's end has no second one: it ends with the content, or the pager when there are
@@ -733,6 +699,17 @@ dialog.lightbox img {
   font-size: 1em;
   font-weight: 600;
   text-wrap: balance;
+}
+/* A post's title a step up from the text, so the page opens with it rather than with what
+   looks like one more bold line. 1.4 (29.75px) holds a two-line title together; the body's
+   1.8 would set its lines as far apart as paragraphs. */
+.post-page > h1 {
+  font-size: var(--fs-title);
+  line-height: 1.4;
+}
+/* the bigger title's lines sit closer, so the date gets a little more than the usual 0.25rem */
+.post-page > h1 + .date {
+  margin-top: 0.375rem;
 }
 .date {
   margin-top: 0.25rem;
@@ -1070,7 +1047,8 @@ figure.diff diffs-container {
 }
 /* A post's title, list <-> h1, and a note, feed <-> its page, move to their new place. The
    title's box is its text (a block h1 is as wide as the column, a list title as its words), so
-   the two snapshots are the same size and nothing stretches. */
+   both snapshots hold the same words. The h1's is 1.25 times the list's, and the morph scales
+   it evenly: a snapshot keeps its aspect ratio, so nothing stretches. */
 [data-vt='title'] {
   view-transition-name: post-title;
   display: block;
@@ -1101,6 +1079,15 @@ figure.diff diffs-container {
 ::view-transition-new(note) {
   animation: none;
   mix-blend-mode: normal;
+}
+/* Each snapshot is drawn as wide as the moving box and as tall as that makes it. The h1's
+   lines are 1.4 high, a list title's 1.8, so at one width the old one is the taller; hung from
+   the top, its text would sit a few pixels low and show as a second image while it fades.
+   Centred in the box, the two texts' middles meet. */
+::view-transition-old(post-title),
+::view-transition-new(post-title) {
+  inset-block-start: 50%;
+  translate: 0 -50%;
 }
 
 /* Reduced motion: nothing moves, grows or slides; things still fade (Emil Kowalski: fewer and

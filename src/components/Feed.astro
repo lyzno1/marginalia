@@ -1,26 +1,33 @@
 ---
 // The feed: one row per note or post, its date hung beside it, and the thread lane when the
-// rows have one (loadSite().rows). The notes page is the whole feed; the home page shows its
-// latest notes with it, under its own "碎念" heading, so there the dates are one level down.
+// rows have one (loadSite().rows). The notes page is the whole feed. The home page shows its
+// latest notes with it, compact: a short list under its own "碎念" heading, with no day
+// headings and nothing beside the text; each note's date goes in its time link instead.
 import { render } from 'astro:content'
 import NoteExtras from './NoteExtras.astro'
-import { monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row } from '../lib/content'
+import { fullDate, monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row, type Stamp } from '../lib/content'
 
 interface Props {
   rows: Row[]
   /** The element: main on the notes page, a div inside the home page's section. */
   as?: 'main' | 'div'
-  /** The day dates' heading level. */
-  heading?: 'h2' | 'h3'
+  /** Home: no day headings and no lane; the meta line under each note carries its date. */
+  compact?: boolean
   class?: string
   /** "fold" on the notes page: the back link from a note lands on any row (Base.astro). */
   id?: string
 }
-const { rows, as: Tag = 'main', heading: H = 'h2', class: extra, id } = Astro.props
+const { rows, as: Tag = 'main', compact = false, class: extra, id } = Astro.props
 // only a note's text is shown in the feed; a post is its title and summary
 const rendered = await Promise.all(
   rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
 )
+
+// Compact: "6月14日 18:03", with the year only on a note from another year than the newest
+// one, as the post list's year labels only change between groups.
+const newestYear = rows[0]?.item.stamp.y
+const when = (stamp: Stamp) =>
+  compact ? `${stamp.y === newestYear ? monthDay(stamp) : fullDate(stamp)} ${stamp.time}` : stamp.time
 
 const laneClass = (row: Row) =>
   ['lane', row.lane.kind === 'none' ? 'none' : row.lane.kind === 'pass' ? 'pass' : '', row.lane.end ?? '']
@@ -37,16 +44,16 @@ function threadText(row: Row) {
   return parts.length ? `，${parts.join('，')}` : ''
 }
 ---
-<Tag class:list={['t', extra, { 'has-lane': rows.some((row) => row.lane.kind !== 'none') }]} id={id}>
+<Tag class:list={['t', extra, { compact, 'has-lane': rows.some((row) => row.lane.kind !== 'none') }]} id={id}>
   {rendered.map(({ row, Content }) => {
     const { item } = row
     const isPost = item.kind === 'post'
     return (
-      <article class:list={['row', { 'is-post': isPost, 'has-year': !!row.date?.year }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
-        {row.date && (
-          <H class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</H>
+      <article class:list={compact ? undefined : ['row', { 'is-post': isPost, 'has-year': !!row.date?.year }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
+        {!compact && row.date && (
+          <h2 class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</h2>
         )}
-        <div class={laneClass(row)}>{row.lane.kind === 'node' && <i class={isPost ? 'post' : undefined} />}</div>
+        {!compact && <div class={laneClass(row)}>{row.lane.kind === 'node' && <i class={isPost ? 'post' : undefined} />}</div>}
         <div class="body"><div class="entry">
           {item.kind === 'post' ? (
             <>
@@ -66,7 +73,7 @@ function threadText(row: Row) {
               {Content && <Content />}
               <NoteExtras note={item.entry} />
               <p class="meta">
-                <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{item.stamp.time}</time></a>
+                <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{when(item.stamp)}</time></a>
                 {threadText(row) && <span class="sr">{threadText(row)}</span>}
               </p>
             </>
