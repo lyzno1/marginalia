@@ -63,17 +63,22 @@
   }
 
   /** @param {Element} el */
-  const lines = (el) => {
+  const breaks = (el) => {
+    const text = el.firstChild
+    if (!(text instanceof Text)) return ''
     const range = document.createRange()
-    range.selectNodeContents(el)
-    let n = 0
+    const at = []
     let top = -Infinity
-    for (const r of range.getClientRects()) {
-      if (!r.width || r.top < top + r.height / 2) continue
-      n++
-      top = r.top
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(text, i)
+      range.setEnd(text, i + 1)
+      const r = range.getBoundingClientRect()
+      if (r.width && r.top > top + r.height / 2) {
+        at.push(i)
+        top = r.top
+      }
     }
-    return n
+    return at.join()
   }
 
   /**
@@ -84,25 +89,17 @@
   const name = (transition, there, reveal) => {
     if (!transition || !there || still.matches) return
     const [el, vt] = pair(new URL(there)) ?? []
-    if (!(el instanceof HTMLElement) || !onScreen(el)) return
-    el.dataset.vt = vt
-    if (reveal) {
-      const [path, n] = JSON.parse(sessionStorage.getItem('vt-lines') ?? '[]')
-      sessionStorage.removeItem('vt-lines')
-      if (path === location.pathname && n !== lines(el)) {
-        delete el.dataset.vt
-        return
-      }
-    } else {
-      sessionStorage.setItem('vt-lines', JSON.stringify([new URL(there).pathname, lines(el)]))
-    }
-    void transition.finished.finally(() => delete el.dataset.vt)
+    const shown = el instanceof HTMLElement && onScreen(el) ? el : null
+    if (shown && vt) shown.dataset.vt = vt
+    const lines = shown && breaks(shown)
+    const nav = globalThis.navigation
+    if (!reveal) nav?.updateCurrentEntry({ state: lines })
+    if (!shown) return
+    if (reveal && nav?.activation?.from?.getState() !== lines) return void delete shown.dataset.vt
+    void transition.finished.finally(() => delete shown.dataset.vt)
   }
 
-  addEventListener('pageswap', (e) => {
-    sessionStorage.removeItem('vt-lines')
-    name(e.viewTransition, e.activation?.entry.url, false)
-  })
+  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url, false))
   addEventListener('pagereveal', (e) =>
     name(e.viewTransition, globalThis.navigation?.activation?.from?.url, true),
   )

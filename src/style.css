@@ -510,7 +510,6 @@
   .post-list-title {
     font-weight: 600;
     min-width: 0;
-    text-wrap: balance;
     @media (hover: hover) and (pointer: fine) {
       text-decoration-color: transparent;
       &:hover {
@@ -652,7 +651,6 @@
   .post-title {
     display: block;
     font-weight: 600;
-    text-wrap: balance;
   }
   .post-excerpt {
     display: block;
@@ -788,11 +786,14 @@
   .article {
     margin-top: var(--space-start);
   }
+  :is(.article > h1, .post-list-title, .post-title, .sources li.grown p:first-child) {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
   .article > h1 {
     font-size: var(--fs-title);
     font-weight: 600;
     line-height: 1.4;
-    text-wrap: balance;
   }
   .article > h1 + .date {
     margin-top: 0.375rem;
@@ -852,9 +853,6 @@
   }
   .sources li.current::after {
     background: var(--tx);
-  }
-  .sources li.grown p:first-child {
-    text-wrap: balance;
   }
   .sources li.grown p:first-child a {
     font-weight: 600;
