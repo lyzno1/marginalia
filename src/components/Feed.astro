@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content'
 import NoteExtras from './NoteExtras.astro'
-import { fullDate, monthDay, noteHref, postHref, readingMinutes, noteStamp, type Row, type Stamp } from '../lib/content'
+import { shortDate, noteHref, postHref, readingMinutes, noteStamp, type Row, type Stamp } from '../lib/content'
 
 interface Props {
   rows: Row[]
@@ -14,9 +14,7 @@ const rendered = await Promise.all(
   rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
 )
 
-const newestYear = rows[0]?.item.stamp.y
-const when = (stamp: Stamp) =>
-  compact ? `${stamp.y === newestYear ? monthDay(stamp) : fullDate(stamp)} ${stamp.time}` : stamp.time
+const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : stamp.time)
 
 const laneClass = (row: Row) =>
   ['lane', row.lane.kind === 'none' ? 'none' : row.lane.kind === 'pass' ? 'pass' : '', row.lane.end ?? '']
@@ -27,7 +25,7 @@ function threadText(row: Row) {
   if (row.item.kind !== 'note') return ''
   const parts: string[] = []
   const to = row.item.entry.data.reply_to
-  if (to) parts.push(`回复 ${monthDay(noteStamp(to))} 的碎念`)
+  if (to) parts.push(`回复 ${shortDate(noteStamp(to))} 的碎念`)
   if (row.thread?.post) parts.push(`已写成文章《${row.thread.post.data.title}》`)
   return parts.length ? `，${parts.join('，')}` : ''
 }

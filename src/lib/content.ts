@@ -40,6 +40,11 @@ export function postStamp(post: Post): Stamp {
 
 export const monthDay = (s: Stamp) => `${s.mo}月${s.d}日`
 export const fullDate = (s: Stamp) => `${s.y}年${s.mo}月${s.d}日`
+const [, sign, oh, om] = /^([+-])(\d{2}):(\d{2})$/.exec(site.utcOffset)!
+const thisYear = new Date(
+  Date.now() + (sign === '-' ? -1 : 1) * (+oh * 60 + +om) * 60_000,
+).getUTCFullYear()
+export const shortDate = (s: Stamp) => (s.y === thisYear ? monthDay(s) : fullDate(s))
 export const isoOffset = (s: Stamp) => `${s.iso}:00${site.utcOffset}`
 export const toDate = (s: Stamp) => new Date(isoOffset(s))
 

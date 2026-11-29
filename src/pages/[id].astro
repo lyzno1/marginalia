@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro'
 import Pager from '../components/Pager.astro'
 import { site } from '../site'
 import { ogUrl } from '../lib/og-url'
-import { fullDate, isoOffset, loadSite, monthDay, noteHref, noteStamp, postHref, readingMinutes, type Item } from '../lib/content'
+import { fullDate, isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../lib/content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -23,7 +23,7 @@ const at = posts.findIndex((p) => p.id === item.id)
 const side = (p?: Extract<Item, { kind: 'post' }>) => p && { href: postHref(p.id), title: p.entry.data.title }
 const label = (id: string) => {
   const s = noteStamp(id)
-  return `${monthDay(s)} ${s.time}`
+  return `${shortDate(s)} ${s.time}`
 }
 ---
 <Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title}>
