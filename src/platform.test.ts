@@ -20,8 +20,8 @@ test('every docs/adr link in tests and skills points at an ADR', () => {
   const sources = [
     'src/style.test.ts',
     'src/platform.test.ts',
-    'src/lib/render-blocking.mjs',
-    'src/lib/render-blocking.test.ts',
+    'src/lib/stylesheets.mjs',
+    'src/lib/stylesheets.test.ts',
     '.claude/skills/delete-comment/SKILL.md',
   ]
   const links = sources.flatMap((file) =>
