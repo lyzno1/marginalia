@@ -14,6 +14,7 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 
 - Switching version or "重来" bumps a `round` key, so the lists remount and nothing carries over.
 - The edit dialog's "完成" is `Dialog.Close type="submit"` in a `<form>`: Enter in the input clicks it by implicit submission, with no callback; `onSubmit` only prevents navigation. A plain close loses Enter.
+- The delete dialog opens with focus on "删除" (`initialFocus`), not Base UI's default "取消": the demo is run over and over, so Enter, Enter deletes a card without moving off the keyboard. On a real page, with a delete that cannot be undone, focus would start on "取消".
 - Handle version: `finalFocus` keeps Base UI's default (back to "更多") on cancel; after a delete it focuses the next card's "更多" (right, else left), or the list (`tabIndex={-1}`) when none is left. The inline version deliberately loses focus: that is what it demonstrates.
 - `useFocusLabel` reads `data-focus-label` again in a `setTimeout(0)`, because `focusout` fires before focus lands; clears on a `pointerdown` outside the demo and its popups (`[data-demo-popup]`), since that drop isn't the demo's doing; and re-reads from a `MutationObserver` on `body`, because a focused element that is removed doesn't fire `focusout` in every browser (without it the status goes stale after a delete).
 
