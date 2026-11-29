@@ -11,7 +11,7 @@ Notes and posts are plain files in `notes/` and `posts/`. Notes are named by the
 - A note is `notes/<YYYY-MM-DD-HHMM>.md`: the file name is its time, to the minute (`noteId` in `src/content.config.ts`; `noteStamp` throws on any other name).
 - A note's image is a file name under `notes/img/`, or that plus a description for screen readers. The schema prefixes `./img/` and passes it to `image()`, which makes it an import, so the build resizes it and a missing file fails the build ([0018](0018-note-photos-and-lightbox.md)).
 - A post is `posts/<slug>.md` or `.mdx`, and its address is `/<slug>/`, at the root. Old `/posts/<slug>/` links redirect ([0025](0025-single-address-hosting.md)).
-- `RESERVED_NAMES` lists the names a post cannot take because a page or section at the root has them or will have them: notes, posts, about, projects, uses, use, links, friends, now, rss.xml, 404, img, _astro, sitemap-index.xml, sitemap-0.xml and robots.txt. `loadSite` throws if a post uses one.
+- `RESERVED_NAMES` lists the names a post cannot take because a page or section at the root has them or will have them: notes, posts, about, projects, uses, use, links, friends, now, rss.xml, 404, img, _astro, sitemap-index.xml, sitemap-0.xml, robots.txt, llms.txt and llms-full.txt. `loadSite` throws if a post uses one.
 - `Stamp` keeps a time as parts, to the minute, so no time zone ever shifts it:
   - `key` ("2026-11-24 23:40") sorts correctly as text and is used for ordering.
   - `iso` ("2026-11-24T23:40") feeds `<time datetime>`.

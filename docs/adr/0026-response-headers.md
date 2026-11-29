@@ -12,6 +12,7 @@ Workers static assets apply response headers from `dist/_headers`, copied from `
 - HSTS is `max-age=31536000` (browsers go straight to https for a year), without `includeSubDomains` or `preload`. Both are hard to take back once browsers have cached them, so they wait until every subdomain is known to be https.
 - `X-Frame-Options: DENY` stays because the Content-Security-Policy is delivered in a `<meta>` tag, and `frame-ancestors` is ignored there ([0027](0027-content-security-policy.md)).
 - `/_astro/*` gets `Cache-Control: public, max-age=31536000, immutable`, because Astro's build output file names carry a content hash and never change.
+- `/llms.txt`, `/llms-full.txt` and `/*.md` set an explicit UTF-8 `Content-Type` (`text/plain; charset=utf-8` and `text/markdown; charset=utf-8`) so browsers and agents decode Chinese text cleanly ([0029](0029-llms-markdown-endpoints.md)).
 
 ## Consequences
 

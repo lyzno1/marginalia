@@ -62,6 +62,8 @@ export const RESERVED_NAMES = [
   'sitemap-index.xml',
   'sitemap-0.xml',
   'robots.txt',
+  'llms.txt',
+  'llms-full.txt',
 ]
 
 const FENCE = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm

@@ -28,3 +28,4 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0026. Security and cache headers come from public/_headers](0026-response-headers.md)
 - [0027. A per-page Content-Security-Policy with hashes, emitted by Astro](0027-content-security-policy.md)
 - [0028. Repo tooling: Vite+ checks, formatter scope and commit-message rules](0028-repo-tooling-and-checks.md)
+- [0029. Machine-readable llms.txt, llms-full.txt and per-post Markdown endpoints](0029-llms-markdown-endpoints.md)

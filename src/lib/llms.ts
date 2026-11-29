@@ -1,0 +1,153 @@
+import { render } from 'astro:content'
+import { site } from '../site'
+import { cleanMarkdown } from './clean-markdown'
+import {
+  excerpt,
+  fullDate,
+  imageItem,
+  linkCard,
+  noteHref,
+  noteStamp,
+  postHref,
+  type Item,
+  type Note,
+} from './content'
+
+type PostItem = Extract<Item, { kind: 'post' }>
+type NoteItem = Extract<Item, { kind: 'note' }>
+
+export async function postMarkdown(
+  item: PostItem,
+  { origin, noteById }: { origin: URL; noteById: Map<string, Note> },
+): Promise<string> {
+  const { data } = item.entry
+  const pageUrl = new URL(postHref(item.id), origin).href
+  const { headings } = await render(item.entry)
+  const parts = [
+    `# ${data.title}`,
+    '',
+    `> ${data.summary}`,
+    '',
+    `- 发布时间：${fullDate(item.stamp)} ${item.stamp.time} (${site.utcOffset})`,
+    `- 原文链接：${pageUrl}`,
+    '',
+    cleanMarkdown(item.entry.body ?? '', {
+      origin,
+      pageUrl,
+      headingSlugs: headings.map((h) => h.slug),
+    }),
+  ]
+
+  const sources = (data.from ?? [])
+    .map((id) => noteById.get(id))
+    .filter((n): n is Note => !!n)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+
+  if (sources.length > 0) {
+    parts.push('', `## 长自这 ${sources.length} 条碎念`, '')
+    for (const source of sources) {
+      const s = noteStamp(source.id)
+      const url = new URL(noteHref(source.id), origin).href
+      const text = cleanMarkdown(source.body ?? '', { origin, pageUrl: url })
+      parts.push(`- ${fullDate(s)} ${s.time}（${url}）：${text.replace(/\n+/g, ' ')}`)
+    }
+  }
+
+  return `${parts.join('\n')}\n`
+}
+
+export function noteMarkdown(item: NoteItem, origin: URL): string {
+  const { data } = item.entry
+  const url = new URL(noteHref(item.id), origin).href
+  const lines = [`### ${fullDate(item.stamp)} ${item.stamp.time}`, '', `- 链接：${url}`]
+
+  if (data.reply_to) {
+    const parentUrl = new URL(noteHref(data.reply_to), origin).href
+    lines.push(`- 接着说：${parentUrl}`)
+  }
+
+  const body = cleanMarkdown(item.entry.body ?? '', { origin, pageUrl: url })
+  if (body) lines.push('', body)
+
+  for (const link of data.links) {
+    const card = linkCard(link)
+    lines.push('', `- [${card.title}](${card.url})`)
+  }
+
+  for (const image of data.images) {
+    const { alt } = imageItem(image)
+    lines.push('', `[图片${alt ? `：${alt}` : ''}]`)
+  }
+
+  return lines.join('\n')
+}
+
+export function llmsIndex(items: Item[], origin: URL): string {
+  const abs = (path: string) => new URL(path, origin).href
+  const posts = items.filter((i): i is PostItem => i.kind === 'post')
+  const notes = items.filter((i): i is NoteItem => i.kind === 'note')
+
+  const lines = [
+    `# ${site.name}`,
+    '',
+    `> ${site.bio}`,
+    '',
+    `${site.name} 的个人网站（${abs('/')}），包含文章和碎念。文章是写完整的长文，碎念是页边随手记的一两句。`,
+    '',
+    '## 文章',
+    '',
+  ]
+
+  for (const post of posts) {
+    const mdUrl = abs(`/${post.id}.md`)
+    lines.push(
+      `- [${post.entry.data.title}](${mdUrl}) (${post.stamp.key.slice(0, 10)}): ${post.entry.data.summary}`,
+    )
+  }
+
+  lines.push(
+    '',
+    '## 站点资源',
+    '',
+    `- [全文合集 (llms-full.txt)](${abs('/llms-full.txt')}): 所有文章（${posts.length} 篇）和碎念（${notes.length} 条）的纯文本 Markdown 合集`,
+    `- [碎念流](${abs('/notes/')}): 全部碎念与线索，最近一条为「${notes[0] ? excerpt(notes[0].entry.body ?? '', 32) : ''}」`,
+    `- [RSS 订阅](${abs('/rss.xml')}): 文章和碎念的全文订阅`,
+  )
+
+  return `${lines.join('\n')}\n`
+}
+
+export async function llmsFull(
+  items: Item[],
+  { origin, noteById }: { origin: URL; noteById: Map<string, Note> },
+): Promise<string> {
+  const abs = (path: string) => new URL(path, origin).href
+  const posts = items.filter((i): i is PostItem => i.kind === 'post')
+  const notes = items.filter((i): i is NoteItem => i.kind === 'note')
+
+  const sections = [
+    `# ${site.name}`,
+    '',
+    `> ${site.bio}`,
+    '',
+    `- 网站：${abs('/')}`,
+    `- 索引：${abs('/llms.txt')}`,
+    `- RSS：${abs('/rss.xml')}`,
+  ]
+
+  const renderedPosts = await Promise.all(
+    posts.map((post) => postMarkdown(post, { origin, noteById })),
+  )
+  for (const md of renderedPosts) {
+    sections.push('', '---', '', md.trimEnd())
+  }
+
+  if (notes.length > 0) {
+    sections.push('', '---', '', '## 碎念')
+    for (const note of notes) {
+      sections.push('', noteMarkdown(note, origin))
+    }
+  }
+
+  return `${sections.join('\n')}\n`
+}
