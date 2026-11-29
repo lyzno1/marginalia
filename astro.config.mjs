@@ -10,6 +10,7 @@ import { transformerCodeBlock } from './src/lib/code-block.mjs'
 import { diffStyleHashes } from './src/lib/diff.mjs'
 import { rehypeHeadingLinks } from './src/lib/rehype-heading-links.mjs'
 import { remarkBlocks } from './src/lib/remark-blocks.mjs'
+import { sameRenderBlocking } from './src/lib/render-blocking.mjs'
 
 const PLAIN = {
   light: pierreLight.colors['editor.foreground'],
@@ -38,7 +39,12 @@ export default defineConfig({
       },
     },
   },
-  integrations: [react(), mdx(), sitemap({ filter: (page) => !page.endsWith('/404/') })],
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({ filter: (page) => !page.endsWith('/404/') }),
+    sameRenderBlocking(),
+  ],
   markdown: {
     syntaxHighlight: 'shiki',
     shikiConfig: {

@@ -13,6 +13,7 @@ Vite+ (`vp`) runs formatting, linting, type checks and tests; Astro still builds
 - Commit messages are English, titled "[Scope] Imperative summary". Scopes are free: any capitalised English word, one or two of them, such as `[Feed][Post]`. The title is at most 72 characters, starts the summary with a capital and does not end with a period; merge, revert, fixup, squash and amend titles pass through. `scripts/commit-msg.ts` is run by `.vite-hooks/commit-msg` with the message file, and `vp test` covers its rules. "Not English" means Han characters, CJK punctuation (U+3000 to U+303F) and full-width forms (U+FF00 to U+FFEF). The check reads the lines git keeps: `#` lines are dropped, and nothing below a `--verbose` scissors line counts.
 - CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main`, and only checks: Cloudflare Workers Builds deploys `main` by itself ([0025](0025-single-address-hosting.md)), so a red CI run does not stop a deploy. It runs `vp exec astro sync` before `vp check`, because the type check needs the content collection types Astro writes to `.astro/`.
 - `src/style.test.ts` (over `src/style.css` and `src/components/demos/demo.module.css`) and `src/platform.test.ts` hold the CSS and platform guard tests. Each is listed under the ADR whose decision it guards: [0002](0002-cascade-layers-and-stacking-context.md), [0003](0003-colour-tokens-and-contrast.md), [0005](0005-focus-ring.md), [0006](0006-touch-targets-and-press-states.md), [0007](0007-long-word-wrapping.md), [0009](0009-content-files-dates-and-site-data.md), [0018](0018-note-photos-and-lightbox.md), [0019](0019-reduced-motion-in-the-motion-layer.md), [0021](0021-demo-styling.md), [0026](0026-response-headers.md).
+- Rules that only the built pages show are checked in `astro:build:done` and fail the build, because only a failed build stops a deploy. `sameRenderBlocking` is the one so far ([0020](0020-cross-document-view-transitions-and-prerendering.md)); its logic is tested in `src/lib/render-blocking.test.ts`.
 
 ## Consequences
 
@@ -25,3 +26,4 @@ Adding a formatter-managed path for `notes/` or `posts/` would rewrite the autho
 - `.vite-hooks/commit-msg`, `.vite-hooks/pre-commit`
 - `.github/workflows/ci.yml`
 - `src/style.test.ts`, `src/platform.test.ts`
+- `src/lib/render-blocking.mjs`, `src/lib/render-blocking.test.ts`

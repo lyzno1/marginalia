@@ -11,6 +11,7 @@ Post demos are built from Base UI parts and must look like the rest of the site:
 Styles and motion:
 
 - All demo styles are in one CSS Module (`demo.module.css`, hashed global classes), never a scoped style. It repeats the site's `@layer` statement ([0002](0002-cascade-layers-and-stacking-context.md)).
+- `Base.astro` imports it after `style.css`, so every page links it and a post with a demo waits on no stylesheet the home page did not load ([0020](0020-cross-document-view-transitions-and-prerendering.md)).
 - The frame's border, radius and background come from the shared box rule `[data-demo-frame]` in `src/style.css`, not from `.Frame`.
 - `.Frame` and `.Stage` are size containers (`frame`, `stage`), so cards size themselves to the stage, not the window.
 - Motion follows the Base UI docs' examples: short ease-out transitions on opacity and a small scale (0.96), driven by `data-starting-style` / `data-ending-style`, growing from `--transform-origin`. Floating popups (`.MenuPopup`, `.Dialog`, `.Popover`) use `--float` so they sit visually above `--bg` and `--inline` in dark mode ([0003](0003-colour-tokens-and-contrast.md)). Reduced motion: [0019](0019-reduced-motion-in-the-motion-layer.md). Popover timings: [0022](0022-demo-behaviour.md).
@@ -45,4 +46,5 @@ Guarded by `src/style.test.ts`: "highlighted menu item clears 3:1 on popup (WCAG
 
 - `src/components/demos/demo.module.css`: the `@layer` statement, `.Frame`, `.Stage`, `.Top`, `.Bar`, `.Button`, `.Item`, `.Input`, `.IconButton` (and its `::before`), `.TabList`, `.Tab`, `.TabIndicator`, `.Grid`, `.Grid:empty`, `.Card`, `.CardName`, `.CardTrigger`, `.MenuPopup`, `.Dialog`, `.Backdrop`, `.Popover`, `.Viewport`, the `outline: none` rule, the `forced-colors` block, the `@container stage` and `@container frame` blocks
 - `src/style.css`: `[data-demo-frame]`, `body`, `@layer motion`
+- `src/layouts/Base.astro`: the `demo.module.css` import
 - `prototype/grid.md`
