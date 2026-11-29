@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro'
 import NoteExtras from '../../components/NoteExtras.astro'
 import Pager from '../../components/Pager.astro'
 import { site } from '../../site'
+import { ogUrl } from '../../lib/og-url'
 import { excerpt, fullDate, loadSite, monthDay, noteHref, postHref, type Item } from '../../lib/content'
 
 export async function getStaticPaths() {
@@ -19,7 +20,7 @@ const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
-<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)}>
+<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)}>
   <a class="back" href={`/notes/#n-${item.id}`}><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>碎念</a>
 
   <main>

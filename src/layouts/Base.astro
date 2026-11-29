@@ -10,12 +10,22 @@ interface Props {
   description?: string
   heading?: string
   published?: string
+  ogImage?: string
+  ogImageAlt?: string
   noindex?: boolean
 }
-const { title, description = site.bio, heading = title, published, noindex = false } = Astro.props
+const {
+  title,
+  description = site.bio,
+  heading = title,
+  published,
+  ogImage: ogImagePath = '/og.jpg',
+  ogImageAlt = `${site.name} 的头像`,
+  noindex = false,
+} = Astro.props
 const url = new URL(Astro.url.pathname, Astro.site).href
 const home = new URL('/', Astro.site).href
-const ogImage = new URL('/og.jpg', Astro.site).href
+const ogImage = new URL(ogImagePath, Astro.site).href
 const person = {
   '@type': 'Person',
   '@id': `${home}#person`,
@@ -91,7 +101,7 @@ for (const script of [transitions, speculation, touch]) {
 <meta property="og:image" content={ogImage}>
 <meta property="og:image:width" content={String(OG.width)}>
 <meta property="og:image:height" content={String(OG.height)}>
-<meta property="og:image:alt" content={`${site.name} 的头像`}>
+<meta property="og:image:alt" content={ogImageAlt}>
 {published && <meta property="article:published_time" content={published}>}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">

@@ -2,6 +2,7 @@ import type { ImageMetadata } from 'astro'
 import { getImage } from 'astro:assets'
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { site } from '../site'
+import { plainText } from './plain-text'
 
 export type Note = CollectionEntry<'notes'>
 export type Post = CollectionEntry<'posts'>
@@ -90,12 +91,7 @@ export function readingMinutes(markdown: string) {
 }
 
 export function excerpt(markdown: string, length = 24) {
-  const text = markdown
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_>#]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const text = plainText(markdown)
   return text.length > length ? `${text.slice(0, length)}…` : text || '一张图'
 }
 
