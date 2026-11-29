@@ -237,6 +237,21 @@ describe('guards against tidying', () => {
     expect(locks, 'docs/adr/0018-note-photos-and-lightbox.md').toEqual([])
   })
 
+  test('every title the post-title morph pairs is text-wrap: balance', () => {
+    const all = blocks(stripComments(site))
+    const unbalanced = [
+      '.article > h1',
+      '.post-list-title',
+      '.post-title',
+      '.sources li.grown p:first-child',
+    ].filter(
+      (header) => !all.some((b) => b.header === header && /text-wrap\s*:\s*balance;/.test(b.body)),
+    )
+    expect(unbalanced, 'docs/adr/0020-cross-document-view-transitions-and-prerendering.md').toEqual(
+      [],
+    )
+  })
+
   test('running text is neither justified nor text-wrap: pretty', () => {
     const css = stripComments([site, demo].join('\n'))
     expect(css, 'docs/adr/0007-long-word-wrapping.md').not.toMatch(

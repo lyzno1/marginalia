@@ -510,6 +510,7 @@
   .post-list-title {
     font-weight: 600;
     min-width: 0;
+    text-wrap: balance;
     @media (hover: hover) and (pointer: fine) {
       text-decoration-color: transparent;
       &:hover {
@@ -651,6 +652,7 @@
   .post-title {
     display: block;
     font-weight: 600;
+    text-wrap: balance;
   }
   .post-excerpt {
     display: block;
@@ -850,6 +852,9 @@
   }
   .sources li.current::after {
     background: var(--tx);
+  }
+  .sources li.grown p:first-child {
+    text-wrap: balance;
   }
   .sources li.grown p:first-child a {
     font-weight: 600;

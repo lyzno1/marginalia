@@ -62,20 +62,48 @@
     return r.bottom > 0 && r.top < innerHeight
   }
 
+  /** @param {Element} el */
+  const lines = (el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    let n = 0
+    let top = -Infinity
+    for (const r of range.getClientRects()) {
+      if (!r.width || r.top < top + r.height / 2) continue
+      n++
+      top = r.top
+    }
+    return n
+  }
+
   /**
    * @param {{ finished: Promise<void> } | null} transition
    * @param {string | null | undefined} there
+   * @param {boolean} reveal
    */
-  const name = (transition, there) => {
+  const name = (transition, there, reveal) => {
     if (!transition || !there || still.matches) return
     const [el, vt] = pair(new URL(there)) ?? []
     if (!(el instanceof HTMLElement) || !onScreen(el)) return
     el.dataset.vt = vt
+    if (reveal) {
+      const [path, n] = JSON.parse(sessionStorage.getItem('vt-lines') ?? '[]')
+      sessionStorage.removeItem('vt-lines')
+      if (path === location.pathname && n !== lines(el)) {
+        delete el.dataset.vt
+        return
+      }
+    } else {
+      sessionStorage.setItem('vt-lines', JSON.stringify([new URL(there).pathname, lines(el)]))
+    }
     void transition.finished.finally(() => delete el.dataset.vt)
   }
 
-  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url))
+  addEventListener('pageswap', (e) => {
+    sessionStorage.removeItem('vt-lines')
+    name(e.viewTransition, e.activation?.entry.url, false)
+  })
   addEventListener('pagereveal', (e) =>
-    name(e.viewTransition, globalThis.navigation?.activation?.from?.url),
+    name(e.viewTransition, globalThis.navigation?.activation?.from?.url, true),
   )
 })()
