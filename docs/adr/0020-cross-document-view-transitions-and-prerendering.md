@@ -21,7 +21,7 @@ CSS:
 
 - `@view-transition { navigation: auto }`, an at-rule outside the layers. The page itself only fades: the old one out in 120ms, the new one in over 200ms.
 - A post title (list to h1) and a note (feed to its page) morph in 300ms with `--ease`. `src/lib/view-transitions.js` sets `data-vt`, which `@layer motion` turns into `view-transition-name` (`post-title`, `note`).
-- The title's box is its text (`display: block; width: fit-content`), so both snapshots hold the same words. The h1 is 1.25 times the list title and the morph scales it evenly; a snapshot keeps its aspect ratio, so nothing stretches.
+- The title's box is its text (`display: block; width: fit-content`), so both snapshots hold the same words. The h1 has no `text-wrap: balance`: the list title wraps plainly, and a balanced h1 broke at other characters on phones ("…loading.tsx 为 / 什么…" against "…为什么请求再快 / 也会出现"), so the morph swapped two different images. The h1 is 1.25 times the list title and the morph scales it evenly; a snapshot keeps its aspect ratio, so nothing stretches.
 - No crossfade for those two: old and new are the same text in the same type, and a crossfade shows both at half strength, a double image wherever lines don't align exactly. The new snapshot is there in full from the start, on top; the old one under it is gone in 90ms (`mix-blend-mode: normal`).
 - Title snapshots are centred vertically (`inset-block-start: 50%; translate: 0 -50%`). Each is drawn as wide as the moving box; the h1's lines are 1.4 high and a list title's 1.8, so at one width the old one is taller and, hung from the top, its text would sit a few pixels low and show as a second image while fading.
 - A note's page box matches its feed box ([0008](0008-page-layout-back-link-and-pager.md)).
