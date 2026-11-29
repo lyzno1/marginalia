@@ -2,39 +2,48 @@
 ;(() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)')
 
-  /** @param {string} path */
-  const kind = (path) =>
-    path === '/'
-      ? 'home'
-      : path === '/notes/'
-        ? 'notes'
-        : /^\/notes\/[^/]+\/$/.test(path)
-          ? 'note'
-          : /^\/[^/]+\/$/.test(path)
-            ? 'post'
-            : ''
+  /** @typedef {'home' | 'notes' | 'note' | 'post' | ''} Kind */
+  /** @typedef {'title' | 'note'} Name */
+
+  /**
+   * @param {string} path
+   * @returns {Kind}
+   */
+  const kind = (path) => {
+    if (path === '/') return 'home'
+    if (path === '/notes/') return 'notes'
+    if (/^\/notes\/[^/]+\/$/.test(path)) return 'note'
+    if (/^\/[^/]+\/$/.test(path)) return 'post'
+    return ''
+  }
 
   /**
    * @param {string} selector
    * @param {string} path
    */
   const link = (selector, path, inner = '') => {
-    for (const a of document.querySelectorAll(selector)) {
-      if (/** @type {HTMLAnchorElement} */ (a).pathname === path)
-        return inner ? a.querySelector(inner) : a
-    }
+    const anchors = /** @type {NodeListOf<HTMLAnchorElement>} */ (
+      document.querySelectorAll(selector)
+    )
+    for (const a of anchors) if (a.pathname === path) return inner ? a.querySelector(inner) : a
     return null
   }
 
   /**
-   * @param {URL} there
-   * @returns {[Element | null | undefined, string] | undefined}
+   * @param {Kind} here
+   * @param {Kind} other
+   * @param {string} to
    */
-  const pair = (there) => {
-    const to = there.pathname
-    if (there.origin !== location.origin || to === location.pathname) return
-    const here = kind(location.pathname)
-    const other = kind(to)
+  const sameThread = (here, other, to) =>
+    here === 'note' && other === 'note' && !!link('.thread a', to)
+
+  /**
+   * @param {Kind} here
+   * @param {Kind} other
+   * @param {string} to
+   * @returns {[Element | null | undefined, Name] | undefined}
+   */
+  const pair = (here, other, to) => {
     const h1 = document.querySelector('.article > h1:has(+ .date)')
     if (here === 'post' && h1) {
       if (other === 'home') return [h1, 'title']
@@ -63,12 +72,21 @@
   }
 
   /**
-   * @param {{ finished: Promise<void> } | null} transition
-   * @param {string | null | undefined} there
+   * @param {ViewTransition | null} transition
+   * @param {string | null | undefined} url
    */
-  const name = (transition, there) => {
-    if (!transition || !there || still.matches) return
-    const [el, vt] = pair(new URL(there)) ?? []
+  const name = (transition, url) => {
+    if (!transition || !url) return
+    const there = new URL(url)
+    if (there.origin !== location.origin || there.pathname === location.pathname) return
+    const here = kind(location.pathname)
+    const other = kind(there.pathname)
+    if (sameThread(here, other, there.pathname)) {
+      transition.types.add('thread')
+      return
+    }
+    if (still.matches) return
+    const [el, vt] = pair(here, other, there.pathname) ?? []
     if (!(el instanceof HTMLElement) || !onScreen(el)) return
     el.dataset.vt = vt
     void transition.finished.finally(() => delete el.dataset.vt)

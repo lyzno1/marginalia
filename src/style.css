@@ -1303,6 +1303,10 @@
   ::view-transition-new(root) {
     animation: 200ms var(--ease) both vt-in;
   }
+  html:active-view-transition-type(thread)::view-transition-old(root),
+  html:active-view-transition-type(thread)::view-transition-new(root) {
+    animation: none;
+  }
   @keyframes vt-out {
     to {
       opacity: 0;

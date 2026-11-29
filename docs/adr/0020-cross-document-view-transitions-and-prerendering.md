@@ -26,13 +26,14 @@ CSS:
 - Title snapshots are centred vertically (`inset-block-start: 50%; translate: 0 -50%`). Each is drawn as wide as the moving box; the h1's lines are 1.4 high and a list title's 1.8, so at one width the old one is taller and, hung from the top, its text would sit a few pixels low and show as a second image while fading.
 - A note's page box matches its feed box ([0008](0008-page-layout-back-link-and-pager.md)).
 
-Script (`src/lib/view-transitions.js`, which starts with `// @ts-check`, so its JSDoc types are checked):
+Script (`src/lib/view-transitions.js`, which starts with `// @ts-check`, so its JSDoc types, written with the DOM's own `ViewTransition`, `PageSwapEvent` and `NavigationActivation`, are checked). It stays JavaScript, not TypeScript: it is inlined as written (`?raw`) and its CSP hash is taken from that text, so a `.ts` file would need its own transpile step before hashing, for no check that `// @ts-check` does not already give.
 
 - On `pageswap` and `pagereveal` it finds this page's half of the pair (`pair`) and sets `data-vt` on that one element only until `transition.finished`. Each pair is the same element on either side, so it does not matter which page is being left. `name` takes the other page's URL as `string | null | undefined`, the types the two events give.
 - It names an element only while it is on screen (`onScreen`). Going up from a note's page lands at the top of the feed or home, where that note's row may be further down; a morph to it would fly the note out of the window. With no name on the new side, the old note only fades out where it was (`vt-out`, 90ms).
 - With `prefers-reduced-motion: reduce` it sets no names, so only the crossfade runs, rather than turning the transition off as is usually advised ([0019](0019-reduced-motion-in-the-motion-layer.md)).
 - A post's page is recognised by an `h1` with a `.date` right after it (`.article > h1:has(+ .date)`); the 404's h1 has none.
 - From a post, the notes page counts as a pair only when the post has a `#sources` list, because the notes page shows only posts that grew from notes.
+- Between two notes of one thread (a note page's link to another note in its `.thread` list) nothing moves and nothing fades: `name` adds the `thread` type, and `:active-view-transition-type(thread)` turns the root animations off. The two pages are the same list with the highlight on another row, so a fade dimmed the whole page for an instant and read as a flash, and every morph tried (scaling the rows, swapping them crisply, sliding the highlight dot) showed snapshots that blurred, jumped or broke the line. The switch is instant, and prerendering makes it immediate.
 - Between two posts (the pager's older and newer) nothing moves; the pages only fade. The pager sits at the page's foot and the new page opens at its top, so the title would fly the whole window height, and the next post is not the link you clicked turning into a page, as a list's title is.
 
 Placement and loading (`src/layouts/Base.astro`):
@@ -52,7 +53,7 @@ Guarded by `src/lib/stylesheets.test.ts` and by the build itself.
 
 ## Where
 
-- `src/lib/view-transitions.js`: `kind`, `link`, `pair`, `name`
+- `src/lib/view-transitions.js`: `kind`, `link`, `sameThread`, `pair`, `name`
 - `src/layouts/Base.astro`: the CSS imports; frontmatter `transitions`, `pages`, `speculation`; `<link rel="expect">`; the `<script is:inline>` elements at the top of `<body>`
 - `src/style.css`: `@view-transition`, `@layer motion` (`::view-transition-*`, `@keyframes vt-out`, `@keyframes vt-in`, `[data-vt='title']`, `[data-vt='note']`)
 - `id="fold"` in `src/pages/index.astro`, `src/pages/[id].astro`, `src/pages/notes/index.astro`, `src/pages/notes/[id].astro`, `src/pages/404.astro`
