@@ -5,7 +5,7 @@ import NoteExtras from '../../components/NoteExtras.astro'
 import Pager from '../../components/Pager.astro'
 import { site } from '../../site'
 import { ogUrl } from '../../lib/og-url'
-import { excerpt, fullDate, loadSite, monthDay, noteHref, postHref, type Item } from '../../lib/content'
+import { excerpt, fullDate, loadSite, monthDay, noteHref, postHref, type Item, type Stamp } from '../../lib/content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -18,6 +18,7 @@ const thread = threadOf(item)
 const { Content } = await render(item.entry)
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
+const when = (s: Stamp) => (s.y === item.stamp.y ? monthDay(s) : fullDate(s))
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
 <Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)}>
@@ -31,39 +32,38 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
   <main>
     <article class="article note-page">
       <h1 class="sr">{excerpt(item.entry.body ?? '')}</h1>
-      <div class="note" id="fold">
-        <Content />
-        <NoteExtras note={item.entry} />
-        <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
-      </div>
-    </article>
-
-    {thread && (
-      <section class="sources">
-        <h2 class="sr">相关碎念</h2>
-        <ul role="list">
-          {thread.items.map((t) =>
+      {thread ? (
+        <ul class="sources thread" role="list" aria-label="同一串碎念">
+          {thread.items.toReversed().map((t) =>
             t.kind === 'post' ? (
               <li class="grown">
                 <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
-                <p class="meta"><span>写成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
+                <p class="meta"><span>写成了文章</span><span class="sep" /><span>{when(t.stamp)}</span></p>
+              </li>
+            ) : t.id === item.id ? (
+              <li class="current" aria-current="true">
+                <div class="note" id="fold">
+                  <Content />
+                  <NoteExtras note={item.entry} />
+                  <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
+                </div>
               </li>
             ) : (
-              <li class:list={{ current: t.id === item.id }} aria-current={t.id === item.id ? 'true' : undefined}>
+              <li>
                 <Fragment set:html={t.entry.rendered?.html} />
-                <p class="meta">
-                  {t.id === item.id ? (
-                    <span>{monthDay(t.stamp)} {t.stamp.time} · 这一条</span>
-                  ) : (
-                    <a href={noteHref(t.id)}>{monthDay(t.stamp)} {t.stamp.time}</a>
-                  )}
-                </p>
+                <p class="meta"><a href={noteHref(t.id)}>{when(t.stamp)} {t.stamp.time}</a></p>
               </li>
             ),
           )}
         </ul>
-      </section>
-    )}
+      ) : (
+        <div class="note" id="fold">
+          <Content />
+          <NoteExtras note={item.entry} />
+          <p class="meta"><time datetime={item.stamp.iso}>{fullDate(item.stamp)} {item.stamp.time}</time></p>
+        </div>
+      )}
+    </article>
   </main>
 
   <Pager label="相邻碎念" words={['上一条', '下一条']} prev={side(notes[at + 1])} next={side(notes[at - 1])} />

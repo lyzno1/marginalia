@@ -844,10 +844,32 @@
   .sources li::after {
     content: '';
   }
-  .sources li.current {
+  .sources.thread {
+    margin-top: 0;
+    font-size: var(--fs-small);
     color: var(--tx-2);
   }
-  .sources li.current::after {
+  .sources.thread li {
+    --dot-y: calc(var(--fs-small) * var(--lh) / 2);
+  }
+  .sources.thread li.current {
+    --dot-y: calc(var(--line-h) / 2);
+    padding-block: 0.75rem 2rem;
+    font-size: var(--fs);
+    color: var(--tx);
+  }
+  .sources.thread li.current:first-child {
+    padding-top: 0;
+  }
+  .sources.thread li.current:not(:first-child) {
+    --dot-y: calc(0.75rem + var(--line-h) / 2);
+  }
+  .sources.thread li.current:last-child {
+    padding-bottom: 0;
+  }
+  .sources.thread li.current::after {
+    width: var(--ring);
+    height: var(--ring);
     background: var(--tx);
   }
   .sources li.grown p:first-child a {

@@ -10,7 +10,7 @@ A note can reply to an earlier note (`reply_to`), and a post can grow out of not
 
 - Data (`loadSite`, `feedRows` in `src/lib/content.ts`):
   - Items are sorted newest first; when a post and a note share the same minute, the post goes above.
-  - Threads are built by union-find over item keys (`note:<id>`, `post:<id>`) from `reply_to` and `from`. A thread lists its items oldest first and carries the post that grew from it, if any. `reply_to` must name an existing, earlier note, and a note can grow into only one post; the build fails otherwise.
+  - Threads are built by union-find over item keys (`note:<id>`, `post:<id>`) from `reply_to` and `from`. A thread lists its items oldest first (a note page reverses it to read newest first, as the feed does) and carries the post that grew from it, if any. `reply_to` must name an existing, earlier note, and a note can grow into only one post; the build fails otherwise.
   - `rows(list, { lanes })` returns the feed rows. A day's date goes on its first row and the year only when it changes, both counted within that list only, so the same item can show a year on one page and not on another.
   - With lanes (the notes page) the list draws one lane; without (the home page's latest notes) none at all, because a lane there would only be stubs.
   - A row's lane is `none` (no thread here), `pass` (a thread goes by this row) or `node` (this row is on the thread), with `end` `top` / `bottom` on the thread's first and last row.
