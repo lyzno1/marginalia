@@ -146,26 +146,18 @@ for (const script of [transitions, speculation, touch]) {
 
   let showing = 0
   const show = (source: HTMLButtonElement) => {
-    const img = source.querySelector('img')!
-    const full = source.dataset.full
-    const thumb = img.currentSrc || img.src
-    big.alt = img.alt
+    const { full, width, height } = source.dataset
+    big.alt = source.querySelector('img')!.alt
+    big.style.setProperty('--w', width!)
+    big.style.setProperty('--h', height!)
+    box.setAttribute('data-loading', '')
+    big.src = full!
     const id = ++showing
-    if (!full || full === thumb) {
-      big.src = thumb
-      return
+    const shown = () => {
+      if (showing === id) box.removeAttribute('data-loading')
     }
-    const next = new Image()
-    next.src = full
-    if (next.complete && next.naturalWidth > 0) {
-      big.src = full
-      return
-    }
-    big.src = thumb
-    const swap = () => {
-      if (showing === id) big.src = full
-    }
-    void next.decode().then(swap, () => {})
+    if (big.complete) shown()
+    else void big.decode().then(shown, shown)
   }
 
   let displayFades: boolean | undefined

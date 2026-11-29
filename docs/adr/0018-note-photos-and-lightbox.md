@@ -10,6 +10,7 @@ A note can carry any number of photos, often screenshots. Thumbnails sit in a gr
 - Not every browser has invoker commands (`commandForElement`).
 - Safari has no `closedby` on `<dialog>`.
 - Switching photos while an uncached large copy decodes would flash the previous image.
+- An `img` without a set size takes the size of whatever it shows. Showing the thumbnail first made the frame start small and jump when the large copy arrived, and change shape too, because the thumbnail is cropped.
 - At webp's default quality (80) a screenshot's small text rings and its thin lines fade.
 
 ## Decision
@@ -24,9 +25,10 @@ Images:
 
 Opening:
 
-- Each thumbnail is a button with `command="show-modal" commandfor="lightbox"`, so it opens the dialog with no script of its own. `data-full` holds the large copy's address.
+- Each thumbnail is a button with `command="show-modal" commandfor="lightbox"`, so it opens the dialog with no script of its own. `data-full` holds the large copy's address, `data-width` and `data-height` its size.
 - The button's accessible name replaces the photo's alt, so it carries the alt: "看大图：…". The lightbox copies the alt to the large photo.
-- `show()` loads the large copy only when the dialog opens. If it is not already decoded, it shows the already-decoded thumbnail (`currentSrc`) first and swaps to the large copy after `decode()`, guarded by a counter so a later photo wins.
+- `show()` loads the large copy only when the dialog opens. It sets `--w` and `--h` on the large photo first, so its frame has the final size and shape before a byte arrives: `width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h))` with `aspect-ratio: var(--w) / var(--h)`. The three terms are the copy's own width (never upscaled), the widest the lightbox may be, and the width at which it reaches the tallest it may be.
+- The thumbnail is not shown as a stand-in: it is cropped, so inside the full frame it would be the wrong picture and would jump when the large copy arrives. Until the copy is decoded the dialog has `data-loading`: the frame shows as an 8% `--on-scrim` tint and the photo is at opacity 0, which also hides the previous photo while the next one loads. After `decode()` the attribute goes and the photo fades in over 200ms. A cached copy is `complete` at once and shows with no tint. A counter makes the latest photo win.
 - Without invoker commands, one delegated click listener does what the browser would for the two commands. No polyfill: it is not worth a dependency for two commands.
 
 Closing:
@@ -46,19 +48,19 @@ Fade:
 Size and scrolling:
 
 - `--photo-max: calc(100dvh - 2 * (var(--gutter) + 2.25rem + 0.5rem))`: the button's height plus its gap and the page edge, above and below, so even a tall centred photo ends below the close button. `dvh` is the visible height with a phone's browser bars.
-- Width: `min(100vw - 2 * max(4vw, safe-area-inset-left, safe-area-inset-right), 60rem)`: 4vw each side, or more beside a notch in landscape (`viewport-fit=cover` lets the page reach under it); the same on both sides so the photo stays centred.
+- Width, `--photo-w`: `min(100vw - 2 * max(4vw, safe-area-inset-left, safe-area-inset-right), 60rem)`: 4vw each side, or more beside a notch in landscape (`viewport-fit=cover` lets the page reach under it); the same on both sides so the photo stays centred.
 - `overscroll-behavior: contain` on the dialog, and on the backdrop together with `overflow: hidden`, which makes it a scroll container so the property applies. Safari does not yet honour `overscroll-behavior` on a box that cannot scroll, so there the page still moves. This is not worked around with `overflow: hidden` on `<html>`, which shifts the layout and the scroll position (modern-web-guidance: prevent-page-scroll-under-modal-dialog).
 
 ## Consequences
 
-Any change to the gallery CSS (gutters, column width, maximum widths, gap) must be mirrored in `sizes`, or browsers fetch the wrong width; changing the crop ratios needs matching CSS aspect ratios. Lowering the quality brings back ringing on screenshots; widening the lightbox beyond 60rem needs a larger cap. Removing the probe or the `data-closing` path makes the dialog vanish without a fade outside Chrome. Moving the scale to the dialog breaks the close button's fixed position. Using `event.target` instead of the rect test closes the dialog on clicks in its own padding in Safari.
+Any change to the gallery CSS (gutters, column width, maximum widths, gap) must be mirrored in `sizes`, or browsers fetch the wrong width; changing the crop ratios needs matching CSS aspect ratios. Lowering the quality brings back ringing on screenshots; widening the lightbox beyond 60rem needs a larger cap. Removing the probe or the `data-closing` path makes the dialog vanish without a fade outside Chrome. Dropping `--w` / `--h` or the `width` rule brings back the frame that grows when the large copy arrives. Moving the scale to the dialog breaks the close button's fixed position. Using `event.target` instead of the rect test closes the dialog on clicks in its own padding in Safari.
 
 Guarded by `src/style.test.ts`: "the lightbox fades with plain ease" and "nothing locks page scrolling behind the lightbox".
 
 ## Where
 
-- `src/components/NoteExtras.astro`: `width`, `height`, `sizes`, the gallery button
+- `src/components/NoteExtras.astro`: `width`, `height`, `sizes`, the gallery button and its `data-full` / `data-width` / `data-height`
 - `src/lib/content.ts`: `IMAGE_QUALITY`, `imageItem`, `fullImage`
 - `src/layouts/Base.astro`: `<dialog id="lightbox">` and the first `<script>` (`show`, `fadesOut`, `close`, the `command` / `cancel` / `click` listeners, the invoker-command and `closedby` fallbacks)
-- `src/style.css`: `.gallery`, `.gallery button`, `.gallery img`, `dialog.lightbox`, `dialog.lightbox::backdrop`, `dialog.lightbox[open]:where(:not([data-closing]))`, `dialog.lightbox img`, `.lightbox-close`, `:root` `--scrim-photo` / `--on-scrim`
+- `src/style.css`: `.gallery`, `.gallery button`, `.gallery img`, `dialog.lightbox`, `dialog.lightbox::backdrop`, `dialog.lightbox[open]:where(:not([data-closing]))`, `dialog.lightbox img`, `dialog.lightbox[data-loading]`, `.lightbox-close`, `:root` `--scrim-photo` / `--on-scrim`
 - `src/pages/rss.xml.ts`

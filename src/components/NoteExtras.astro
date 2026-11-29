@@ -5,7 +5,7 @@ import { fullImage, IMAGE_QUALITY, imageItem, linkCard, type Note } from '../lib
 const { note } = Astro.props as { note: Note }
 const links = note.data.links.map(linkCard)
 const images = await Promise.all(
-  note.data.images.map(imageItem).map(async (img) => ({ ...img, full: (await fullImage(img.src)).src })),
+  note.data.images.map(imageItem).map(async (img) => ({ ...img, full: await fullImage(img.src) })),
 )
 const n = images.length
 const [width, height] = n === 1 ? [1080, 810] : [1080, 1080]
@@ -26,7 +26,7 @@ const sizes =
 {n > 0 && (
   <div class={`gallery n${n}`}>
     {images.map((img) => (
-      <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
+      <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full.src} data-width={img.full.attributes.width} data-height={img.full.attributes.height}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
     ))}
   </div>
 )}

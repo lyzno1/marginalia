@@ -318,14 +318,16 @@
 
   dialog.lightbox {
     --photo-max: calc(100dvh - 2 * (var(--gutter) + 2.25rem + 0.5rem));
-    margin: auto;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    max-width: min(
+    --photo-w: min(
       100vw - 2 * max(4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)),
       60rem
     );
+    margin: auto;
+    border: 0;
+    border-radius: var(--radius);
+    padding: 0;
+    background: transparent;
+    max-width: var(--photo-w);
     max-height: var(--photo-max);
     overscroll-behavior: contain;
   }
@@ -356,17 +358,26 @@
       }
     }
   }
+  dialog.lightbox[data-loading] {
+    background: color-mix(in oklch, var(--on-scrim) 8%, transparent);
+  }
   dialog.lightbox img {
-    max-height: var(--photo-max);
+    width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h));
+    aspect-ratio: var(--w) / var(--h);
     border-radius: var(--radius);
     outline: 1px solid rgb(255 255 255 / 0.08);
     outline-offset: -1px;
     cursor: zoom-out;
     scale: 0.97;
-    transition: scale 200ms var(--ease);
+    transition:
+      opacity 200ms ease,
+      scale 200ms var(--ease);
     @media (prefers-reduced-motion: reduce) {
       scale: none;
     }
+  }
+  dialog.lightbox[data-loading] img {
+    opacity: 0;
   }
   dialog.lightbox[open]:where(:not([data-closing])) img {
     scale: 1;
