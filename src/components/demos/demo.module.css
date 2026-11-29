@@ -338,11 +338,14 @@
     user-select: none;
     -webkit-user-select: none;
   }
-  .Item[data-highlighted] {
-    background: var(--hover);
+  .Item:is([data-highlighted], :active) {
+    background: var(--tx);
+    color: var(--bg);
   }
   .Item:active {
-    background: var(--line);
+    @media (forced-colors: none) {
+      opacity: 0.86;
+    }
   }
   @media (forced-colors: active) {
     .Item:is([data-highlighted], :active),

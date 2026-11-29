@@ -159,6 +159,37 @@ describe('colour guards', () => {
     }
   }
 
+  const demoBlocks = blocks(stripComments(demo))
+  const tokenOf = (selector: string, prop: string) => {
+    const body = demoBlocks
+      .filter((b) => b.header === selector)
+      .map((b) => b.body)
+      .join(';')
+    return body.match(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*var\\((--[\\w-]+)\\)`))?.[1]
+  }
+  const HIGHLIGHT = '.Item:is([data-highlighted], :active)'
+  const menuPopupBg = tokenOf('.MenuPopup', 'background')
+  const menuHighlightBg = tokenOf(HIGHLIGHT, 'background')
+  const menuHighlightTx = tokenOf(HIGHLIGHT, 'color') ?? tokenOf('.MenuPopup', 'color')
+  for (const [scheme, label] of schemes) {
+    test(`${label}: highlighted menu item clears 3:1 on popup (WCAG 1.4.11) and 4.5:1 text (WCAG 1.4.3)`, () => {
+      const DEMO_ADR = 'docs/adr/0021-demo-styling.md'
+      if (!menuPopupBg || !menuHighlightBg || !menuHighlightTx) {
+        throw new Error(
+          `${DEMO_ADR}: .MenuPopup and ${HIGHLIGHT} must set background and color as tokens`,
+        )
+      }
+      expect(
+        contrast(colour(menuHighlightBg, scheme), colour(menuPopupBg, scheme)),
+        DEMO_ADR,
+      ).toBeGreaterThanOrEqual(3)
+      expect(
+        contrast(colour(menuHighlightTx, scheme), colour(menuHighlightBg, scheme)),
+        DEMO_ADR,
+      ).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+
   test('src/site.ts pageColor is --bg, for theme-color and the build-time icons', async () => {
     const { pageColor } = await import('./site.ts')
     expect(
