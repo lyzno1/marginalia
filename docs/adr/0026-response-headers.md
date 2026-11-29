@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-Workers static assets apply response headers from `dist/_headers`, copied from `public/_headers`. README.md records that the Cloudflare dashboard's HSTS is off and that Browser Cache TTL respects existing headers, so this file is the only source of these headers.
+Workers static assets apply response headers from `dist/_headers`, copied from `public/_headers`. [`docs/cloudflare.md`](../cloudflare.md) records that the Cloudflare dashboard's HSTS is off and that Browser Cache TTL respects existing headers, so this file is the only source of these headers.
 
 ## Decision
 
@@ -24,4 +24,4 @@ Guarded by `src/platform.test.ts`: "HSTS covers this host only".
 
 - `public/_headers`
 - `src/platform.test.ts`
-- README.md: Cloudflare dashboard settings
+- docs/cloudflare.md: Cloudflare dashboard settings

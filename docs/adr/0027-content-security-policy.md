@@ -30,3 +30,4 @@ A new inline script must print a string whose hash goes through `insertScriptHas
 - `src/layouts/Base.astro`: frontmatter `transitions`, `speculation`, `touch` and the `Astro.csp?.insertScriptHash` loop
 - `src/lib/diff.mjs`: `prerender`, `diffStyleHashes`
 - `public/_headers`
+- `docs/cloudflare.md`: Web Analytics dashboard setting

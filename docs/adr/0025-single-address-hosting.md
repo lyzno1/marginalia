@@ -8,7 +8,7 @@ The site is a static Astro build deployed to Cloudflare Workers static assets. A
 
 ## Decision
 
-- `wrangler.jsonc` routes only the custom domain `yyh.moe`. `www.yyh.moe` redirects to it through a Cloudflare Rules redirect, outside this repo; README.md records its details. `workers_dev: false` and `preview_urls: false`: no `*.workers.dev` address and no per-version preview URLs, so the site has exactly one address.
+- `wrangler.jsonc` routes only the custom domain `yyh.moe`. `www.yyh.moe` redirects to it through a Cloudflare Rules redirect, outside this repo; [`docs/cloudflare.md`](../cloudflare.md) records its details. `workers_dev: false` and `preview_urls: false`: no `*.workers.dev` address and no per-version preview URLs, so the site has exactly one address.
 - `assets.not_found_handling: "404-page"` serves `dist/404.html` with status 404 for any missing path; `src/pages/404.astro` builds that file.
 - `assets.html_handling: "auto-trailing-slash"` is the default but is stated explicitly because it matches `trailingSlash: 'always'`: `foo/index.html` is served at `/foo/`, and `/foo` redirects there.
 - `public/_headers` and `public/_redirects` are copied to `dist/`; Wrangler reads them and does not serve them ([0026](0026-response-headers.md)).
@@ -25,4 +25,5 @@ Turning on `workers_dev` or preview URLs creates duplicate addresses for the sam
 - `astro.config.mjs`: `site`, `trailingSlash`, the `sitemap` filter
 - `src/pages/404.astro`
 - `public/_redirects`, `public/robots.txt`
-- README.md: deployment and the Cloudflare dashboard settings
+- README.md: deployment
+- docs/cloudflare.md: Cloudflare dashboard settings
