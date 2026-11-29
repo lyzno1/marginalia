@@ -902,10 +902,11 @@
     color: var(--tx-3);
   }
   .pager-title {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     text-decoration: underline;
     text-decoration-color: var(--tx-faint);
     text-decoration-thickness: 1px;
