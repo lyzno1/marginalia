@@ -26,7 +26,7 @@ A note can reply to an earlier note (`reply_to`), and a post can grow out of not
   - From 64rem: the date and lane hang in the left margin, so notes, post blocks and the card all start at the column's edge, like an article. `.row .body` is `flow-root` because, as a plain block, the entry's -0.5rem top margin would collapse through it. The year hangs one line above the date and takes no line of the row; it lands beside the gap above the row (the h1's gap for the first row, the previous row's 2.25rem bottom padding later, which is more than a line).
   - Post blocks show the author's own excerpt in full, like a note; only other sites' link titles are ever truncated.
 - A note on a thread gets visually hidden text saying where it connects ("回复 … 的碎念", "已写成文章《…》"), because screen readers cannot see the lane (`threadText`).
-- The notes page passes `id="fold"` to the feed: the back link from a note's page can land on any row, so the whole feed is the render-blocking `#fold` target ([0020](0020-cross-document-view-transitions-and-prerendering.md)).
+- The notes page passes `id="fold"` to the feed: going back from a note's page restores the scroll position, which can be at any row, so the whole feed is the render-blocking `#fold` target ([0020](0020-cross-document-view-transitions-and-prerendering.md)).
 
 ## Consequences
 

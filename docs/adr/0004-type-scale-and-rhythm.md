@@ -24,7 +24,7 @@ The site uses one column and essentially one type size. A value used twice must 
 
 - A box (code block, code pair, figure, table, link card, demo island) right under an h2 or h3 keeps `--flow` instead of `--flow-tight`. A bordered frame 7.65px under a heading looks stuck to it, where a paragraph's first line does not.
 - A page's h1 uses line-height 1.4 (29.75px) to hold a two-line title together; 1.8 would set its lines as far apart as paragraphs. The date under it gets 0.375rem instead of the usual 0.25rem because the bigger title's lines sit closer.
-- Each prose h2 and h3 links to itself ([0010](0010-markdown-pipeline-and-post-conventions.md)) with no mark of its own: heading colour and weight, and a faint underline only on hover. `scroll-margin-top: var(--line-h)` leaves a line above it after a jump. A negative inline margin plus equal padding (0.5rem) gives room for the arrival band without moving the text; arriving at `#heading` runs the same `arrived` animation as a feed row ([0008](0008-page-layout-back-link-and-pager.md)).
+- Each prose h2 and h3 links to itself ([0010](0010-markdown-pipeline-and-post-conventions.md)) with no mark of its own: heading colour and weight, and a faint underline only on hover. `scroll-margin-top: var(--line-h)` leaves a line above it after a jump. A negative inline margin plus equal padding (0.5rem) gives room for the arrival band without moving the text; arriving at `#heading` lights it up in `--hover` and fades out over 1.6s (`@keyframes arrived`). A highlight that stayed read as a stuck tap for as long as the `#id` was in the address. It changes colour only, so it runs under reduced motion.
 - Markdown lists have no class, so `.prose ul:not([class])` and `.prose ol:not([class])` style them and leave a demo's own lists alone.
 
 ## Consequences
@@ -33,5 +33,5 @@ Changing `--fs` or `--lh` changes every rhythm value and the column width togeth
 
 ## Where
 
-- `src/style.css`: `:root` (type, layout, rhythm and shape tokens, `@media (width < 40rem)`), `.article > h1`, `.article > h1 + .date`, `.prose` rules, `.prose :is(h2, h3)`, `.h-link`, `.prose :is(h2, h3):target`, `.prose ul:not([class])`, `.prose ol:not([class])`
+- `src/style.css`: `:root` (type, layout, rhythm and shape tokens, `@media (width < 40rem)`), `.article > h1`, `.article > h1 + .date`, `.prose` rules, `.prose :is(h2, h3)`, `.h-link`, `.prose :is(h2, h3):target`, `@keyframes arrived`, `.prose ul:not([class])`, `.prose ol:not([class])`
 - `prototype/proposal.md`, `prototype/codeblock.md`

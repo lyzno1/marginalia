@@ -576,18 +576,6 @@
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius);
   }
-  .row:target .entry {
-    animation: arrived 1.6s var(--ease) both;
-  }
-  @keyframes arrived {
-    0%,
-    35% {
-      background-color: var(--hover);
-    }
-    to {
-      background-color: transparent;
-    }
-  }
   .entry > * + * {
     margin-top: 0.625rem;
   }
@@ -778,8 +766,19 @@
       }
     }
   }
-  .page > .back {
+  .page > :is(.back, .crumbs) {
     margin-top: 3rem;
+  }
+  .crumbs ol {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .crumbs li + li::before {
+    content: '/' / '';
+    margin-inline: 0.5rem;
+    color: var(--tx-faint);
   }
   .back:has(> .icon use[href='#i-arrow-left']) {
     margin-inline-start: calc(var(--icon-size) * -4.1 / 24);
@@ -946,6 +945,15 @@
   }
   .prose :is(h2, h3):target {
     animation: arrived 1.6s var(--ease) both;
+  }
+  @keyframes arrived {
+    0%,
+    35% {
+      background-color: var(--hover);
+    }
+    to {
+      background-color: transparent;
+    }
   }
   .prose blockquote {
     padding-left: 1rem;

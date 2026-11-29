@@ -56,6 +56,12 @@
     }
   }
 
+  /** @param {Element} el */
+  const onScreen = (el) => {
+    const r = el.getBoundingClientRect()
+    return r.bottom > 0 && r.top < innerHeight
+  }
+
   /**
    * @param {{ finished: Promise<void> } | null} transition
    * @param {string | null | undefined} there
@@ -63,7 +69,7 @@
   const name = (transition, there) => {
     if (!transition || !there || still.matches) return
     const [el, vt] = pair(new URL(there)) ?? []
-    if (!(el instanceof HTMLElement)) return
+    if (!(el instanceof HTMLElement) || !onScreen(el)) return
     el.dataset.vt = vt
     void transition.finished.finally(() => delete el.dataset.vt)
   }

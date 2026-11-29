@@ -9,7 +9,7 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0005. One keyboard focus ring in the secondary text colour](0005-focus-ring.md)
 - [0006. Touch defaults, minimum target sizes, and press states that show on iOS](0006-touch-targets-and-press-states.md)
 - [0007. Break long words and tokens so nothing widens a 320px screen](0007-long-word-wrapping.md)
-- [0008. Page layout: page end, home lists, back link, arrival highlight and pager](0008-page-layout-back-link-and-pager.md)
+- [0008. Page layout: page end, home lists, back link, path and pager](0008-page-layout-back-link-and-pager.md)
 - [0009. Content file names are addresses, dates stay wall-clock, and author data lives in one file](0009-content-files-dates-and-site-data.md)
 - [0010. Markdown runs on unified with a few build-time conventions and site-coloured Shiki](0010-markdown-pipeline-and-post-conventions.md)
 - [0011. Estimate reading time from prose only](0011-reading-time.md)

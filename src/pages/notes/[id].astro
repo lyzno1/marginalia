@@ -21,7 +21,12 @@ const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
 <Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)}>
-  <a class="back" href={`/notes/#n-${item.id}`}><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>碎念</a>
+  <nav class="crumbs" aria-label="位置">
+    <ol role="list">
+      <li><a class="back" href="/">{site.name}</a></li>
+      <li><a class="back" href="/notes/">碎念</a></li>
+    </ol>
+  </nav>
 
   <main>
     <article class="article note-page">
