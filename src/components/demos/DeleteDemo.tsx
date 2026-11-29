@@ -27,7 +27,7 @@ const VERSIONS = [
   ['handle', 'Root 挂在列表上'],
 ] as const satisfies readonly (readonly [Version, string])[]
 
-export default function DeleteDemo() {
+export function DeleteDemo() {
   const [version, setVersion] = useState<Version>('inline')
   const [items, setItems] = useState(ITEMS)
   const [round, setRound] = useState(0)

@@ -76,7 +76,7 @@ from: [2026-11-18-2340, 2026-11-20-2205] # 只有由碎念写成的文章才写
 要放演示的文章用 `.mdx`。演示是 `src/components/demos/` 里的 React 组件，用 Base UI 写，外框用 `Frame`（上面放 Tabs 这类切换，中间是演示，下面一行状态；上下两条都可以不要）。在正文里 import 进来，加 `client:visible`，滚到那里才加载：
 
 ```mdx
-import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
+import { DeleteDemo } from '../src/components/demos/DeleteDemo.tsx'
 
 <DeleteDemo client:visible />
 ```

@@ -46,7 +46,7 @@ const VERSIONS = [
   ['page', '页面里的 Suspense'],
 ] as const satisfies readonly (readonly [Version, string])[]
 
-export default function NavigationDemo() {
+export function NavigationDemo() {
   const [version, setVersion] = useState<Version>('loading')
   const [nav, setNav] = useState(start)
 

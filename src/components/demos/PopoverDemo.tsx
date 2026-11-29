@@ -28,7 +28,7 @@ const VERSIONS = [
   ['shared', '共用一个 Root'],
 ] as const satisfies readonly (readonly [Version, string])[]
 
-export default function PopoverDemo() {
+export function PopoverDemo() {
   const [version, setVersion] = useState<Version>('per-card')
 
   return (

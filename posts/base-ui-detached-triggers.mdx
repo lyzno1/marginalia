@@ -3,8 +3,8 @@ title: Base UI 的 detached triggers
 summary: 'detached triggers 把“打开哪个弹窗、带着什么数据”从 state 里拿了出来：入口和 Root 分开写，一个 handle 连起来，在哪都能打开。'
 date: "2026-11-25 16:00"
 ---
-import DeleteDemo from '../src/components/demos/DeleteDemo.tsx'
-import PopoverDemo from '../src/components/demos/PopoverDemo.tsx'
+import { DeleteDemo } from '../src/components/demos/DeleteDemo.tsx'
+import { PopoverDemo } from '../src/components/demos/PopoverDemo.tsx'
 
 现在不少 React 项目都把底层组件库换成了 Base UI，但它自带的一些机制还很少有人用。detached triggers 就是其中一个，在复杂一点的业务场景里，它能省掉一堆 state。
 
