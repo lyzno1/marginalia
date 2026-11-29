@@ -124,7 +124,7 @@ function ItemList({ items }) {
 
 关闭的时候 `target` 要不要清？立刻清掉的话，退出动画还没播完，弹窗里的内容就先空了。不清的话，下次打开前得记得覆盖。
 
-编辑弹窗也会遇到同样的事：卡片里一个弹窗、列表上一个弹窗，同一个菜单里有两套写法，看着就难受。挪上来之后，再加一对 `editOpen` 和 `editTarget`。弹窗里的表单草稿还会残留到下一次打开，于是又补了个 `key={target.id}` 去重置它。
+编辑弹窗也会遇到同样的事：卡片里一个弹窗、列表上一个弹窗，同一个菜单里有两套写法，看着就难受。挪上来之后，再加一对 `editOpen` 和 `editTarget`。
 
 我去，就为了一个删除确认，列表上堆了这么多东西。
 
@@ -175,15 +175,14 @@ function ItemList({ items }) {
 </Menu.Item>
 ```
 
-`open`、`target`、`key` 都用不着了：
+`open` 和 `target` 都用不着了：
 
 - 弹窗开没开，Root 自己记着，列表上不用再放 state。
 - 点的是哪张卡片，打开的时候一起交给 Root。弹窗关上、退出动画播完之前，这份数据一直都在，不会出现内容先空掉的情况。
-- 表单写在弹窗里面。弹窗每次打开都重新挂载，关上就卸载，上次没提交的草稿不会留下来，也就不用 `key` 去重置了。
 
 如果入口是个普通按钮，也可以直接写 `<Dialog.Trigger handle={editDialog} payload={item}>`，连 `onClick` 都省了。
 
-handle 只用建一次，所以用 `useState` 的[初始化函数](https://tkdodo.eu/blog/use-state-for-one-time-initializations)来建。直接写在模块顶层也行，[Base UI 文档](https://base-ui.com/react/components/dialog#detached-triggers)里就是这么写的。
+一个 handle 只能绑一个 Root，所以放在 `useState` 的[初始化函数](https://tkdodo.eu/blog/use-state-for-one-time-initializations)里，每个列表实例各建一次。
 
 ## 焦点呢？
 
@@ -206,7 +205,10 @@ Popover、Tooltip、PreviewCard 也有 handle，用法差不多。
 还是这排卡片，现在点一下卡片，就在它下面浮出这一项的详情，桌面上鼠标悬停也能打开。同样只挂一个 Root：
 
 ```tsx
-const detail = Popover.createHandle<Item>() // [!code highlight]
+// [!code highlight:3]
+const [detail] = useState(() =>
+  Popover.createHandle<Item>(),
+)
 
 // [!code highlight]
 <Popover.Trigger handle={detail} payload={item} openOnHover>
