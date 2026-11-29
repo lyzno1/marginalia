@@ -106,7 +106,7 @@
   }
 
   .Top {
-    padding: 0.5rem var(--pad);
+    padding: 0 var(--pad);
     background: var(--inline);
     border-bottom: var(--border);
     font-size: var(--fs-small);
@@ -114,25 +114,21 @@
   }
   .TabList {
     position: relative;
-    z-index: 0;
-    display: inline-flex;
-    gap: 2px;
-    padding: 2px;
-    border: var(--border);
-    border-radius: var(--radius-control);
-    background: var(--bg);
+    display: flex;
+    gap: 1.25rem;
   }
   .Tab {
     appearance: none;
-    padding: 0.125rem 0.625rem;
+    position: relative;
+    margin-block: 0.375rem;
+    padding: 0.1875rem 0;
     border: 0;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-link);
     background: none;
     color: var(--tx-2);
     font: inherit;
     cursor: default;
     transition: color 120ms;
-    --focus-offset: 0px;
     &[data-active] {
       color: var(--tx);
     }
@@ -143,32 +139,32 @@
     }
     &:active {
       color: var(--tx);
+      transition-duration: 0s;
+    }
+    @media (pointer: coarse) {
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: -0.4375rem;
+        inset-inline: -0.375rem;
+      }
     }
   }
   @container frame (width < 18.5rem) {
-    .Top,
-    .Bar {
-      --pad: 0.75rem;
-    }
-    .Tab {
-      padding-inline: 0.5rem;
+    .TabList {
+      gap: 0.875rem;
     }
   }
   .TabIndicator {
     position: absolute;
-    z-index: -1;
-    top: var(--active-tab-top);
-    left: 0;
+    inset-inline: 0;
+    bottom: -1px;
     box-sizing: border-box;
-    width: var(--active-tab-width);
-    height: var(--active-tab-height);
-    translate: var(--active-tab-left) 0;
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius-xs);
-    background: var(--hover);
-    transition:
-      translate 200ms var(--ease),
-      width 200ms var(--ease);
+    height: 2px;
+    border-bottom: 2px solid var(--tx);
+    clip-path: inset(0 var(--active-tab-right) 0 var(--active-tab-left));
+    pointer-events: none;
+    transition: clip-path 200ms var(--ease);
   }
 
   .Grid {
@@ -349,7 +345,8 @@
     background: var(--line);
   }
   @media (forced-colors: active) {
-    .Item:is([data-highlighted], :active) {
+    .Item:is([data-highlighted], :active),
+    .ConsoleLink[aria-current='page'] {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;

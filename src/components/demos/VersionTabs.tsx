@@ -7,7 +7,7 @@ interface VersionTabsProps {
 
 export function VersionTabs({ versions }: VersionTabsProps) {
   return (
-    <Tabs.List className={styles.TabList} aria-label="写法">
+    <Tabs.List className={styles.TabList} aria-label="写法" activateOnFocus>
       {versions.map(([value, label]) => (
         <Tabs.Tab key={value} className={styles.Tab} value={value}>
           {label}

@@ -7,7 +7,7 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 ## Shared
 
 - `Frame` only lays out: controls that change the stage (`top`) above it, so they are read first, and status (`bar`) below.
-- The two versions of a demo are two views of one thing, so they are Base UI tabs (`VersionTabs`, labelled "写法") over one panel. Each `Tabs.Panel` has `tabIndex={-1}`: it always holds focusable content, so Tab goes from the tabs straight to the first control (WAI-ARIA APG). Removing it adds a Tab stop.
+- The two versions of a demo are two views of one thing, so they are Base UI tabs (`VersionTabs`, labelled "写法") over one panel. `Tabs.List` sets `activateOnFocus`: switching is synchronous and local across two views, so arrow keys swap immediately instead of requiring an extra Enter/Space (WAI-ARIA APG). Each `Tabs.Panel` has `tabIndex={-1}`: it always holds focusable content, so Tab goes from the tabs straight to the first control (WAI-ARIA APG). Removing it adds a Tab stop.
 - Three cards in every card demo: the fewest that show each direction (focus can go right, left or to the list; a popup can slide either way from the middle).
 
 ## Delete demo (`DeleteDemo.tsx`)
