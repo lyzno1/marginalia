@@ -8,7 +8,7 @@ Posts mix Chinese with English words, code tokens, names and URLs that don't bre
 
 ## Decision
 
-- `body { overflow-wrap: break-word }`, inherited by every box (a post's paragraph, a note, a pager link). Not `anywhere`: `break-word` leaves ordinary words whole when a flex or grid item sizes itself. Only inline code, which is all long tokens, and post titles, which must fit while the morph sizes them to `fit-content` ([0020](0020-cross-document-view-transitions-and-prerendering.md)), use `anywhere`.
+- `body { overflow-wrap: break-word }`, inherited by every box (a post's paragraph, a note, a pager link). Not `anywhere`: `break-word` leaves ordinary words whole when a flex or grid item sizes itself. Only inline code, which is all long tokens, uses `anywhere`.
 - Running text keeps the default wrapping and flush-left alignment:
   - Not `text-wrap: pretty`: WebKit (Safari and every iOS browser) balances the entire paragraph, so on phones Chinese lines stop well short of the right edge instead of filling the column.
   - Not `text-align: justify`: a line often ends 100px or more short, and justify spreads that slack between characters (17px to 21.5px per character in Chrome, looser in Safari and Firefox).

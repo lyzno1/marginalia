@@ -62,45 +62,20 @@
     return r.bottom > 0 && r.top < innerHeight
   }
 
-  /** @param {Element} el */
-  const breaks = (el) => {
-    const text = el.firstChild
-    if (!(text instanceof Text)) return ''
-    const range = document.createRange()
-    const at = []
-    let top = -Infinity
-    for (let i = 0; i < text.length; i++) {
-      range.setStart(text, i)
-      range.setEnd(text, i + 1)
-      const r = range.getBoundingClientRect()
-      if (r.width && r.top > top + r.height / 2) {
-        at.push(i)
-        top = r.top
-      }
-    }
-    return at.join()
-  }
-
   /**
    * @param {{ finished: Promise<void> } | null} transition
    * @param {string | null | undefined} there
-   * @param {boolean} reveal
    */
-  const name = (transition, there, reveal) => {
+  const name = (transition, there) => {
     if (!transition || !there || still.matches) return
     const [el, vt] = pair(new URL(there)) ?? []
-    const shown = el instanceof HTMLElement && onScreen(el) ? el : null
-    if (shown && vt) shown.dataset.vt = vt
-    const lines = shown && breaks(shown)
-    const nav = globalThis.navigation
-    if (!reveal) nav?.updateCurrentEntry({ state: lines })
-    if (!shown) return
-    if (reveal && nav?.activation?.from?.getState() !== lines) return void delete shown.dataset.vt
-    void transition.finished.finally(() => delete shown.dataset.vt)
+    if (!(el instanceof HTMLElement) || !onScreen(el)) return
+    el.dataset.vt = vt
+    void transition.finished.finally(() => delete el.dataset.vt)
   }
 
-  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url, false))
+  addEventListener('pageswap', (e) => name(e.viewTransition, e.activation?.entry.url))
   addEventListener('pagereveal', (e) =>
-    name(e.viewTransition, globalThis.navigation?.activation?.from?.url, true),
+    name(e.viewTransition, globalThis.navigation?.activation?.from?.url),
   )
 })()
