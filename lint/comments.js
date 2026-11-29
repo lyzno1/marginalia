@@ -1,6 +1,8 @@
 // @ts-check
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseSync } from 'vite-plus'
 
 const ROOT = new URL('..', import.meta.url)
@@ -172,7 +174,9 @@ export const check = (files) =>
     )
 
 if (import.meta.main) {
-  const args = process.argv.slice(2)
+  const args = process.argv
+    .slice(2)
+    .map((arg) => (arg === '--list' ? arg : relative(fileURLToPath(ROOT), resolve(arg))))
   if (args[0] === '--list') {
     for (const file of args.length > 1 ? args.slice(1) : sourceFiles()) {
       if (!SOURCE.test(file) || SKIP.test(file)) continue
