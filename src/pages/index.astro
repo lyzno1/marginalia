@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro'
 import Feed from '../components/Feed.astro'
 import { site } from '../site'
 import avatar from '../assets/avatar.png'
-import { loadSite, monthDay, postHref, type Item } from '../lib/content'
+import { loadSite, monthDay, postHref, thisYear, type Item } from '../lib/content'
 
 const { items, rows } = await loadSite()
 
@@ -46,7 +46,7 @@ const latest = rows(notes.slice(0, 3))
         <div class="post-years">
           {years.map((group) => (
             <div class="post-year">
-              <h3 class="year-h">{group.y}</h3>
+              {group.y !== thisYear && <h3 class="year-h">{group.y}</h3>}
               <ul class="post-list" role="list">
                 {group.posts.map((post) => (
                   <li>

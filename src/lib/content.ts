@@ -41,7 +41,7 @@ export function postStamp(post: Post): Stamp {
 export const monthDay = (s: Stamp) => `${s.mo}月${s.d}日`
 export const fullDate = (s: Stamp) => `${s.y}年${s.mo}月${s.d}日`
 const [, sign, oh, om] = /^([+-])(\d{2}):(\d{2})$/.exec(site.utcOffset)!
-const thisYear = new Date(
+export const thisYear = new Date(
   Date.now() + (sign === '-' ? -1 : 1) * (+oh * 60 + +om) * 60_000,
 ).getUTCFullYear()
 export const shortDate = (s: Stamp) => (s.y === thisYear ? monthDay(s) : fullDate(s))
@@ -211,7 +211,7 @@ export async function loadSite() {
 
 function feedRows(items: Item[]): Row[] {
   let lastDay = ''
-  let lastYear = 0
+  let lastYear = thisYear
   return items.map((item) => {
     const day = item.stamp.key.slice(0, 10)
     let date: Row['date']

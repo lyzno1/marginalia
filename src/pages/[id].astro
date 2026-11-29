@@ -4,7 +4,7 @@ import Base from '../layouts/Base.astro'
 import Pager from '../components/Pager.astro'
 import { site } from '../site'
 import { ogUrl } from '../lib/og-url'
-import { fullDate, isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../lib/content'
+import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../lib/content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -33,7 +33,7 @@ const label = (id: string) => {
     <article class="article">
       <h1>{data.title}</h1>
       <p class="date" id="fold">
-        <time datetime={item.stamp.iso}>{fullDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
+        <time datetime={item.stamp.iso}>{shortDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
       </p>
       <div class="prose"><Content /></div>
     </article>
