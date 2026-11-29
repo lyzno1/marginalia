@@ -125,24 +125,10 @@ export type Item =
   | { kind: 'note'; id: string; stamp: Stamp; entry: Note }
   | { kind: 'post'; id: string; stamp: Stamp; entry: Post }
 
-export interface Thread {
-  items: Item[]
-  post?: Post
-}
-
-export interface Lane {
-  kind: 'none' | 'pass' | 'node'
-  end?: 'top' | 'bottom'
-}
-
 export interface Row {
   item: Item
   date?: { year?: number; text: string }
-  lane: Lane
-  thread?: Thread
 }
-
-const keyOf = (i: { kind: string; id: string }) => `${i.kind}:${i.id}`
 
 export async function loadSite() {
   const notes = await getCollection('notes')
@@ -167,88 +153,66 @@ export async function loadSite() {
 
   const noteById = new Map(notes.map((n) => [n.id, n]))
 
-  const parent = new Map<string, string>()
-  const find = (k: string): string => {
-    const p = parent.get(k) ?? k
-    if (p === k) return k
-    const root = find(p)
-    parent.set(k, root)
-    return root
-  }
-  const join = (a: string, b: string) => parent.set(find(a), find(b))
-
+  const children = new Map<string, string[]>()
   for (const note of notes) {
     const to = note.data.reply_to
     if (!to) continue
     if (!noteById.has(to)) throw new Error(`notes/${note.id}.md: reply_to ${to} is not a note`)
     if (noteStamp(to).key >= noteStamp(note.id).key)
       throw new Error(`notes/${note.id}.md: reply_to ${to} must be an earlier note`)
-    join(`note:${note.id}`, `note:${to}`)
+    children.set(to, [...(children.get(to) ?? []), note.id])
   }
+  for (const replies of children.values()) replies.sort()
+
   const grownFrom = new Map<string, Post>()
   for (const post of posts) {
     if (RESERVED_NAMES.includes(post.id))
       throw new Error(`posts/${post.id}: the name ${post.id} is reserved for the site's own pages`)
-    for (const id of post.data.from ?? []) {
+    const from = post.data.from ?? []
+    for (const [n, id] of from.entries()) {
       if (!noteById.has(id))
         throw new Error(`posts/${post.id}.md: from lists ${id}, which is not a note`)
-      if (grownFrom.has(id)) throw new Error(`notes/${id}.md grew into two posts`)
+      if (from.indexOf(id) !== n)
+        throw new Error(`posts/${post.id}.md: from lists ${id} more than once`)
+      const other = grownFrom.get(id)
+      if (other)
+        throw new Error(
+          `notes/${id}.md grew into two posts: posts/${other.id} and posts/${post.id}`,
+        )
+      if (noteStamp(id).key >= postStamp(post).key)
+        throw new Error(
+          `posts/${post.id}.md: its date must be later than notes/${id}.md, which from lists`,
+        )
       grownFrom.set(id, post)
-      join(`post:${post.id}`, `note:${id}`)
     }
   }
 
-  const groups = new Map<string, Item[]>()
-  for (const item of items) {
-    const root = find(keyOf(item))
-    if (!groups.has(root)) groups.set(root, [])
-    groups.get(root)!.push(item)
+  const parentOf = (id: string) => noteById.get(id)?.data.reply_to
+  const ancestorsOf = (id: string) => {
+    const chain: string[] = []
+    for (let at = parentOf(id); at; at = parentOf(at)) chain.push(at)
+    return chain
   }
-  const threads = new Map<string, Thread>()
-  for (const group of groups.values()) {
-    if (group.length < 2) continue
-    const thread: Thread = {
-      items: [...group].reverse(),
-      post: group.find((i) => i.kind === 'post')?.entry as Post | undefined,
-    }
-    for (const i of group) threads.set(keyOf(i), thread)
-  }
-  const threadOf = (i: Item) => threads.get(keyOf(i))
+  const childrenOf = (id: string) => children.get(id) ?? []
+  const postOf = (id: string) => grownFrom.get(id)
 
   return {
     items,
     notes,
     posts,
     noteById,
-    threadOf,
-    grownFrom,
-    rows: (list: Item[], { lanes = true } = {}) => feedRows(list, threadOf, lanes),
+    parentOf,
+    ancestorsOf,
+    childrenOf,
+    postOf,
+    rows: feedRows,
   }
 }
 
-function feedRows(items: Item[], threadOf: (i: Item) => Thread | undefined, lanes: boolean): Row[] {
-  const index = new Map(items.map((i, n) => [keyOf(i), n]))
-  const threads = new Set(lanes ? items.map(threadOf).filter((t) => !!t) : [])
-  const spans = [...threads]
-    .map((t) => {
-      const ns = t.items.map((i) => index.get(keyOf(i))).filter((n) => n !== undefined)
-      return { thread: t, top: Math.min(...ns), bottom: Math.max(...ns) }
-    })
-    .sort((a, b) => a.top - b.top)
-  const drawn: typeof spans = []
-  for (const s of spans) {
-    if (drawn.some((d) => s.top <= d.bottom && d.top <= s.bottom)) {
-      console.warn(
-        `[marginalia] two threads overlap in time; only the newer one is drawn on the notes page (${s.thread.items[0].id} …)`,
-      )
-      continue
-    }
-    drawn.push(s)
-  }
-
+function feedRows(items: Item[]): Row[] {
   let lastDay = ''
   let lastYear = 0
-  return items.map((item, n) => {
+  return items.map((item) => {
     const day = item.stamp.key.slice(0, 10)
     let date: Row['date']
     if (day !== lastDay) {
@@ -259,14 +223,6 @@ function feedRows(items: Item[], threadOf: (i: Item) => Thread | undefined, lane
       lastDay = day
       lastYear = item.stamp.y
     }
-    let lane: Lane = { kind: 'none' }
-    const span = drawn.find((d) => n >= d.top && n <= d.bottom)
-    if (span) {
-      const on = threadOf(item) === span.thread
-      lane = on
-        ? { kind: 'node', end: n === span.top ? 'top' : n === span.bottom ? 'bottom' : undefined }
-        : { kind: 'pass' }
-    }
-    return { item, date, lane, thread: threadOf(item) }
+    return { item, date }
   })
 }

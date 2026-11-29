@@ -11,6 +11,7 @@ import {
   postHref,
   type Item,
   type Note,
+  type Post,
 } from './content'
 
 type PostItem = Extract<Item, { kind: 'post' }>
@@ -44,7 +45,7 @@ export async function postMarkdown(
     .sort((a, b) => (a.id < b.id ? -1 : 1))
 
   if (sources.length > 0) {
-    parts.push('', `## 由这 ${sources.length} 条碎念写成`, '')
+    parts.push('', `## ${sources.length === 1 ? '由这条碎念写成' : '由这几条碎念写成'}`, '')
     for (const source of sources) {
       const s = noteStamp(source.id)
       const url = new URL(noteHref(source.id), origin).href
@@ -56,14 +57,24 @@ export async function postMarkdown(
   return `${parts.join('\n')}\n`
 }
 
-export function noteMarkdown(item: NoteItem, origin: URL): string {
+export function noteMarkdown(
+  item: NoteItem,
+  { origin, postOf }: { origin: URL; postOf: (id: string) => Post | undefined },
+): string {
   const { data } = item.entry
   const url = new URL(noteHref(item.id), origin).href
   const lines = [`### ${fullDate(item.stamp)} ${item.stamp.time}`, '', `- 链接：${url}`]
 
   if (data.reply_to) {
+    const s = noteStamp(data.reply_to)
     const parentUrl = new URL(noteHref(data.reply_to), origin).href
-    lines.push(`- 回复：${parentUrl}`)
+    lines.push(`- 回复 ${fullDate(s)} ${s.time}：${parentUrl}`)
+  }
+
+  const post = postOf(item.id)
+  if (post) {
+    const postUrl = new URL(postHref(post.id), origin).href
+    lines.push(`- 写成了文章《${post.data.title}》：${postUrl}`)
   }
 
   const body = cleanMarkdown(item.entry.body ?? '', { origin, pageUrl: url })
@@ -110,7 +121,7 @@ export function llmsIndex(items: Item[], origin: URL): string {
     '## 站点资源',
     '',
     `- [全文合集 (llms-full.txt)](${abs('/llms-full.txt')}): 所有文章（${posts.length} 篇）和碎念（${notes.length} 条）的纯文本 Markdown 合集`,
-    `- [碎念流](${abs('/notes/')}): 全部碎念与线索，最近一条为「${notes[0] ? excerpt(notes[0].entry.body ?? '', 32) : ''}」`,
+    `- [碎念](${abs('/notes/')}): 全部碎念，最近一条为「${notes[0] ? excerpt(notes[0].entry.body ?? '', 32) : ''}」`,
     `- [RSS 订阅](${abs('/rss.xml')}): 文章和碎念的全文订阅`,
   )
 
@@ -119,7 +130,11 @@ export function llmsIndex(items: Item[], origin: URL): string {
 
 export async function llmsFull(
   items: Item[],
-  { origin, noteById }: { origin: URL; noteById: Map<string, Note> },
+  {
+    origin,
+    noteById,
+    postOf,
+  }: { origin: URL; noteById: Map<string, Note>; postOf: (id: string) => Post | undefined },
 ): Promise<string> {
   const abs = (path: string) => new URL(path, origin).href
   const posts = items.filter((i): i is PostItem => i.kind === 'post')
@@ -145,7 +160,7 @@ export async function llmsFull(
   if (notes.length > 0) {
     sections.push('', '---', '', '## 碎念')
     for (const note of notes) {
-      sections.push('', noteMarkdown(note, origin))
+      sections.push('', noteMarkdown(note, { origin, postOf }))
     }
   }
 

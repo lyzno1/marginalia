@@ -17,7 +17,7 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0013. Build the code-block frame at build time, with a header and copy button only on labelled blocks](0013-code-block-frame-and-copy-button.md)
 - [0014. Code blocks and tables scroll sideways in their box, with CSS edge fades and Tab stops only while they overflow](0014-sideways-scrollers-fades-and-tab-stops.md)
 - [0015. Render before/after diffs at build time with @pierre/diffs, styled as a code block](0015-diffs-with-pierre-diffs.md)
-- [0016. Join notes and posts into threads and draw one lane on the notes page](0016-notes-feed-threads-and-lanes.md)
+- [0016. Show replies and grown posts as links in each note's meta line](0016-notes-feed-threads-and-lanes.md)
 - [0017. RSS carries full posts, rewritten for feed readers, and passes the W3C validator](0017-rss-feed-full-posts.md)
 - [0018. Note photos: cropped thumbnails, explicit sizes, and one native dialog lightbox that fades](0018-note-photos-and-lightbox.md)
 - [0019. Reduced motion keeps fades and drops movement, decided once in the motion layer](0019-reduced-motion-in-the-motion-layer.md)

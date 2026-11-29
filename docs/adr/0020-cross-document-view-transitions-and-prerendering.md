@@ -33,7 +33,7 @@ Script (`src/lib/view-transitions.js`, which starts with `// @ts-check`, so its 
 - With `prefers-reduced-motion: reduce` it sets no names, so only the crossfade runs, rather than turning the transition off as is usually advised ([0019](0019-reduced-motion-in-the-motion-layer.md)).
 - A post's page is recognised by an `h1` with a `.date` right after it (`.article > h1:has(+ .date)`); the 404's h1 has none.
 - From a post, the notes page counts as a pair only when the post has a `#sources` list, because the notes page shows only posts that grew from notes.
-- Between two notes of one thread (a note page's link to another note in its `.thread` list) nothing moves and nothing fades: `name` adds the `thread` type, and `:active-view-transition-type(thread)` turns the root animations off. The two pages are the same list with the highlight on another row, so a fade dimmed the whole page for an instant and read as a flash, and every morph tried (scaling the rows, swapping them crisply, sliding the highlight dot) showed snapshots that blurred, jumped or broke the line. The switch is instant, and prerendering makes it immediate.
+- Between two note pages nothing moves and nothing fades: `name` adds the `note-to-note` type, and `:active-view-transition-type(note-to-note)` turns the root animations off. A note page and its parent, a reply or the pager's neighbour share most of their text in nearly the same place, so a fade dimmed the whole page for an instant and read as a flash, and every morph tried (scaling rows, swapping them crisply, sliding the highlight dot) showed snapshots that blurred, jumped or broke the line. The rule is by page kind, not by relation, because only the new page animates and it need not link back to the old one (a grandparent lists only its own replies). The switch is instant, and prerendering makes it immediate.
 - Between two posts (the pager's older and newer) nothing moves; the pages only fade. The pager sits at the page's foot and the new page opens at its top, so the title would fly the whole window height, and the next post is not the link you clicked turning into a page, as a list's title is.
 
 Placement and loading (`src/layouts/Base.astro`):
@@ -47,13 +47,13 @@ Placement and loading (`src/layouts/Base.astro`):
 
 ## Consequences
 
-Leaving a name on an element permanently, or naming more than one element, breaks transitions. Loading the script as a module, or moving either script into `<head>`, brings back the missed `pagereveal` or the Chrome bug where long posts lose their transition. A new page type should give its last first-screen element `id="fold"`, or it waits for the whole document. A stylesheet imported only by some pages' components makes the build fail; import it in `Base.astro`. Splitting the `pages` condition into two copies lets prefetch and prerender target different links by accident. Re-enabling a crossfade on the morph shows a double image. Renaming `.post-list-title`, `.post-block .post-title`, `.sources .grown a`, `#sources`, `.note`, `.entry`, the `n-<id>` row ids or the `.article > h1` + `.date` structure breaks pairing silently.
+Leaving a name on an element permanently, or naming more than one element, breaks transitions. Loading the script as a module, or moving either script into `<head>`, brings back the missed `pagereveal` or the Chrome bug where long posts lose their transition. A new page type should give its last first-screen element `id="fold"`, or it waits for the whole document. A stylesheet imported only by some pages' components makes the build fail; import it in `Base.astro`. Splitting the `pages` condition into two copies lets prefetch and prerender target different links by accident. Re-enabling a crossfade on the morph shows a double image. Renaming `.post-list-title`, `.post-block .post-title`, `.meta .grown a`, `.thread a`, `#sources`, `.note`, `.entry`, the `n-<id>` row ids or the `.article > h1` + `.date` structure breaks pairing silently.
 
 Guarded by `src/lib/stylesheets.test.ts` and by the build itself.
 
 ## Where
 
-- `src/lib/view-transitions.js`: `kind`, `link`, `sameThread`, `pair`, `name`
+- `src/lib/view-transitions.js`: `kind`, `link`, `pair`, `name`
 - `src/layouts/Base.astro`: the CSS imports; frontmatter `transitions`, `pages`, `speculation`; `<link rel="expect">`; the `<script is:inline>` elements at the top of `<body>`
 - `src/style.css`: `@view-transition`, `@layer motion` (`::view-transition-*`, `@keyframes vt-out`, `@keyframes vt-in`, `[data-vt='title']`, `[data-vt='note']`)
 - `id="fold"` in `src/pages/index.astro`, `src/pages/[id].astro`, `src/pages/notes/index.astro`, `src/pages/notes/[id].astro`, `src/pages/404.astro`

@@ -8,11 +8,13 @@ import { render } from 'astro:content'
 import { site } from '../site'
 import {
   excerpt,
+  fullDate,
   fullImage,
   imageItem,
   linkCard,
   loadSite,
   noteHref,
+  noteStamp,
   postHref,
   toDate,
 } from '../lib/content'
@@ -25,7 +27,7 @@ const container = await experimental_AstroContainer.create({
 })
 
 export async function GET(context: APIContext) {
-  const { items } = await loadSite()
+  const { items, postOf } = await loadSite()
   const origin = context.site!
   const abs = (path: string) => new URL(path, origin).href
   const feedHtml = (html: string, path: string) =>
@@ -67,6 +69,14 @@ export async function GET(context: APIContext) {
         const links = data.links
           .map(linkCard)
           .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
+        const to = data.reply_to
+        const post = postOf(item.id)
+        const relations = [
+          to &&
+            `<p>回复 <a href="${escape(abs(noteHref(to)))}">${fullDate(noteStamp(to))} ${noteStamp(to).time}</a></p>`,
+          post &&
+            `<p>写成了文章《<a href="${escape(abs(postHref(post.id)))}">${escape(post.data.title)}</a>》</p>`,
+        ].filter(Boolean)
         const images = await Promise.all(
           data.images.map(imageItem).map(async (i) => {
             const { src } = await fullImage(i.src)
@@ -82,6 +92,7 @@ export async function GET(context: APIContext) {
             feedHtml(item.entry.rendered?.html ?? '', noteHref(item.id)),
             ...links,
             ...images,
+            ...relations,
           ].join(''),
         }
       }),

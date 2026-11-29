@@ -5,7 +5,8 @@ import NoteExtras from '../../components/NoteExtras.astro'
 import Pager from '../../components/Pager.astro'
 import { site } from '../../site'
 import { ogUrl } from '../../lib/og-url'
-import { excerpt, loadSite, noteHref, postHref, shortDate, type Item } from '../../lib/content'
+import Relations from '../../components/Relations.astro'
+import { excerpt, loadSite, noteHref, noteStamp, shortDate, type Item } from '../../lib/content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -13,9 +14,11 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
-const { items, threadOf } = await loadSite()
-const thread = threadOf(item)
+const { items, noteById, ancestorsOf, childrenOf, postOf } = await loadSite()
 const { Content } = await render(item.entry)
+const ancestors = ancestorsOf(item.id)
+const replies = childrenOf(item.id)
+const post = postOf(item.id)
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
@@ -31,35 +34,31 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
   <main>
     <article class="article note-page">
       <h1 class="sr">{excerpt(item.entry.body ?? '')}</h1>
-      {thread ? (
-        <ul class="sources thread" role="list" aria-label="同一串碎念">
-          {thread.items.toReversed().map((t) =>
-            t.kind === 'post' ? (
-              <li class="grown">
-                <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
-                <p class="meta"><span>写成了文章</span><span class="sep" /><span>{shortDate(t.stamp)}</span></p>
-              </li>
-            ) : t.id === item.id ? (
-              <li class="current" aria-current="true">
-                <div class="note" id="fold">
-                  <Content />
-                  <NoteExtras note={item.entry} />
-                  <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time></p>
-                </div>
-              </li>
-            ) : (
+      {ancestors.length > 0 ? (
+        <ol class="sources thread" role="list" aria-label="相关碎念">
+          <li class="current" aria-current="true">
+            <div class="note" id="fold">
+              <Content />
+              <NoteExtras note={item.entry} />
+              <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
+            </div>
+          </li>
+          {ancestors.map((id) => {
+            const a = noteById.get(id)!
+            const s = noteStamp(id)
+            return (
               <li>
-                <Fragment set:html={t.entry.rendered?.html} />
-                <p class="meta"><a href={noteHref(t.id)}>{shortDate(t.stamp)} {t.stamp.time}</a></p>
+                <Fragment set:html={a.rendered?.html} />
+                <p class="meta"><a href={noteHref(id)}>{shortDate(s)} {s.time}</a></p>
               </li>
-            ),
-          )}
-        </ul>
+            )
+          })}
+        </ol>
       ) : (
         <div class="note" id="fold">
           <Content />
           <NoteExtras note={item.entry} />
-          <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time></p>
+          <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
         </div>
       )}
     </article>

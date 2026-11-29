@@ -3,8 +3,8 @@ import { loadSite } from '../lib/content'
 import { llmsFull } from '../lib/llms'
 
 export async function GET(context: APIContext) {
-  const { items, noteById } = await loadSite()
-  return new Response(await llmsFull(items, { origin: context.site!, noteById }), {
+  const { items, noteById, postOf } = await loadSite()
+  return new Response(await llmsFull(items, { origin: context.site!, noteById, postOf }), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   })
 }

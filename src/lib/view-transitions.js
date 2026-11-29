@@ -33,14 +33,6 @@
    * @param {Kind} here
    * @param {Kind} other
    * @param {string} to
-   */
-  const sameThread = (here, other, to) =>
-    here === 'note' && other === 'note' && !!link('.thread a', to)
-
-  /**
-   * @param {Kind} here
-   * @param {Kind} other
-   * @param {string} to
    * @returns {[Element | null | undefined, Name] | undefined}
    */
   const pair = (here, other, to) => {
@@ -54,7 +46,7 @@
     if (other === 'post') {
       if (here === 'home') return [link('.post-list-title', to), 'title']
       if (here === 'notes') return [link('.post-block', to, '.post-title'), 'title']
-      if (here === 'note') return [link('.sources .grown a', to), 'title']
+      if (here === 'note') return [link('.meta .grown a', to), 'title']
       return
     }
     if (here === 'note' && (other === 'notes' || other === 'home'))
@@ -81,8 +73,8 @@
     if (there.origin !== location.origin || there.pathname === location.pathname) return
     const here = kind(location.pathname)
     const other = kind(there.pathname)
-    if (sameThread(here, other, there.pathname)) {
-      transition.types.add('thread')
+    if (here === 'note' && other === 'note') {
+      transition.types.add('note-to-note')
       return
     }
     if (still.matches) return

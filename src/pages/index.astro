@@ -18,7 +18,7 @@ for (const item of items) {
 }
 
 const notes = items.filter((i) => i.kind === 'note')
-const latest = rows(notes.slice(0, 3), { lanes: false })
+const latest = rows(notes.slice(0, 3))
 ---
 <Base title={site.name}>
   <header class="card">

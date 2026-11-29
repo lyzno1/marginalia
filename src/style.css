@@ -65,8 +65,6 @@
     --rule: 2px solid var(--line);
     --dot: 7px;
     --ring: 11px;
-    --ring-edge: 1.5px;
-    --ring-gap: 2px;
     --radius: 0.75rem;
     --radius-sm: 0.625rem;
     --radius-control: 0.5rem;
@@ -547,9 +545,7 @@
   }
   .row {
     display: grid;
-    grid-template-columns: 1.25rem 1fr;
-    grid-template-areas: 'lane date' 'lane body';
-    column-gap: 0.75rem;
+    grid-template-areas: 'date' 'body';
   }
   .day-date {
     grid-area: date;
@@ -591,62 +587,7 @@
     margin-top: 0.625rem;
   }
 
-  .lane {
-    --dot-y: calc(var(--line-h) / 2);
-    grid-area: lane;
-    position: relative;
-  }
-  .lane::before,
-  .sources li::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    width: 1px;
-    margin-left: -0.5px;
-    background: var(--tx-faint);
-  }
-  .lane.none::before {
-    display: none;
-  }
-  .lane.top::before {
-    top: var(--dot-y);
-  }
-  .lane.bottom::before {
-    bottom: auto;
-    height: var(--dot-y);
-  }
-  .lane i,
-  .sources li::after {
-    position: absolute;
-    top: var(--dot-y);
-    left: 50%;
-    width: var(--dot);
-    height: var(--dot);
-    border-radius: 50%;
-    background: var(--tx-2);
-    transform: translate(-50%, -50%);
-  }
-  .lane i.post,
-  .sources li.grown::after {
-    width: var(--ring);
-    height: var(--ring);
-    background: var(--tx-2);
-    box-shadow:
-      inset 0 0 0 var(--ring-edge) var(--tx-2),
-      inset 0 0 0 calc(var(--ring-edge) + var(--ring-gap)) var(--bg);
-  }
-  .lane.pass i {
-    display: none;
-  }
-  .lane.pass::before {
-    background: repeating-linear-gradient(to bottom, var(--tx-faint) 0 3px, transparent 3px 8px);
-    opacity: 0.7;
-  }
-
   .post-block {
-    --title-y: calc(1px + 0.75rem);
     display: block;
     padding: 0.75rem var(--pad);
     text-decoration: none;
@@ -673,15 +614,8 @@
   }
 
   @media (width >= 40rem) {
-    .row {
-      grid-template-columns: 5.5rem 1.25rem 1fr;
-      grid-template-areas: 'date lane body';
-    }
     .day-date {
       font-size: 1em;
-    }
-    .row.is-post .lane {
-      --dot-y: calc(1px + 0.75rem + var(--line-h) / 2);
     }
     .row.is-post .day-date {
       padding-top: calc(1px + 0.75rem);
@@ -698,53 +632,28 @@
     .row .day-date {
       position: absolute;
       top: 0;
-      right: calc(100% + 2.75rem);
+      right: calc(100% + 1.5rem);
       width: 6rem;
       text-align: right;
     }
     .row.has-year .day-date {
       top: calc(-1 * var(--line-h));
     }
-    .row .lane {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: calc(100% + 0.75rem);
-      width: 1.25rem;
-    }
-  }
-  @media (width < 64rem) {
-    .t:not(.has-lane) .row {
-      grid-template-columns: 1fr;
-      grid-template-areas: 'date' 'body';
-    }
-    .t:not(.has-lane) .lane {
-      display: none;
-    }
   }
   @media (40rem <= width < 64rem) {
-    .t.has-lane .day-date {
-      text-align: right;
-    }
-    .t:not(.has-lane) .row {
+    .row {
       grid-template-columns: 5.5rem 1fr;
       grid-template-areas: 'date body';
+      column-gap: 0.75rem;
     }
     .row.has-year {
       grid-template-rows: var(--line-h) auto;
     }
-    .row.has-year .day-date,
-    .row.has-year .lane {
+    .row.has-year .day-date {
       grid-row: 1 / span 2;
     }
     .row.has-year .body {
       grid-row: 2;
-    }
-    .row.has-year .lane {
-      --dot-y: calc(var(--line-h) * 1.5);
-    }
-    .row.has-year.is-post .lane {
-      --dot-y: calc(1px + 0.75rem + var(--line-h) * 1.5);
     }
   }
   .t.compact {
@@ -838,24 +747,39 @@
   .sources li:last-child {
     padding-bottom: 0;
   }
-  .sources li::before,
-  .sources li::after {
+  .sources.thread li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
     left: 0.375rem;
-  }
-  .sources li:first-child::before {
-    top: var(--dot-y);
-  }
-  .sources li:last-child::before {
-    bottom: auto;
-    height: var(--dot-y);
-  }
-  .sources li:only-child::before {
-    display: none;
+    width: 1px;
+    margin-left: -0.5px;
+    background: var(--tx-faint);
   }
   .sources li::after {
     content: '';
+    position: absolute;
+    top: var(--dot-y);
+    left: 0.375rem;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--tx-2);
+    transform: translate(-50%, -50%);
+  }
+  .sources.thread li:first-child::before {
+    top: var(--dot-y);
+  }
+  .sources.thread li:last-child::before {
+    bottom: auto;
+    height: var(--dot-y);
+  }
+  .sources.thread li:only-child::before {
+    display: none;
   }
   .sources.thread {
+    list-style: none;
     margin-top: 0;
     font-size: var(--fs-small);
     color: var(--tx-2);
@@ -865,26 +789,17 @@
   }
   .sources.thread li.current {
     --dot-y: calc(var(--line-h) / 2);
-    padding-block: 0.75rem 2rem;
+    padding-bottom: 2rem;
     font-size: var(--fs);
     color: var(--tx);
-  }
-  .sources.thread li.current:first-child {
-    padding-top: 0;
-  }
-  .sources.thread li.current:not(:first-child) {
-    --dot-y: calc(0.75rem + var(--line-h) / 2);
-  }
-  .sources.thread li.current:last-child {
-    padding-bottom: 0;
   }
   .sources.thread li.current::after {
     width: var(--ring);
     height: var(--ring);
     background: var(--tx);
   }
-  .sources li.grown p:first-child a {
-    font-weight: 600;
+  .meta .grown {
+    display: flex;
   }
   .sources .meta {
     margin-top: 0.125rem;
@@ -1314,8 +1229,8 @@
   ::view-transition-new(root) {
     animation: 200ms var(--ease) both vt-in;
   }
-  html:active-view-transition-type(thread)::view-transition-old(root),
-  html:active-view-transition-type(thread)::view-transition-new(root) {
+  html:active-view-transition-type(note-to-note)::view-transition-old(root),
+  html:active-view-transition-type(note-to-note)::view-transition-new(root) {
     animation: none;
   }
   @keyframes vt-out {

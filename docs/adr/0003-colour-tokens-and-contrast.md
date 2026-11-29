@@ -14,7 +14,7 @@ With no accent colour (README.md, 设计), all colours outside code are one fami
 - `--tx-2` and `--tx-3` both reach 4.5:1 on `--bg`, `--inline` and `--hover`. In light they are nearly the same grey, so small type, not colour, sets meta lines apart. Measured on `--bg` / `--inline` / `--hover`:
   - `--tx-3`: light 5.2 / 4.8 / 4.6, dark 5.3 / 5.0 / 4.6 : 1
   - `--tx-2`: light 5.3 / 5.0 / 4.7, dark 6.9 / 6.5 / 6.0 : 1
-- `--tx-faint` is never used for text: only underlines, the feed lane and icons beside a label.
+- `--tx-faint` is never used for text: only underlines, the line joining a note page's or a post's source list, and icons beside a label.
 - `--hover` uses chroma 0.0074, not 0.007. At 0.007 the red channel lands on a rounding edge and draws as `#eeece7`.
 - `--float` is the surface for floating layers (menus, dialogs, popovers): identical to `--bg` in light, and lifted one step above `--inline` (L=24.5%) in dark so popups read as raised over the page and code frames. Text on it: `--tx` / `--tx-2` / `--tx-3` light 16.0 / 5.3 / 5.2, dark 13.6 / 6.2 / 4.8 : 1. In dark `--hover` is only 1.03:1 on `--float`, so a state drawn straight on a floating layer cannot use it (menu items: [0021](0021-demo-styling.md)). A control with its own fill and border, such as a dialog's `.Button`, is unaffected: its states step from its own `--inline` fill.
 - `--code-mark`, the band behind a highlighted code line, is one step past `--hover`.
