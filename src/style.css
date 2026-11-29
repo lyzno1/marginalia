@@ -859,12 +859,14 @@
 
   .pager {
     display: grid;
-    gap: 0.75rem;
+    gap: 1rem;
     margin-top: var(--space-section);
+    font-size: var(--fs-small);
   }
   @media (width >= 40rem) {
     .pager {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 2rem;
     }
     .pager-next {
       grid-column: 2;
@@ -874,28 +876,44 @@
   .pager-link {
     display: block;
     min-width: 0;
-    padding: 0.75rem var(--pad);
-    border: var(--border);
-    border-radius: var(--radius);
+    color: var(--tx-2);
     text-decoration: none;
-    line-height: 1.6;
+    user-select: none;
+    -webkit-user-select: none;
     @media (hover: hover) and (pointer: fine) {
       &:hover {
-        background: var(--hover);
+        color: var(--tx);
+        .pager-title {
+          text-decoration-color: currentColor;
+        }
       }
     }
     &:active {
-      background: var(--line);
+      color: var(--tx);
+      transition-duration: 0s;
+      .pager-title {
+        text-decoration-color: currentColor;
+        transition-duration: 0s;
+      }
     }
   }
   .pager-word {
     display: block;
-    font-size: var(--fs-small);
     color: var(--tx-3);
   }
   .pager-title {
     display: block;
-    margin-top: 0.125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: var(--tx-faint);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 140ms;
+    @media (hover: hover) and (pointer: fine) {
+      text-decoration-color: transparent;
+    }
   }
   .pager-bold .pager-title {
     font-weight: 600;
