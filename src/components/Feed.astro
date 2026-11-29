@@ -27,8 +27,8 @@ function threadText(row: Row) {
   if (row.item.kind !== 'note') return ''
   const parts: string[] = []
   const to = row.item.entry.data.reply_to
-  if (to) parts.push(`接 ${monthDay(noteStamp(to))}`)
-  if (row.thread?.post) parts.push(`已长成《${row.thread.post.data.title}》`)
+  if (to) parts.push(`回复 ${monthDay(noteStamp(to))} 的碎念`)
+  if (row.thread?.post) parts.push(`已写成文章《${row.thread.post.data.title}》`)
   return parts.length ? `，${parts.join('，')}` : ''
 }
 ---
@@ -52,7 +52,7 @@ function threadText(row: Row) {
               <p class="meta">
                 <span>文章</span><span class="sep" /><span>约 {readingMinutes(item.entry.body ?? '')} 分钟</span>
                 {item.entry.data.from && (
-                  <><span class="sep" /><a href={`${postHref(item.id)}#sources`}>长自 {item.entry.data.from.length} 条碎念</a></>
+                  <><span class="sep" /><a href={`${postHref(item.id)}#sources`}>由 {item.entry.data.from.length} 条碎念写成</a></>
                 )}
               </p>
             </>

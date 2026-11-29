@@ -35,13 +35,13 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
 
     {thread && (
       <section class="sources">
-        <h2>{thread.post ? '这条线' : '这条线，还在接着说'}</h2>
+        <h2 class="sr">相关碎念</h2>
         <ul role="list">
           {thread.items.map((t) =>
             t.kind === 'post' ? (
               <li class="grown">
                 <p><a href={postHref(t.id)}>{t.entry.data.title}</a></p>
-                <p class="meta"><span>长成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
+                <p class="meta"><span>写成了文章</span><span class="sep" /><span>{monthDay(t.stamp)}</span></p>
               </li>
             ) : (
               <li class:list={{ current: t.id === item.id }} aria-current={t.id === item.id ? 'true' : undefined}>

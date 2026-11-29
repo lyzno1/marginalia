@@ -44,7 +44,7 @@ export async function postMarkdown(
     .sort((a, b) => (a.id < b.id ? -1 : 1))
 
   if (sources.length > 0) {
-    parts.push('', `## 长自这 ${sources.length} 条碎念`, '')
+    parts.push('', `## 由这 ${sources.length} 条碎念写成`, '')
     for (const source of sources) {
       const s = noteStamp(source.id)
       const url = new URL(noteHref(source.id), origin).href
@@ -63,7 +63,7 @@ export function noteMarkdown(item: NoteItem, origin: URL): string {
 
   if (data.reply_to) {
     const parentUrl = new URL(noteHref(data.reply_to), origin).href
-    lines.push(`- 接着说：${parentUrl}`)
+    lines.push(`- 回复：${parentUrl}`)
   }
 
   const body = cleanMarkdown(item.entry.body ?? '', { origin, pageUrl: url })
