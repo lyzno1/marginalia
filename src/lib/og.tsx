@@ -96,7 +96,7 @@ let avatarPromise: Promise<Uint8Array> | undefined
 function getAvatar(): Promise<Uint8Array> {
   if (!avatarPromise) {
     avatarPromise = sharp('src/assets/avatar.png')
-      .resize(AVATAR * 2, AVATAR * 2)
+      .resize(AVATAR * OG.scale, AVATAR * OG.scale)
       .png()
       .toBuffer()
       .then((b) => new Uint8Array(b))
@@ -118,8 +118,9 @@ async function renderCard(
   return render(element, {
     ...TEXT_OPTIONS,
     renderer,
-    width: OG.width,
-    height: OG.height,
+    width: OG.width * OG.scale,
+    height: OG.height * OG.scale,
+    devicePixelRatio: OG.scale,
     format: 'jpeg',
     quality: 92,
     images: [{ src: 'avatar', data: avatar }, ...extraImages],
@@ -270,14 +271,15 @@ export async function noteOgImage({
 
   const { data, info } = await sharp(photoPath)
     .resize({
-      width: 640,
-      height: OG.height - INSET * 2,
+      width: 640 * OG.scale,
+      height: (OG.height - INSET * 2) * OG.scale,
       fit: 'inside',
       withoutEnlargement: true,
     })
     .png()
     .toBuffer({ resolveWithObject: true })
-  const textWidth = OG.width - INSET * 2 - GAP - info.width - (PAD - INSET)
+  const shown = { width: info.width / OG.scale, height: info.height / OG.scale }
+  const textWidth = OG.width - INSET * 2 - GAP - shown.width - (PAD - INSET)
 
   return renderCard(
     <Card padding={INSET}>
@@ -295,11 +297,11 @@ export async function noteOgImage({
       <div style={{ display: 'flex', alignItems: 'center' }}>
         <img
           src="photo"
-          width={info.width}
-          height={info.height}
+          width={shown.width}
+          height={shown.height}
           style={{
-            width: info.width,
-            height: info.height,
+            width: shown.width,
+            height: shown.height,
             borderRadius: 16,
             border: `1px solid ${PHOTO_EDGE}`,
           }}

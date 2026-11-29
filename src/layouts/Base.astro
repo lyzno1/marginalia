@@ -99,8 +99,8 @@ for (const script of [transitions, speculation, touch]) {
 <meta property="og:type" content={published ? 'article' : 'website'}>
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content={ogImage}>
-<meta property="og:image:width" content={String(OG.width)}>
-<meta property="og:image:height" content={String(OG.height)}>
+<meta property="og:image:width" content={String(OG.width * OG.scale)}>
+<meta property="og:image:height" content={String(OG.height * OG.scale)}>
 <meta property="og:image:alt" content={ogImageAlt}>
 {published && <meta property="article:published_time" content={published}>}
 <meta name="twitter:card" content="summary_large_image">

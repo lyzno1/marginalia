@@ -34,6 +34,8 @@ async function onBackground(width: number, height: number, diameter: number) {
 
 export const appleTouchIcon = async () => (await onBackground(180, 180, 156)).png().toBuffer()
 
-export const OG = { width: 1200, height: 630 }
+export const OG = { width: 1200, height: 630, scale: 2 }
 export const ogImage = async () =>
-  (await onBackground(OG.width, OG.height, 300)).jpeg({ quality: 90, mozjpeg: true }).toBuffer()
+  (await onBackground(OG.width * OG.scale, OG.height * OG.scale, 300 * OG.scale))
+    .jpeg({ quality: 90, mozjpeg: true })
+    .toBuffer()
