@@ -13,7 +13,7 @@ Rules from the reset, the base page, components, demos and motion all touch the 
   - base: tokens, the page, links and the focus ring.
   - components: everything else, including the demos.
   - motion: page transitions and reduced motion, which must beat every component ([0019](0019-reduced-motion-in-the-motion-layer.md)).
-- `src/components/demos/demo.module.css` repeats the same `@layer` statement. The first `@layer` statement the browser reads fixes the order, so it holds whichever sheet loads first.
+- `src/demos/demo.module.css` repeats the same `@layer` statement. The first `@layer` statement the browser reads fixes the order, so it holds whichever sheet loads first.
 - A photo's `<button>` (`.gallery button`) is reset with `all: unset` in the reset layer, below base, so the base focus ring still applies to it. Its look is then set in components.
 - `:where(a:focus-visible) { border-radius }` sits in base, below components, so any component class that sets a radius wins.
 - `.page` has `isolation: isolate`, as Base UI's quick start asks of the app root. Popups portalled to `<body>` sit outside it and so always above the page, whatever z-index a page element has.
@@ -32,4 +32,4 @@ Guarded by `src/style.test.ts`: "no transition: all or !important".
 ## Where
 
 - `src/style.css`: the `@layer` statement, `@layer reset` (`.gallery button`), `body`, `:where(a:focus-visible)`, `.page`, `.prose > astro-island`, `@view-transition`
-- `src/components/demos/demo.module.css`: the `@layer` statement
+- `src/demos/demo.module.css`: the `@layer` statement

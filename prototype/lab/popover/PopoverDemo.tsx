@@ -10,8 +10,8 @@
 
 import { Popover } from '@base-ui/react/popover'
 import { useState, type ComponentType } from 'react'
-import { Frame } from '../../../src/components/demos/Frame'
-import site from '../../../src/components/demos/demo.module.css'
+import { Frame } from '../../../src/demos/Frame'
+import site from '../../../src/demos/demo.module.css'
 import styles from './popover.module.css'
 
 interface Item {

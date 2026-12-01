@@ -14,9 +14,9 @@ import { Dialog } from '@base-ui/react/dialog'
 import { Menu } from '@base-ui/react/menu'
 import { Tabs } from '@base-ui/react/tabs'
 import { useCallback, useRef, useState, type ComponentProps, type Ref } from 'react'
-import { Frame } from '../../../src/components/demos/Frame'
-import { useFocusLabel } from '../../../src/components/demos/useFocusLabel'
-import styles from '../../../src/components/demos/demo.module.css'
+import { Frame } from '../../../src/demos/Frame'
+import { useFocusLabel } from '../../../src/demos/useFocusLabel'
+import styles from '../../../src/demos/demo.module.css'
 import grid from './grid.module.css'
 
 interface Item {

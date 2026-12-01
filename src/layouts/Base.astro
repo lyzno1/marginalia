@@ -1,11 +1,11 @@
 ---
 import { createHash } from 'node:crypto'
 import '../style.css'
-import '../components/demos/demo.module.css'
-import Lightbox from '../components/Lightbox.astro'
-import { OG } from '../lib/icons'
+import '../demos/demo.module.css'
+import Lightbox from './Lightbox.astro'
+import { OG } from '../og/icons'
 import { pageColor, site } from '../site'
-import transitions from '../lib/view-transitions.js?raw'
+import transitions from './view-transitions.js?raw'
 
 interface Props {
   title: string

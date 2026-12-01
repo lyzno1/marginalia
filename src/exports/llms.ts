@@ -12,7 +12,7 @@ import {
   type Item,
   type Note,
   type Post,
-} from './content'
+} from '../content'
 
 type PostItem = Extract<Item, { kind: 'post' }>
 type NoteItem = Extract<Item, { kind: 'note' }>

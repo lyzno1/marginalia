@@ -1,8 +1,8 @@
 // Comparison page for prototype/grid.md: each demo as it is in the post, then as a grid.
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { DeleteDemo } from '../../../src/components/demos/DeleteDemo'
-import { PopoverDemo } from '../../../src/components/demos/PopoverDemo'
+import { DeleteDemo } from '../../../src/demos/DeleteDemo'
+import { PopoverDemo } from '../../../src/demos/PopoverDemo'
 import DeleteGrid from './DeleteGrid'
 import PopoverGrid from './PopoverGrid'
 

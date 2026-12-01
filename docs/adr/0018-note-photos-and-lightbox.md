@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-A note can carry any number of photos, often screenshots. Thumbnails sit in a grid (`.gallery`); clicking one opens a large copy in `<dialog class="lightbox" id="lightbox">`, rendered once by `src/components/Lightbox.astro` inside `src/layouts/Base.astro`. The lightbox must fade in and out on every browser, step through multi-photo notes, let a reader zoom into downscaled or tall screenshots, keep working under reduced motion, stay clear of a phone's notch and browser bars, and not scroll the page behind it. Browser support differs:
+A note can carry any number of photos, often screenshots. Thumbnails sit in a grid (`.gallery`); clicking one opens a large copy in `<dialog class="lightbox" id="lightbox">`, rendered once by `src/layouts/Lightbox.astro` inside `src/layouts/Base.astro`. The lightbox must fade in and out on every browser, step through multi-photo notes, let a reader zoom into downscaled or tall screenshots, keep working under reduced motion, stay clear of a phone's notch and browser bars, and not scroll the page behind it. Browser support differs:
 
 - The fade-out needs the `overlay` property and a `display` transition (`allow-discrete`). Only Chrome has both.
 - Not every browser has invoker commands (`commandForElement`).
@@ -68,9 +68,9 @@ Guarded by `src/style.test.ts`: "the lightbox fades with plain ease" and "styles
 
 ## Where
 
-- `src/components/NoteExtras.astro`: single-photo ratio clamp (`--n1-w`), `width`, `height`, `sizes`, gallery button `data-full` / `data-width` / `data-height`
-- `src/lib/content.ts`: `IMAGE_QUALITY`, `imageItem`, `fullImage`
-- `src/components/Lightbox.astro`: `<dialog id="lightbox">` (`.lightbox-actions`, `.lightbox-zoom`, `.lightbox-close`, `.lightbox-frame`, `.lightbox-nav`, `.lightbox-prev`, `.lightbox-next`, `.lightbox-count`, `.sr`) and its `<script>` (`lockScroll`, `unlockScroll`, `flip`, `syncZoom`, `setZoom`, `render`, `show`, `go`, `preload`, `fadesOut`, `close`, drag-pan, backdrop/keyboard/swipe handlers, invoker fallback)
+- `src/notes/NoteExtras.astro`: single-photo ratio clamp (`--n1-w`), `width`, `height`, `sizes`, gallery button `data-full` / `data-width` / `data-height`
+- `src/content.ts`: `IMAGE_QUALITY`, `imageItem`, `fullImage`
+- `src/layouts/Lightbox.astro`: `<dialog id="lightbox">` (`.lightbox-actions`, `.lightbox-zoom`, `.lightbox-close`, `.lightbox-frame`, `.lightbox-nav`, `.lightbox-prev`, `.lightbox-next`, `.lightbox-count`, `.sr`) and its `<script>` (`lockScroll`, `unlockScroll`, `flip`, `syncZoom`, `setZoom`, `render`, `show`, `go`, `preload`, `fadesOut`, `close`, drag-pan, backdrop/keyboard/swipe handlers, invoker fallback)
 - `src/layouts/Base.astro`: `#i-zoom-in` / `#i-zoom-out` symbols and `<Lightbox />`
 - `src/style.css`: `.gallery`, `.gallery.n1`, `dialog.lightbox`, `dialog.lightbox[data-zoomed]`, `dialog.lightbox::backdrop`, `.lightbox-frame`, `.lightbox-btn`, `.lightbox-actions`, `.lightbox-zoom`, `.lightbox-nav`, `.lightbox-count`, `:root` `--scrim-photo` / `--on-scrim`
 - `src/pages/rss.xml.ts`

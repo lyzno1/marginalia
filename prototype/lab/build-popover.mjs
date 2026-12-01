@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from '../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js'
 
-const demos = resolve('src/components/demos')
+const demos = resolve('src/demos')
 
 // "virtual:delete-demo-four" and "virtual:delete-demo-three": the real DeleteDemo.tsx with only
 // its card list swapped for the prototype's own, so the comparison keeps both counts whatever

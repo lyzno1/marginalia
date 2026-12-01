@@ -26,5 +26,5 @@ Guarded by `src/style.test.ts`: "opacity comes first in any transition list" and
 ## Where
 
 - `src/style.css`: `@layer motion`, `@media (prefers-reduced-motion: reduce)`
-- `src/components/demos/demo.module.css`: transition lists, `.Viewport` blur rules
+- `src/demos/demo.module.css`: transition lists, `.Viewport` blur rules
 - `src/style.test.ts`

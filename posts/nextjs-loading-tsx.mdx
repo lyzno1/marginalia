@@ -3,7 +3,7 @@ title: Next.js 的 loading.tsx 为什么请求再快也会出现
 summary: '给 Dify 的首页加了 loading.tsx，请求再快也会先看到 skeleton，写在 page 里的 Suspense 就不会。原因在 React 的 transition 和 Next 放这个边界的位置。'
 date: "2026-08-08 15:00"
 ---
-import { NavigationDemo } from '../src/components/demos/NavigationDemo.tsx'
+import { NavigationDemo } from '../src/demos/NavigationDemo.tsx'
 
 Dify 控制台的首页会在服务端预取几个请求，skeleton 放在 page 里的一层 `<Suspense>` 中。
 

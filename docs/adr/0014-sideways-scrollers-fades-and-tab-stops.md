@@ -22,12 +22,12 @@ Code blocks, diffs and tables can be wider than the column. They must scroll sid
 
 ## Consequences
 
-Moving the mask to the outer box clips its border and focus ring. Unregistering the `@property` types stops the fade from animating. Changes to the fades or the scrollbar colour must be mirrored in `src/lib/diff.mjs`. Making every block a permanent Tab stop adds useless stops; never making them stops breaks WCAG 2.1.1. Dropping `role="region"` makes the name ignored.
+Moving the mask to the outer box clips its border and focus ring. Unregistering the `@property` types stops the fade from animating. Changes to the fades or the scrollbar colour must be mirrored in `src/markdown/diff.mjs`. Making every block a permanent Tab stop adds useless stops; never making them stops breaks WCAG 2.1.1. Dropping `role="region"` makes the name ignored.
 
 ## Where
 
 - `src/style.css`: `.table-scroll`, `.table-box` and its `th` / `td` / `tr` rules, `.code-block > pre`, `@supports (animation-timeline: scroll(self inline))`, `@keyframes scroll-fade-start`, `@keyframes scroll-fade-end`, `@property --fade-start`, `@property --fade-end`, `:root` `scrollbar-color`
 - `src/layouts/Base.astro`: the second `<script>` (`labels`, `sync`, `scrollers`, the `keydown` listener)
-- `src/lib/remark-blocks.mjs`: `walk` (table wrappers)
-- `src/lib/diff.mjs`: `CSS`
+- `src/markdown/remark-blocks.mjs`: `walk` (table wrappers)
+- `src/markdown/diff.mjs`: `CSS`
 - `prototype/table.md`

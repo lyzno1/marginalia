@@ -28,6 +28,6 @@ The Container API is experimental and may change between Astro versions. Droppin
 ## Where
 
 - `src/pages/rss.xml.ts`: `container`, `GET`
-- `src/lib/feed.ts`: `DROP`, `MARK`, `plainDiff`, `demoNote`, `forFeed`
-- `src/lib/diff.mjs`, `src/lib/code-block.mjs`
+- `src/exports/feed.ts`: `DROP`, `MARK`, `plainDiff`, `demoNote`, `forFeed`
+- `src/markdown/diff.mjs`, `src/markdown/code-block.mjs`
 - `src/site.ts`: `utcOffset`

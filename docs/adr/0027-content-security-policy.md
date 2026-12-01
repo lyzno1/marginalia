@@ -16,7 +16,7 @@ The site is static, and its own pages load nothing from other origins, so a stri
   - `speculation`, the speculation rules ([0020](0020-cross-document-view-transitions-and-prerendering.md))
   - `touch`, the iOS `touchstart` listener ([0006](0006-touch-targets-and-press-states.md))
 - The JSON-LD `<script type="application/ld+json">` is a data block that the browser never runs, so it needs no hash.
-- The @pierre/diffs shadow-root `<style>` elements get hashes from `diffStyleHashes()` in `src/lib/diff.mjs`, passed as `styleDirective.hashes`. It renders a sample diff with the same options and CSS as every real diff, so the hashes cannot drift from what the pages carry ([0015](0015-diffs-with-pierre-diffs.md)).
+- The @pierre/diffs shadow-root `<style>` elements get hashes from `diffStyleHashes()` in `src/markdown/diff.mjs`, passed as `styleDirective.hashes`. It renders a sample diff with the same options and CSS as every real diff, so the hashes cannot drift from what the pages carry ([0015](0015-diffs-with-pierre-diffs.md)).
 - `frame-ancestors` cannot go in a meta CSP, so `X-Frame-Options: DENY` in `public/_headers` stays ([0026](0026-response-headers.md)).
 - Checked in a browser: the local build has no CSP violations on any page, the demos hydrate, and the lightbox opens. A CSP change also has to be checked on the deployed site, because only there does Cloudflare inject the beacon.
 
@@ -28,6 +28,6 @@ A new inline script must print a string whose hash goes through `insertScriptHas
 
 - `astro.config.mjs`: `security.csp` (`directives`, `scriptDirective`, `styleDirective`)
 - `src/layouts/Base.astro`: frontmatter `transitions`, `speculation`, `touch` and the `Astro.csp?.insertScriptHash` loop
-- `src/lib/diff.mjs`: `prerender`, `diffStyleHashes`
+- `src/markdown/diff.mjs`: `prerender`, `diffStyleHashes`
 - `public/_headers`
 - `docs/cloudflare.md`: Web Analytics dashboard setting

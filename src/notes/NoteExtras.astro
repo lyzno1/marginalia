@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets'
-import { fullImage, IMAGE_QUALITY, imageItem, linkCard, type Note } from '../lib/content'
+import { fullImage, IMAGE_QUALITY, imageItem, linkCard, type Note } from '../content'
 
 const { note } = Astro.props as { note: Note }
 const links = note.data.links.map(linkCard)

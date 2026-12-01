@@ -35,11 +35,11 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 
 ## Where
 
-- `src/components/demos/Frame.tsx`: `Frame`
-- `src/components/demos/VersionTabs.tsx`: `VersionTabs`
-- `src/components/demos/DeleteDemo.tsx`: `DeleteDemo`, `ITEMS`, `MoreMenu`, `EditPopup`, `DeletePopup`, `InlineList`, `InlineCard`, `HandleList`
-- `src/components/demos/useFocusLabel.ts`: `useFocusLabel`
-- `src/components/demos/PopoverDemo.tsx`: `triggerProps`, `DetailPortal`, `PerCardList`, `SharedList`, `ITEMS`
-- `src/components/demos/NavigationDemo.tsx`: `DELAY`, `settled`, `request`, `NavigationDemo`, `PageView`, `Skeleton`
-- `src/components/demos/demo.module.css`: `.Positioner`, `.Popover`, `.Viewport` rules, `.Detail`, `.Console*`, `.SkeletonBar`
+- `src/demos/Frame.tsx`: `Frame`
+- `src/demos/VersionTabs.tsx`: `VersionTabs`
+- `src/demos/DeleteDemo.tsx`: `DeleteDemo`, `ITEMS`, `MoreMenu`, `EditPopup`, `DeletePopup`, `InlineList`, `InlineCard`, `HandleList`
+- `src/demos/useFocusLabel.ts`: `useFocusLabel`
+- `src/demos/PopoverDemo.tsx`: `triggerProps`, `DetailPortal`, `PerCardList`, `SharedList`, `ITEMS`
+- `src/demos/NavigationDemo.tsx`: `DELAY`, `settled`, `request`, `NavigationDemo`, `PageView`, `Skeleton`
+- `src/demos/demo.module.css`: `.Positioner`, `.Popover`, `.Viewport` rules, `.Detail`, `.Console*`, `.SkeletonBar`
 - `prototype/grid.md`, `prototype/popover.md`, `prototype/demo-count.md`

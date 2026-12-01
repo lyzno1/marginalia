@@ -34,7 +34,7 @@ images: # 可选，张数不限，文件放在 notes/img/，构建时自动缩�
 
 ## 文章：`posts/`
 
-文件名就是地址：`posts/css-theme.md` → `/css-theme/`；有交互演示的用 `.mdx`。文章放在根地址下，所以 `notes`、`about`、`rss.xml` 这类留给站点自己的名字不能用作文件名（完整列表见 `src/lib/content.ts` 的 `RESERVED_NAMES`），撞上了构建会报错。
+文件名就是地址：`posts/css-theme.md` → `/css-theme/`；有交互演示的用 `.mdx`。文章放在根地址下，所以 `notes`、`about`、`rss.xml` 这类留给站点自己的名字不能用作文件名（完整列表见 `src/content.ts` 的 `RESERVED_NAMES`），撞上了构建会报错。
 
 ```md
 ---
@@ -75,10 +75,10 @@ from: [2026-11-18-2340, 2026-11-20-2205] # 只有由碎念写成的文章才写
 
 ### 交互演示
 
-要放演示的文章用 `.mdx`。演示是 `src/components/demos/` 里的 React 组件，用 Base UI 写，外框用 `Frame`（上面放 Tabs 这类切换，中间是演示，下面一行状态；上下两条都可以不要）。在正文里 import 进来，加 `client:visible`，滚到那里才加载：
+要放演示的文章用 `.mdx`。演示是 `src/demos/` 里的 React 组件，用 Base UI 写，外框用 `Frame`（上面放 Tabs 这类切换，中间是演示，下面一行状态；上下两条都可以不要）。在正文里 import 进来，加 `client:visible`，滚到那里才加载：
 
 ```mdx
-import { DeleteDemo } from '../src/components/demos/DeleteDemo.tsx'
+import { DeleteDemo } from '../src/demos/DeleteDemo.tsx'
 
 <DeleteDemo client:visible />
 ```

@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro'
-import Feed from '../../components/Feed.astro'
+import Feed from '../../notes/Feed.astro'
 import { site } from '../../site'
-import { loadSite } from '../../lib/content'
+import { loadSite } from '../../content'
 
 const { items, rows } = await loadSite()
 const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.length))

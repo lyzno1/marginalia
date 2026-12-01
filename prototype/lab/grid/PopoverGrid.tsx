@@ -8,8 +8,8 @@
 
 import { Popover } from '@base-ui/react/popover'
 import { useState } from 'react'
-import { Frame } from '../../../src/components/demos/Frame'
-import styles from '../../../src/components/demos/demo.module.css'
+import { Frame } from '../../../src/demos/Frame'
+import styles from '../../../src/demos/demo.module.css'
 import grid from './grid.module.css'
 
 interface Item {

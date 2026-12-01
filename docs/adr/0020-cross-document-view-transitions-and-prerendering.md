@@ -20,13 +20,13 @@ Cross-document navigation should feel continuous: the page fades, and one elemen
 CSS:
 
 - `@view-transition { navigation: auto }`, an at-rule outside the layers. The page itself only fades: the old one out in 120ms, the new one in over 200ms.
-- A post title (list to h1) and a note (feed to its page) morph in 300ms with `--ease`. `src/lib/view-transitions.js` sets `data-vt`, which `@layer motion` turns into `view-transition-name` (`post-title`, `note`).
+- A post title (list to h1) and a note (feed to its page) morph in 300ms with `--ease`. `src/layouts/view-transitions.js` sets `data-vt`, which `@layer motion` turns into `view-transition-name` (`post-title`, `note`).
 - The title's box is its text (`display: block; width: fit-content`), so both snapshots hold the same words. The h1 has no `text-wrap: balance`: the list title wraps plainly, and a balanced h1 broke at other characters on phones ("…loading.tsx 为 / 什么…" against "…为什么请求再快 / 也会出现"), so the morph swapped two different images. The h1 is 1.25 times the list title and the morph scales it evenly; a snapshot keeps its aspect ratio, so nothing stretches.
 - No crossfade for those two: old and new are the same text in the same type, and a crossfade shows both at half strength, a double image wherever lines don't align exactly. The new snapshot is there in full from the start, on top; the old one under it is gone in 90ms (`mix-blend-mode: normal`).
 - Title snapshots are centred vertically (`inset-block-start: 50%; translate: 0 -50%`). Each is drawn as wide as the moving box; the h1's lines are 1.4 high and a list title's 1.8, so at one width the old one is taller and, hung from the top, its text would sit a few pixels low and show as a second image while fading.
 - A note's page box matches its feed box ([0008](0008-page-layout-back-link-and-pager.md)).
 
-Script (`src/lib/view-transitions.js`, which starts with `// @ts-check`, so its JSDoc types, written with the DOM's own `ViewTransition`, `PageSwapEvent` and `NavigationActivation`, are checked). It stays JavaScript, not TypeScript: it is inlined as written (`?raw`) and its CSP hash is taken from that text, so a `.ts` file would need its own transpile step before hashing, for no check that `// @ts-check` does not already give.
+Script (`src/layouts/view-transitions.js`, which starts with `// @ts-check`, so its JSDoc types, written with the DOM's own `ViewTransition`, `PageSwapEvent` and `NavigationActivation`, are checked). It stays JavaScript, not TypeScript: it is inlined as written (`?raw`) and its CSP hash is taken from that text, so a `.ts` file would need its own transpile step before hashing, for no check that `// @ts-check` does not already give.
 
 - On `pageswap` and `pagereveal` it finds this page's half of the pair (`pair`) and sets `data-vt` on that one element only until `transition.finished`. Each pair is the same element on either side, so it does not matter which page is being left. `name` takes the other page's URL as `string | null | undefined`, the types the two events give.
 - It names an element only while it is on screen (`onScreen`). Going up from a note's page lands at the top of the feed or home, where that note's row may be further down; a morph to it would fly the note out of the window. With no name on the new side, the old note only fades out where it was (`vt-out`, 90ms).
@@ -49,12 +49,12 @@ Placement and loading (`src/layouts/Base.astro`):
 
 Leaving a name on an element permanently, or naming more than one element, breaks transitions. Loading the script as a module, or moving either script into `<head>`, brings back the missed `pagereveal` or the Chrome bug where long posts lose their transition. A new page type should give its last first-screen element `id="fold"`, or it waits for the whole document. A stylesheet imported only by some pages' components makes the build fail; import it in `Base.astro`. Splitting the `pages` condition into two copies lets prefetch and prerender target different links by accident. Re-enabling a crossfade on the morph shows a double image. Renaming `.post-list-title`, `.post-block .post-title`, `.meta .grown a`, `.thread a`, `#sources`, `.note`, `.entry`, the `n-<id>` row ids or the `.article > h1` + `.date` structure breaks pairing silently.
 
-Guarded by `src/lib/stylesheets.test.ts` and by the build itself.
+Guarded by `src/layouts/stylesheets.test.ts` and by the build itself.
 
 ## Where
 
-- `src/lib/view-transitions.js`: `kind`, `link`, `pair`, `name`
+- `src/layouts/view-transitions.js`: `kind`, `link`, `pair`, `name`
 - `src/layouts/Base.astro`: the CSS imports; frontmatter `transitions`, `pages`, `speculation`; `<link rel="expect">`; the `<script is:inline>` elements at the top of `<body>`
 - `src/style.css`: `@view-transition`, `@layer motion` (`::view-transition-*`, `@keyframes vt-out`, `@keyframes vt-in`, `[data-vt='title']`, `[data-vt='note']`)
 - `id="fold"` in `src/pages/index.astro`, `src/pages/[id].astro`, `src/pages/notes/index.astro`, `src/pages/notes/[id].astro`, `src/pages/404.astro`
-- `src/lib/stylesheets.mjs`: `stylesheets`, `sameStylesheets`; registered in `astro.config.mjs`
+- `src/layouts/stylesheets.mjs`: `stylesheets`, `sameStylesheets`; registered in `astro.config.mjs`

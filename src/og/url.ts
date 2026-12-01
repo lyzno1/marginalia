@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { site } from '../site'
-import design from './og.tsx?raw'
+import design from './card.tsx?raw'
 
 const avatar = readFileSync('src/assets/avatar.png')
 

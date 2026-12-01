@@ -6,7 +6,7 @@ const origin = new URL('https://yyh.moe')
 describe('cleanMarkdown', () => {
   test('strips imports, highlight comments, fence metadata, nbsp and replaces demos', () => {
     const input = [
-      'import { DeleteDemo } from "../src/components/demos/DeleteDemo.tsx"',
+      'import { DeleteDemo } from "../src/demos/DeleteDemo.tsx"',
       '',
       '## 删一张试试',
       '',

@@ -1,8 +1,8 @@
 import type { ImageMetadata } from 'astro'
 import { getImage } from 'astro:assets'
 import { getCollection, type CollectionEntry } from 'astro:content'
-import { site } from '../site'
-import { plainText } from './plain-text'
+import { site } from './site'
+import { plainText } from './markdown/plain-text'
 
 export type Note = CollectionEntry<'notes'>
 export type Post = CollectionEntry<'posts'>

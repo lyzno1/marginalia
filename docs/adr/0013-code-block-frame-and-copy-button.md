@@ -28,7 +28,7 @@ Moving the status span into the button, or hiding it with `display: none`, break
 
 ## Where
 
-- `src/lib/code-block.mjs`: `attr`, `icon`, `copyButton`, `status`, `ids`, `transformerCodeBlock`
+- `src/markdown/code-block.mjs`: `attr`, `icon`, `copyButton`, `status`, `ids`, `transformerCodeBlock`
 - `astro.config.mjs`: `markdown.shikiConfig.transformers`
 - `src/layouts/Base.astro`: the second `<script>` (the click listener on `button.code-copy`, `reset`)
 - `src/style.css`: `figure.code-block`, `figure.code-block > figcaption`, `.code-block > pre`, `.code-block .line`, `.code-block .line.highlighted`, `.code-copy`, `.code-copy .icon`, `.code-status`

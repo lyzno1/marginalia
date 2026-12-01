@@ -1,6 +1,6 @@
 import type { APIContext } from 'astro'
-import { loadSite, type Item } from '../lib/content'
-import { postMarkdown } from '../lib/llms'
+import { loadSite, type Item } from '../content'
+import { postMarkdown } from '../exports/llms'
 
 type PostItem = Extract<Item, { kind: 'post' }>
 

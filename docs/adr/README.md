@@ -19,7 +19,7 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0015. Render before/after diffs at build time with @pierre/diffs, styled as a code block](0015-diffs-with-pierre-diffs.md)
 - [0016. Show replies and grown posts as links in each note's meta line](0016-notes-feed-threads-and-lanes.md)
 - [0017. RSS carries full posts, rewritten for feed readers, and passes the W3C validator](0017-rss-feed-full-posts.md)
-- [0018. Note photos: cropped thumbnails, explicit sizes, and one native dialog lightbox that fades](0018-note-photos-and-lightbox.md)
+- [0018. Note photos: single-photo ratio, explicit sizes, and one native dialog lightbox](0018-note-photos-and-lightbox.md)
 - [0019. Reduced motion keeps fades and drops movement, decided once in the motion layer](0019-reduced-motion-in-the-motion-layer.md)
 - [0020. Cross-document view transitions name one element, render-block on #fold, and prerender likely links](0020-cross-document-view-transitions-and-prerendering.md)
 - [0021. Demo styling: a CSS Module, Base UI's motion, accessible control sizes and a grid measured down to 320px](0021-demo-styling.md)

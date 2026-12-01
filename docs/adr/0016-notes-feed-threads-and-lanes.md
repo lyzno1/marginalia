@@ -10,17 +10,17 @@ A line drawn down the feed only fits a chain: two replies to the same note read 
 
 ## Decision
 
-- Data (`loadSite`, `feedRows` in `src/lib/content.ts`):
+- Data (`loadSite`, `feedRows` in `src/content.ts`):
   - Items are sorted newest first; when a post and a note share the same minute, the post goes above.
   - `parentOf(id)` is the note's `reply_to`; `ancestorsOf(id)` follows it to the root (parent first); `childrenOf(id)` lists the direct replies, oldest first; `postOf(id)` is the post whose `from` lists the note.
   - The build fails when `reply_to` names a missing or not earlier note, when `from` names a missing note or the same note twice, when a note is in two posts' `from`, and when a post's `date` is not later than every note in its `from`. Each error names the files.
   - `rows(list)` returns the feed rows. A day's date goes on its first row and the year only when it changes, both counted within that list only, so the same item can show a year on one page and not on another.
 - The notes page includes posts that grew from notes (`from` set), at their own date, with "由碎念写成" linking to the post's sources. A post written directly is not in the notes feed.
-- Relations (`src/components/Relations.astro`) follow the time in a note's meta line, each after a `.sep`, with dates from `shortDate` ([0008](0008-page-layout-back-link-and-pager.md)). The text is visible, so screen readers need no hidden copy.
+- Relations (`src/notes/Relations.astro`) follow the time in a note's meta line, each after a `.sep`, with dates from `shortDate` ([0008](0008-page-layout-back-link-and-pager.md)). The text is visible, so screen readers need no hidden copy.
   - Feed and home: "回复 3月18日 23:53" (the date links to the parent) and "写成了文章《标题》" (the title links to the post). Replies are found from the note's page.
   - Note page: "6月14日、11月28日 回复了这条" (each date links to a reply, oldest first, as they were written; the time is added only when two share a date) and the post. No "回复 …": the parent is the first row of the ancestor list right below.
 - The post link sits in `.meta .grown`, a flex box, so the link is a flex item: the title view transition sets `display: block` on it ([0020](0020-cross-document-view-transitions-and-prerendering.md)), which would otherwise break the meta line.
-- Feed layout (`src/components/Feed.astro`, `src/style.css`):
+- Feed layout (`src/notes/Feed.astro`, `src/style.css`):
   - Below 40rem the date is a line above the row's text.
   - Year label: on a day that starts a year other than this one, the year is a label one line above the date (this year's notes come first and carry none, as in [0008](0008-page-layout-back-link-and-pager.md)), so the date stays level with the note's first line. It stays inside the day's heading, so a screen reader hears "2026 11月25日" once. On phones it is inline before the date, followed by "年" (leaving spacing to `text-autospace: normal`, matching `fullDate`).
   - Phones: a post block has an edge, so the date above it gets 0.25rem, matching the meta line below: about 11px between the block's edge and the text on either side.
@@ -36,8 +36,8 @@ The feed no longer shows a reply chain at a glance; a reader follows "回复 …
 
 ## Where
 
-- `src/lib/content.ts`: `Row`, `loadSite` (`parentOf`, `ancestorsOf`, `childrenOf`, `postOf`), `feedRows`
-- `src/components/Relations.astro`
-- `src/components/Feed.astro`
+- `src/content.ts`: `Row`, `loadSite` (`parentOf`, `ancestorsOf`, `childrenOf`, `postOf`), `feedRows`
+- `src/notes/Relations.astro`
+- `src/notes/Feed.astro`
 - `src/pages/notes/index.astro`
 - `src/style.css`: `.notes-feed`, `.row`, `.row .body`, `.day-date`, `.day-date .year`, `.post-block`, `.post-excerpt`, `.meta .grown`, the `width >= 40rem`, `40rem <= width < 64rem` and `width >= 64rem` media queries

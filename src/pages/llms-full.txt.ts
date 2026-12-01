@@ -1,6 +1,6 @@
 import type { APIContext } from 'astro'
-import { loadSite } from '../lib/content'
-import { llmsFull } from '../lib/llms'
+import { loadSite } from '../content'
+import { llmsFull } from '../exports/llms'
 
 export async function GET(context: APIContext) {
   const { items, noteById, postOf } = await loadSite()

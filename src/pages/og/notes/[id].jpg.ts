@@ -1,7 +1,7 @@
 import type { APIContext } from 'astro'
-import { fullDate, imageItem, loadSite, type Item } from '../../../lib/content'
-import { noteOgImage } from '../../../lib/og'
-import { plainText } from '../../../lib/plain-text'
+import { fullDate, imageItem, loadSite, type Item } from '../../../content'
+import { plainText } from '../../../markdown/plain-text'
+import { noteOgImage } from '../../../og/card'
 
 type NoteItem = Extract<Item, { kind: 'note' }>
 

@@ -6,11 +6,11 @@ import pierreDark from '@pierre/theme/themes/pierre-dark.json' with { type: 'jso
 import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'json' }
 import { transformerNotationHighlight } from '@shikijs/transformers'
 import { defineConfig } from 'astro/config'
-import { transformerCodeBlock } from './src/lib/code-block.mjs'
-import { diffStyleHashes } from './src/lib/diff.mjs'
-import { rehypeHeadingLinks } from './src/lib/rehype-heading-links.mjs'
-import { remarkBlocks } from './src/lib/remark-blocks.mjs'
-import { sameStylesheets } from './src/lib/stylesheets.mjs'
+import { sameStylesheets } from './src/layouts/stylesheets.mjs'
+import { transformerCodeBlock } from './src/markdown/code-block.mjs'
+import { diffStyleHashes } from './src/markdown/diff.mjs'
+import { rehypeHeadingLinks } from './src/markdown/rehype-heading-links.mjs'
+import { remarkBlocks } from './src/markdown/remark-blocks.mjs'
 
 const PLAIN = {
   light: pierreLight.colors['editor.foreground'],

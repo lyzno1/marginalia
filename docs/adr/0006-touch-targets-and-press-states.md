@@ -32,5 +32,5 @@ Guarded by `src/platform.test.ts`: "every page registers a touchstart listener o
 
 - `src/layouts/Base.astro`: `touch` in the frontmatter and its `<script is:inline>` at the top of `<body>`
 - `src/style.css`: `html`, `a, button`, `button`, `.card-links`, `.card-links a`, `.code-copy`, `.lightbox-btn`, `.back`
-- `src/components/demos/demo.module.css`: `.Button`, `.IconButton`, `.Item`
+- `src/demos/demo.module.css`: `.Button`, `.IconButton`, `.Item`
 - `src/style.test.ts`, `src/platform.test.ts`

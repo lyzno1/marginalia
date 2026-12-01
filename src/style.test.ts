@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vite-plus/test'
 
-const SHEETS = ['src/style.css', 'src/components/demos/demo.module.css'] as const
+const SHEETS = ['src/style.css', 'src/demos/demo.module.css'] as const
 
 interface Block {
   header: string
@@ -83,7 +83,7 @@ describe('CSS invariants', () => {
 })
 
 const site = readFileSync('src/style.css', 'utf8')
-const demo = readFileSync('src/components/demos/demo.module.css', 'utf8')
+const demo = readFileSync('src/demos/demo.module.css', 'utf8')
 const tokens = new Map<string, string>()
 for (const [, name, value] of site.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)) {
   if (!tokens.has(name)) tokens.set(name, value.trim())
@@ -202,7 +202,7 @@ describe('colour guards', () => {
 describe('guards against tidying', () => {
   test.each([
     ['src/style.css', site],
-    ['src/components/demos/demo.module.css', demo],
+    ['src/demos/demo.module.css', demo],
   ])('%s: opacity comes first in any transition list', (_, css) => {
     const lists = [...stripComments(css).matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)]
       .map((m) => m[1].split(',').map((part) => part.trim().split(/\s+/)[0]))

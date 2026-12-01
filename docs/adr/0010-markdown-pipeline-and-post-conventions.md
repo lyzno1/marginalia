@@ -8,8 +8,8 @@ Posts should stay plain Markdown, readable and portable, while the site needs li
 
 ## Decision
 
-- React is integrated only for the interactive demos inside `.mdx` posts; they live in `src/components/demos/` and the post imports them. MDX inherits the `markdown` settings, so `.md` and `.mdx` render the same way.
-- `markdown.processor` is `unified()`, not the default Sätteri, so the conventions in `src/lib/remark-blocks.mjs` can run.
+- React is integrated only for the interactive demos inside `.mdx` posts; they live in `src/demos/` and the post imports them. MDX inherits the `markdown` settings, so `.md` and `.mdx` render the same way.
+- `markdown.processor` is `unified()`, not the default Sätteri, so the conventions in `src/markdown/remark-blocks.mjs` can run.
 - `remarkBlocks` applies the post conventions that `CONTENT.md` lists for the author; everything else is ordinary Markdown. What is not in `CONTENT.md`:
   - The label header of a code block is drawn by the Shiki transformer ([0013](0013-code-block-frame-and-copy-button.md)), so the `.code-pair` wrapper adds no label of its own.
   - Diffs: [0015](0015-diffs-with-pierre-diffs.md). Inline code with spaces gets `.spaced`: [0007](0007-long-word-wrapping.md). A table gets two wrappers, `.table-box` and `.table-scroll`: [0014](0014-sideways-scrollers-fades-and-tab-stops.md).
@@ -26,8 +26,8 @@ Switching to Sätteri drops the conventions. Removing the explicit `rehypeHeadin
 ## Where
 
 - `astro.config.mjs`: `PLAIN`, `integrations`, `markdown.shikiConfig` (`marginalia-site-colours`), `markdown.processor`
-- `src/lib/remark-blocks.mjs`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
-- `src/lib/rehype-heading-links.mjs`: `rehypeHeadingLinks`
+- `src/markdown/remark-blocks.mjs`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
+- `src/markdown/rehype-heading-links.mjs`: `rehypeHeadingLinks`
 - `src/content.config.ts`: `posts`
 - `src/style.css`: `.astro-code span[style]`, `.code-pair`, `.links`, `.media`
 - `CONTENT.md`

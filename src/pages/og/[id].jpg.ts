@@ -1,6 +1,6 @@
 import type { APIContext } from 'astro'
-import { fullDate, loadSite, type Item } from '../../lib/content'
-import { postOgImage } from '../../lib/og'
+import { fullDate, loadSite, type Item } from '../../content'
+import { postOgImage } from '../../og/card'
 
 type PostItem = Extract<Item, { kind: 'post' }>
 

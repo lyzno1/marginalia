@@ -8,7 +8,7 @@ yyh 的个人网站：<https://yyh.moe>
 
 - **碎念**（`notes/`）：一条一个 Markdown 文件，文件名就是时间。可以带链接卡片和图片，也可以回复更早的一条。
 - **文章**（`posts/`）：Markdown 或 MDX。代码块用 Shiki 配 Pierre 主题高亮，可以标重点行；同一段代码的改前改后画成 diff；需要动手试的地方放交互演示。
-- **交互演示**（`src/components/demos/`）：React 加 [Base UI](https://base-ui.com) 写的小组件，滚到那里才加载。别的页面不加载任何框架代码。
+- **交互演示**（`src/demos/`）：React 加 [Base UI](https://base-ui.com) 写的小组件，滚到那里才加载。别的页面不加载任何框架代码。
 - **RSS**：`/rss.xml`，文章和碎念都是全文。
 
 怎么写内容、每种写法的效果，见 [`CONTENT.md`](CONTENT.md)。文字本身怎么写，见 [`WRITING.md`](WRITING.md)。
@@ -36,10 +36,14 @@ notes/              碎念
 posts/              文章
 public/img/         文章里的图（碎念的图在 notes/img/）
 src/site.ts         站点信息：名字、简介、名片上的链接
+src/content.ts      内容读取、日期、链接与关联
 src/pages/          首页、碎念页（/notes/）、每条碎念和每篇文章的页、RSS、图标和分享图
-src/layouts/        页面外壳：<head>、图标、复制按钮和代码块滚动的脚本
-src/components/     碎念的流、链接卡片和图片、上一篇 / 下一篇、交互演示
-src/lib/            内容读取、代码块和 diff、RSS 全文、换页动画
+src/layouts/        页面外壳、看大图灯箱、上一篇 / 下一篇、换页动画和样式表检查
+src/notes/          碎念的流、链接卡片和图片、回复与文章关联
+src/markdown/       Markdown 管线、纯文本提取、标题链接、代码块和 diff
+src/exports/        RSS 全文、llms.txt 和 Markdown 导出
+src/og/             图标和分享图生成
+src/demos/          文章里的交互演示
 src/style.css       全站样式和设计变量
 docs/adr/           实现上的决定（ADR）
 docs/cloudflare.md  Cloudflare 面板上的设置
@@ -47,6 +51,8 @@ prototype/          设计记录和原型
 scripts/            提交信息检查
 lint/               注释检查
 ```
+
+`src/` 下按功能分目录，不建 `components/` 或 `lib/`：同一个功能的组件、脚本、样式和测试放在一起，多处共用的内容和配置放根目录（`src/site.ts`、`src/content.ts`、`src/style.css`）。
 
 ## 开发
 

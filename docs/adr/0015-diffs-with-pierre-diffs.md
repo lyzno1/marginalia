@@ -27,7 +27,7 @@ A @pierre/diffs upgrade that renames its `data-*` hooks or custom properties sil
 
 ## Where
 
-- `src/lib/diff.mjs`: `CSS`, `prerender`, `renderDiff`, `diffStyleHashes`
-- `src/lib/remark-blocks.mjs`: `NOTATION`, `NOTATION_LINE`, `NOTATION_END`, `plain`, `diffs`
+- `src/markdown/diff.mjs`: `CSS`, `prerender`, `renderDiff`, `diffStyleHashes`
+- `src/markdown/remark-blocks.mjs`: `NOTATION`, `NOTATION_LINE`, `NOTATION_END`, `plain`, `diffs`
 - `src/style.css`: `figure.diff diffs-container`
 - `prototype/diff-review.md`

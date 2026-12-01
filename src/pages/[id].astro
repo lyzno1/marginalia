@@ -1,10 +1,10 @@
 ---
 import { render } from 'astro:content'
 import Base from '../layouts/Base.astro'
-import Pager from '../components/Pager.astro'
+import Pager from '../layouts/Pager.astro'
 import { site } from '../site'
-import { ogUrl } from '../lib/og-url'
-import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../lib/content'
+import { ogUrl } from '../og/url'
+import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../content'
 
 export async function getStaticPaths() {
   const s = await loadSite()

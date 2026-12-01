@@ -17,8 +17,8 @@ import {
   noteStamp,
   postHref,
   toDate,
-} from '../lib/content'
-import { forFeed } from '../lib/feed'
+} from '../content'
+import { forFeed } from '../exports/feed'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 

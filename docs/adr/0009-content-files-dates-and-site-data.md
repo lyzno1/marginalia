@@ -31,6 +31,6 @@ Guarded by `src/style.test.ts`: "src/site.ts pageColor is --bg, for theme-color 
 ## Where
 
 - `src/content.config.ts`: `noteId`, `notes`, `posts`
-- `src/lib/content.ts`: `Stamp`, `stamp`, `noteStamp`, `postStamp`, `isoOffset`, `toDate`, `RESERVED_NAMES`, `loadSite`
+- `src/content.ts`: `Stamp`, `stamp`, `noteStamp`, `postStamp`, `isoOffset`, `toDate`, `RESERVED_NAMES`, `loadSite`
 - `src/site.ts`: `SiteLink`, `site`, `pageColor`
 - `src/layouts/Base.astro`: the `<svg>` sprite, `theme-color`, `person`
