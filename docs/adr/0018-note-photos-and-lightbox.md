@@ -8,7 +8,6 @@ A note can carry any number of photos, often screenshots. Thumbnails sit in a gr
 
 - The fade-out needs the `overlay` property and a `display` transition (`allow-discrete`). Only Chrome has both.
 - Not every browser has invoker commands (`commandForElement`).
-- Safari has no `closedby` on `<dialog>`.
 - Switching photos while an uncached large copy decodes would flash the previous image.
 - An `img` without a set size takes the size of whatever it shows. Showing the thumbnail first made the frame start small and jump when the large copy arrived, and change shape too when the thumbnail was cropped.
 - At webp's default quality (80) a screenshot's small text rings and its thin lines fade.
@@ -43,7 +42,7 @@ Zooming:
 
 Closing:
 
-- `<dialog closedby="any">` handles Esc and the mobile back gesture; the `cancel` handler routes them through the same fade. Because the dialog spans the viewport in both fit and zoomed states, one unified primary-pointer `pointerdown`/`pointerup` check (`event.target === box`, inside `clientWidth`/`clientHeight` so scrollbar clicks do not dismiss, and movement `<= 8px`) handles backdrop light dismiss on every browser without a Safari rect fallback. `close()` ignores re-entry when already closed or fading (`data-closing`).
+- `showModal()` natively handles Esc and the mobile back gesture (`closerequest`); the `cancel` handler routes them through the same fade. `closedby="any"` is omitted because the dialog spans the viewport in both fit and zoomed states, so native outside-click light dismiss can never hit outside it. Instead, one unified primary-pointer `pointerdown`/`pointerup` check (`event.target === box`, inside `clientWidth`/`clientHeight` so scrollbar clicks do not dismiss, and movement `<= 8px`) handles backdrop light dismiss on every browser. `close()` ignores re-entry when already closed or fading (`data-closing`).
 - All lightbox buttons share `.lightbox-btn` inside the dialog (so they stay in the top layer and focus trap), fixed past the safe-area insets with a 1.25rem icon; their size and touch area are in [0006](0006-touch-targets-and-press-states.md). `.lightbox-close` keeps `autofocus`. On the scrim they use `--on-scrim` ([0003](0003-colour-tokens-and-contrast.md)): 10.6:1 over light and 19.8:1 over dark. Their focus ring uses `--on-scrim` ([0005](0005-focus-ring.md)).
 
 Fade:

@@ -137,7 +137,7 @@ for (const script of [transitions, speculation, touch]) {
   <slot />
 </div>
 
-<dialog class="lightbox" id="lightbox" aria-label="大图" closedby="any">
+<dialog class="lightbox" id="lightbox" aria-label="大图">
   <div class="lightbox-actions">
     <button type="button" class="lightbox-btn lightbox-zoom" aria-label="放大查看" aria-pressed="false" hidden><svg class="icon" data-zoom="in" aria-hidden="true"><use href="#i-zoom-in" /></svg><svg class="icon" data-zoom="out" aria-hidden="true"><use href="#i-zoom-out" /></svg></button>
     <button type="button" class="lightbox-btn lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
@@ -234,7 +234,7 @@ for (const script of [transitions, speculation, touch]) {
 
   const syncZoom = () => {
     if (!box.open || box.hasAttribute('data-zoomed') || !naturalW || !naturalH) return
-    const fitW = frame.getBoundingClientRect().width
+    const fitW = frame.offsetWidth
     if (!fitW) return
     const tall = naturalH / naturalW > 1.8
     box.toggleAttribute('data-tall', tall)
