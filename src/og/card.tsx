@@ -1,11 +1,11 @@
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import type { ImageMetadata } from 'astro'
 import type { ReactNode } from 'react'
 import sharp from 'sharp'
 import { measure, render, type RenderOptions } from 'takumi-js'
 import { Renderer, type FontDetails } from 'takumi-js/node'
+import { mediaOgUrl, ogCachePath, type NoteMedia } from '../media'
 import { pageColor, site } from '../site'
 import { OG } from './icons'
 
@@ -21,13 +21,35 @@ const AVATAR = 56
 const GAP = 56
 const INSET = 56
 
-const NOTE_PHOTOS = import.meta.glob<ImageMetadata>('/notes/img/*', {
-  eager: true,
-  import: 'default',
-})
-const PHOTO_PATH = new Map(
-  Object.entries(NOTE_PHOTOS).map(([path, meta]) => [meta.src, path.slice(1)]),
-)
+const inFlightPhotos = new Map<string, Promise<Buffer>>()
+
+async function loadNotePhoto(photo: Pick<NoteMedia, 'key' | 'w' | 'h'>): Promise<Buffer> {
+  const existing = inFlightPhotos.get(photo.key)
+  if (existing) return existing
+  const promise = (async () => {
+    const cachePath = ogCachePath(photo.key)
+    try {
+      return await readFile(cachePath)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    }
+    const url = mediaOgUrl(photo)
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`Failed to fetch OG note photo ${url}: ${res.status}`)
+    const buf = Buffer.from(await res.arrayBuffer())
+    await mkdir(dirname(cachePath), { recursive: true })
+    const tmpPath = `${cachePath}.${process.pid}.${Date.now()}.tmp`
+    await writeFile(tmpPath, buf)
+    await rename(tmpPath, cachePath)
+    return buf
+  })()
+  inFlightPhotos.set(photo.key, promise)
+  try {
+    return await promise
+  } finally {
+    inFlightPhotos.delete(photo.key)
+  }
+}
 
 function parseUnicodeRange(value: string): [number, number][] {
   const ranges: [number, number][] = []
@@ -255,13 +277,11 @@ export async function noteOgImage({
 }: {
   text: string
   date: string
-  photo?: ImageMetadata
+  photo?: Pick<NoteMedia, 'key' | 'w' | 'h'>
 }) {
   const meta = `碎念 · ${date}`
-  const photoPath = photo ? PHOTO_PATH.get(photo.src) : undefined
-  if (photo && !photoPath) throw new Error(`No file under notes/img/ for ${photo.src}`)
 
-  if (!photoPath) {
+  if (!photo) {
     return renderCard(
       <Card>
         <Column meta={meta} text={await fittedNoteText(text, OG.width - PAD * 2)} />
@@ -269,13 +289,15 @@ export async function noteOgImage({
     )
   }
 
-  const { data, info } = await sharp(photoPath)
+  const photoBuffer = await loadNotePhoto(photo)
+  const { data, info } = await sharp(photoBuffer)
     .resize({
       width: 640 * OG.scale,
       height: (OG.height - INSET * 2) * OG.scale,
       fit: 'inside',
       withoutEnlargement: true,
     })
+    .withIccProfile('srgb', { attach: false })
     .png()
     .toBuffer({ resolveWithObject: true })
   const shown = { width: info.width / OG.scale, height: info.height / OG.scale }

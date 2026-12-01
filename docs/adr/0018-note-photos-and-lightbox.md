@@ -1,10 +1,10 @@
-# 0018. Note photos: single-photo ratio, explicit sizes, and one native dialog lightbox
+# 0018. Note photos: R2 WebP ladder, Live Photos, and one native dialog lightbox
 
 Status: Accepted
 
 ## Context
 
-A note can carry any number of photos, often screenshots. Thumbnails sit in a grid (`.gallery`); clicking one opens a large copy in `<dialog class="lightbox" id="lightbox">`, rendered once by `src/layouts/Lightbox.astro` inside `src/layouts/Base.astro`. The lightbox must fade in and out on every browser, step through multi-photo notes, let a reader zoom into downscaled or tall screenshots, keep working under reduced motion, stay clear of a phone's notch and browser bars, and not scroll the page behind it. Browser support differs:
+A note can carry any number of photos, screenshots or Live Photos. Keeping originals in Git would bloat the repo and force Astro to re-encode every image on every build (without preserving wide-gamut Display P3 profiles cleanly or handling Live Photo video tracks). Thumbnails sit in a grid (`.gallery`); clicking one opens a large copy in `<dialog class="lightbox" id="lightbox">`, rendered once by `src/layouts/Lightbox.astro` inside `src/layouts/Base.astro`. The lightbox must fade in and out on every browser, step through multi-photo notes, let a reader zoom into downscaled or tall screenshots, play Live Photos smoothly without black flashes or idle video downloads, keep working under reduced motion, stay clear of a phone's notch and browser bars, and not scroll the page behind it. Browser support differs:
 
 - The fade-out needs the `overlay` property and a `display` transition (`allow-discrete`). Only Chrome has both.
 - Not every browser has invoker commands (`commandForElement`).
@@ -14,23 +14,32 @@ A note can carry any number of photos, often screenshots. Thumbnails sit in a gr
 
 ## Decision
 
-Images:
+Images and R2 media pipeline:
 
-- `IMAGE_QUALITY` is 90, for thumbnails and the large copy alike, which keeps small text and thin lines clean on a 2x screen.
-- `fullImage` makes the large copy `min(original width, 1920)` wide: 1920px covers the 60rem lightbox on a 2x screen, and a smaller original keeps its own width (never upscaled).
-- A single photo keeps its own aspect ratio, clamped between 2:3 and 2:1 so extreme screenshots or panoramas do not take over the feed, bounded to at most 24rem wide, 22rem tall, and its own natural width (`--n1-w`). Two or more photos are cut square (1080 x 1080) to fill the grid. `widths` 240 to 1080 cover these boxes at 1x to 3x.
-- `sizes` mirrors the CSS box width: the column is 100vw minus 1rem gutters on a phone (1.5rem from 40rem) and 680px (42.5rem) at most; one image uses its `--n1-w` cap, two or four share at most 28rem in two columns, and three or five-plus share the column in three columns, with 0.375rem gaps.
-- Thumbnails use `height: auto`, so a multi-photo square's `aspect-ratio` and a single photo's intrinsic attributes set the box height before load. Hover grows the photo to 1.025.
+- Note media lives in the Cloudflare R2 bucket `marginalia-media`, served at `https://media.yyh.moe` under content-addressed keys (`<prefix>/<slug>-<sha256[:8]>`) with `Cache-Control: public, max-age=31536000, immutable` ([0025](0025-single-address-hosting.md)). `src/media.ts` owns all URL, `srcset` and OG cache-path helpers.
+- `scripts/media.ts` (`vp run media -- <photo...> [options]`) prepares and uploads assets via Wrangler R2 `--remote`, and pre-warms `node_modules/.cache/marginalia-og/` ([0012](0012-icons-from-avatar.md)):
+  - Stills are baked for orientation (`.rotate()`), preserve Display P3 ICC profiles (`.keepIccProfile()`), strip EXIF/GPS (refusing upload if EXIF remains; HEIC/HEIF falls back to `magick`/`sips`), and encode at `MEDIA_QUALITY = 90` into `full.webp` (width capped at 2400px, never upscaled) plus every width in `[240, 360, 480, 720, 1080]` smaller than `w`.
+  - When a Live Photo video is present (sibling `.mov`/`.mp4` or `--live`), `ffmpeg` transcodes `live.mp4` (H.264 High 4.1, `yuv420p`, longest edge ≤ 1440 with even dimensions, metadata stripped, AAC 96k, `+faststart`).
+- `NoteExtras.astro` renders native `<img>` elements (`mediaThumbUrl`, `mediaSrcset`, `sizes`). On dedicated note pages (`src/pages/notes/[id].astro`), `eager` omits `loading="lazy"` and sets `fetchpriority="high"` on the first photo.
+- A single photo keeps its aspect ratio clamped between 2:3 and 2:1 via `--n1-ratio` (`aspect-ratio: var(--n1-ratio); object-fit: cover`), bounded to at most 24rem wide, 22rem tall, and its natural width (`--n1-w`). Multi-photo tiles crop square (`aspect-ratio: 1; object-fit: cover`) in CSS; R2 stores uncropped aspect ratios so thumbnails are layout-independent.
+- `sizes` mirrors the CSS box width: the column is 100vw minus 1rem gutters on a phone (1.5rem from 40rem) and 680px (42.5rem) at most; one image uses `--n1-w`, two or four share at most 28rem in two columns, and three or five-plus share the column in three columns, with 0.375rem gaps. Hover grows the photo to 1.025; `.gallery img` uses `pointer-events: none` so touch holds hit the `<button>` without triggering iOS Safari image drag.
 
 Opening and switching:
 
-- Each thumbnail is a button with `command="show-modal" commandfor="lightbox"`, so it opens the dialog with no script of its own. `data-full` holds the large copy's address, `data-width` and `data-height` its size.
-- The button's accessible name replaces the photo's alt, so it carries the alt: "看大图：…". The lightbox copies the alt to the large photo.
+- Each thumbnail is a button with `command="show-modal" commandfor="lightbox"`, carrying `data-full`, `data-width`, `data-height` and optional `data-live`. Its accessible name carries the alt (`看大图：…` or `看实况大图：…`), and the lightbox copies the alt to the large photo.
 - `show()` collects the sibling buttons in the same `.gallery` and clears any stale `data-closing`; `go()` returns early while `data-closing` is set so a key press or swipe during fade-out cannot cancel closing. `render()` sets `--w` and `--h` first so the frame has its final size and shape before a byte arrives: `width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h))` with `aspect-ratio: var(--w) / var(--h)`.
 - Until the copy is decoded the dialog has `data-loading`: the frame shows an 8% `--on-scrim` tint and the photo stays at opacity 0, hiding the previous photo while the next one loads. After `decode()` the attribute goes and the photo fades in over 200ms. A cached copy is `complete` at once and shows with no tint. A counter makes the latest photo win.
 - Multi-photo sets show a centred bottom bar (`.lightbox-nav`, `hidden` for one photo) with previous/next buttons around a `tabular-nums` counter (`2 / 4`, `aria-hidden="true"`). Boundary buttons use `aria-disabled="true"`, not `disabled`, so stepping to either end never drops keyboard focus. Switching updates the dialog's `aria-label` ("大图，第 N 张，共 M 张"), announces the photo in an `aria-live="polite"` `.sr` node inside the dialog, and lazily preloads `index ± 1`.
 - On touch, a single-finger horizontal swipe (`|dx| >= 48px`, `|dx| > 1.5 * |dy|`, passive listeners) switches photos when not zoomed, ignoring multi-touch, zoomed viewports (`visualViewport.scale > 1.01`) and 24px screen edges. `touch-action: pan-y pinch-zoom` keeps pinch-zoom working. Vertical swipe-to-dismiss is omitted because on Safari it fights background scroll and pull-to-refresh without disabling pinch-zoom.
 - Without invoker commands, one delegated click listener handles both commands. No polyfill: not worth a dependency for two commands.
+
+Live Photos:
+
+- Feed thumbnails show a non-interactive `.live-badge` (`#i-live` + `LIVE`) and zero `<video>` elements in initial HTML. Pressing and holding a thumbnail mounts a temporary muted `playsinline` `<video>` on demand, crossfading over the still only once a decoded frame is ready (`requestVideoFrameCallback`, fallback `playing`) and tearing down on release while suppressing the following click. Movement cancels only before the hold activates, so vertical scroll stays smooth while an active hold tolerates thumb drift.
+- Inside the lightbox, `.lightbox-frame` holds one reusable `<video class="lightbox-video" playsinline preload="none">` (`object-fit: cover`, revealed via the same frame-ready crossfade; `.lightbox-frame[data-live] img` sets `pointer-events: none` so iOS Safari does not hijack long-press).
+  - Top-left `.lightbox-live` (fixed label `"LIVE 实况"` matching its visible `"LIVE"` text, with `aria-pressed`, aligned with `.lightbox-actions` on `--gutter`) toggles playback with audio and moves focus to `.lightbox-close` when stepping to a still while focused.
+  - Pressing and holding the photo while unzoomed plays until release (attempting audio, falling back to muted where WebKit drops user activation after the hold timer).
+  - Opening or navigating to a Live Photo auto-plays once muted unless `prefers-reduced-motion: reduce`; zooming, switching or closing stops playback, and dialog `close` clears `video.src`.
 
 Zooming:
 
@@ -62,15 +71,15 @@ Size and scrolling:
 
 ## Consequences
 
-Any change to the gallery CSS (gutters, column width, maximum widths, gap) must be mirrored in `sizes`, or browsers fetch the wrong width. Lowering quality brings back ringing on screenshots; widening the lightbox beyond 60rem needs a larger cap. Removing the probe or `data-closing` drops exit fades outside Chrome; clearing `data-closing` inside `render()` lets a key press during fade-out cancel closing. Moving the scale to the dialog traps the fixed controls. Switching `display` on the dialog between fit and zoomed replays `@starting-style` and makes zoom jump. Setting `display: flex` on `dialog.lightbox` without `:where([open])` leaves closed dialogs visible; using `align-items: center` instead of `margin: auto` clips the top of zoomed tall screenshots. Using `disabled` instead of `aria-disabled` on `.lightbox-prev`/`.lightbox-next` drops focus at the ends. Locking root scrolling from static CSS instead of `lockScroll()` / `unlockScroll()` risks horizontal shift on browsers without `scrollbar-gutter: stable` or stray gutters on short pages.
+Any change to the gallery CSS (gutters, column width, maximum widths, gap) must be mirrored in `sizes`, or browsers fetch the wrong width. Lowering `MEDIA_QUALITY` brings back ringing on screenshots; widening the lightbox beyond 60rem needs a larger `MEDIA_FULL_MAX_WIDTH` cap. Removing the `requestVideoFrameCallback` reveal gate or leaving `<video>` elements in initial feed markup brings back black flashes or idle video downloads. Removing the probe or `data-closing` drops exit fades outside Chrome; clearing `data-closing` inside `render()` lets a key press during fade-out cancel closing. Moving the scale to the dialog traps the fixed controls. Switching `display` on the dialog between fit and zoomed replays `@starting-style` and makes zoom jump. Setting `display: flex` on `dialog.lightbox` without `:where([open])` leaves closed dialogs visible; using `align-items: center` instead of `margin: auto` clips the top of zoomed tall screenshots. Using `disabled` instead of `aria-disabled` on `.lightbox-prev`/`.lightbox-next` drops focus at the ends. Locking root scrolling from static CSS instead of `lockScroll()` / `unlockScroll()` risks horizontal shift on browsers without `scrollbar-gutter: stable` or stray gutters on short pages.
 
 Guarded by `src/style.test.ts`: "the lightbox fades with plain ease" and "stylesheets do not lock root scrolling behind the lightbox".
 
 ## Where
 
-- `src/notes/NoteExtras.astro`: single-photo ratio clamp (`--n1-w`), `width`, `height`, `sizes`, gallery button `data-full` / `data-width` / `data-height`
-- `src/content.ts`: `IMAGE_QUALITY`, `imageItem`, `fullImage`
-- `src/layouts/Lightbox.astro`: `<dialog id="lightbox">` (`.lightbox-actions`, `.lightbox-zoom`, `.lightbox-close`, `.lightbox-frame`, `.lightbox-nav`, `.lightbox-prev`, `.lightbox-next`, `.lightbox-count`, `.sr`) and its `<script>` (`lockScroll`, `unlockScroll`, `flip`, `syncZoom`, `setZoom`, `render`, `show`, `go`, `preload`, `fadesOut`, `close`, drag-pan, backdrop/keyboard/swipe handlers, invoker fallback)
-- `src/layouts/Base.astro`: `#i-zoom-in` / `#i-zoom-out` symbols and `<Lightbox />`
-- `src/style.css`: `.gallery`, `.gallery.n1`, `dialog.lightbox`, `dialog.lightbox[data-zoomed]`, `dialog.lightbox::backdrop`, `.lightbox-frame`, `.lightbox-btn`, `.lightbox-actions`, `.lightbox-zoom`, `.lightbox-nav`, `.lightbox-count`, `:root` `--scrim-photo` / `--on-scrim`
+- `src/media.ts`, `src/media.test.ts`: R2 origin, bucket, quality, `srcset`, video and OG cache helpers
+- `scripts/media.ts`, `scripts/media.test.ts`: WebP ladder + Live Photo upload CLI
+- `src/notes/NoteExtras.astro`, `src/pages/notes/[id].astro`: gallery grid, `--n1-w`/`--n1-ratio`, `eager`, `.live-badge`
+- `src/layouts/Lightbox.astro`, `src/layouts/Base.astro`: `<dialog id="lightbox">`, Live Photo playback, zoom/pan/swipe/fade, `#i-live`/`#i-zoom-*`
+- `src/style.css`: `.gallery`, `.live-badge`, `dialog.lightbox`, `.lightbox-frame`, `.lightbox-video`, `.lightbox-live`, `.lightbox-btn`
 - `src/pages/rss.xml.ts`

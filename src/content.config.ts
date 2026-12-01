@@ -5,19 +5,26 @@ import { defineCollection } from 'astro:content'
 const noteId = z.string().regex(/^\d{4}-\d{2}-\d{2}-\d{4}$/, 'a note id looks like 2026-11-24-2340')
 
 const link = z.union([z.url(), z.object({ url: z.url(), title: z.string().min(1) })])
+const mediaKey = z
+  .string()
+  .regex(
+    /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/,
+    'media key looks like notes/2026-08-09-perler-beads-a1b2c3d4',
+  )
+const noteImage = z.object({
+  key: mediaKey,
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+  alt: z.string().default(''),
+  live: z.boolean().optional(),
+})
 const notes = defineCollection({
   loader: glob({ pattern: '*.md', base: './notes' }),
-  schema: ({ image }) => {
-    const file = z.preprocess(
-      (name) => (typeof name === 'string' ? `./img/${name}` : name),
-      image(),
-    )
-    return z.object({
-      reply_to: noteId.optional(),
-      links: z.array(link).default([]),
-      images: z.array(z.union([file, z.object({ src: file, alt: z.string() })])).default([]),
-    })
-  },
+  schema: z.object({
+    reply_to: noteId.optional(),
+    links: z.array(link).default([]),
+    images: z.array(noteImage).default([]),
+  }),
 })
 
 const posts = defineCollection({

@@ -1,5 +1,5 @@
 import type { APIContext } from 'astro'
-import { fullDate, imageItem, loadSite, type Item } from '../../../content'
+import { fullDate, loadSite, type Item } from '../../../content'
 import { plainText } from '../../../markdown/plain-text'
 import { noteOgImage } from '../../../og/card'
 
@@ -14,11 +14,10 @@ export async function getStaticPaths() {
 
 export async function GET(context: APIContext) {
   const { item } = context.props as { item: NoteItem }
-  const firstImage = item.entry.data.images[0]
   const jpg = await noteOgImage({
     text: plainText(item.entry.body ?? ''),
     date: fullDate(item.stamp),
-    photo: firstImage ? imageItem(firstImage).src : undefined,
+    photo: item.entry.data.images[0],
   })
   return new Response(Buffer.from(jpg), { headers: { 'Content-Type': 'image/jpeg' } })
 }

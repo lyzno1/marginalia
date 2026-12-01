@@ -4,11 +4,11 @@ Status: Accepted
 
 ## Context
 
-The site is static, and its own pages load nothing from other origins, so a strict policy costs little to keep. The one third-party script is Cloudflare Web Analytics, which stays on: Cloudflare injects its beacon (`https://static.cloudflareinsights.com/beacon.min.js/…`) into the served pages, and the beacon posts its measurements to `/cdn-cgi/rum` on the site's own origin (checked on the live site: both its XHR and its `sendBeacon` go there). The beacon never appears in a local build. Pages do carry inline content that a strict policy would block: three `is:inline` scripts in `src/layouts/Base.astro`, Shiki's token colours in `style` attributes, and the `<style>` elements inside each diff's declarative shadow root. Astro hashes the scripts and styles it processes itself, but not `is:inline` or `set:html` scripts. A CSP delivered in `<meta http-equiv>` cannot carry `frame-ancestors`.
+The site is static, and aside from its own R2 media origin (`https://media.yyh.moe`) and Cloudflare Web Analytics, its pages load nothing from other origins, so a strict policy costs little to keep. The one third-party script is Cloudflare Web Analytics, which stays on: Cloudflare injects its beacon (`https://static.cloudflareinsights.com/beacon.min.js/…`) into the served pages, and the beacon posts its measurements to `/cdn-cgi/rum` on the site's own origin (checked on the live site: both its XHR and its `sendBeacon` go there). The beacon never appears in a local build. Pages do carry inline content that a strict policy would block: three `is:inline` scripts in `src/layouts/Base.astro`, Shiki's token colours in `style` attributes, and the `<style>` elements inside each diff's declarative shadow root. Astro hashes the scripts and styles it processes itself, but not `is:inline` or `set:html` scripts. A CSP delivered in `<meta http-equiv>` cannot carry `frame-ancestors`.
 
 ## Decision
 
-- `security.csp` in `astro.config.mjs` makes Astro emit a `<meta http-equiv="content-security-policy">` on every page, with the hashes of that page's own scripts and styles. Directives: `default-src 'self'` (which also covers the beacon's same-origin reports), `img-src 'self' data:`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`.
+- `security.csp` in `astro.config.mjs` makes Astro emit a `<meta http-equiv="content-security-policy">` on every page, with the hashes of that page's own scripts and styles. Directives: `default-src 'self'` (which also covers the beacon's same-origin reports), `img-src 'self' data: https://media.yyh.moe`, `media-src 'self' https://media.yyh.moe`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`. `https://media.yyh.moe` is the exact custom domain for the R2 bucket serving note photos and Live Photo videos ([0018](0018-note-photos-and-lightbox.md), [0025](0025-single-address-hosting.md)), with no wildcards.
 - `script-src` is `'self'`, `https://static.cloudflareinsights.com` for the analytics beacon, and the hashes. Only that one exact origin is allowed, with no wildcards. The first release of this policy left it out and blocked the beacon on every live page.
 - `style-src` is `'self'` plus hashes, with `'unsafe-inline'` only for style attributes (Astro writes it as `style-src-attr 'unsafe-inline'`). Shiki colours each token through `style="--shiki-light:…;--shiki-dark:…"` attributes ([0010](0010-markdown-pipeline-and-post-conventions.md)), and the icon sprite has a `style` attribute too. `<style>` elements still need a hash.
 - The three `is:inline` scripts in `Base.astro` get their hashes from the frontmatter through `Astro.csp.insertScriptHash`, computed with SHA-256 from the same strings the template prints:
@@ -27,6 +27,7 @@ A new inline script must print a string whose hash goes through `insertScriptHas
 ## Where
 
 - `astro.config.mjs`: `security.csp` (`directives`, `scriptDirective`, `styleDirective`)
+- `src/media.ts`: `MEDIA_ORIGIN`
 - `src/layouts/Base.astro`: frontmatter `transitions`, `speculation`, `touch` and the `Astro.csp?.insertScriptHash` loop
 - `src/markdown/diff.mjs`: `prerender`, `diffStyleHashes`
 - `public/_headers`

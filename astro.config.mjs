@@ -25,7 +25,8 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data: https://media.yyh.moe",
+        "media-src 'self' https://media.yyh.moe",
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",

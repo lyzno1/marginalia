@@ -6,8 +6,9 @@ import { loadSite } from '../../content'
 
 const { items, rows } = await loadSite()
 const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.length))
+const hasMedia = feed.some((r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0)
 ---
-<Base title={`碎念 · ${site.name}`} heading="碎念">
+<Base title={`碎念 · ${site.name}`} heading="碎念" preconnectMedia={hasMedia}>
   <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>

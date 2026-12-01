@@ -286,12 +286,17 @@
     max-width: 28rem;
   }
   .gallery button {
+    position: relative;
     cursor: zoom-in;
     display: block;
     overflow: hidden;
     border: var(--border);
     border-radius: var(--radius-sm);
     background: var(--inline);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
       &:hover img {
         transform: scale(1.025);
@@ -306,12 +311,52 @@
     height: auto;
     aspect-ratio: 1;
     object-fit: cover;
+    pointer-events: none;
     transition:
       opacity 120ms,
       transform 200ms;
   }
   .gallery.n1 img {
-    aspect-ratio: auto;
+    aspect-ratio: var(--n1-ratio, auto);
+  }
+  .live-badge {
+    position: absolute;
+    inset-block-start: 0.45rem;
+    inset-inline-start: 0.45rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.18rem 0.45rem 0.18rem 0.35rem;
+    border-radius: 999px;
+    background: var(--scrim-photo);
+    color: var(--on-scrim);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+  .live-badge .icon {
+    width: 0.85rem;
+    height: 0.85rem;
+    vertical-align: 0;
+  }
+  .gallery-live-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .gallery button[data-live-playing] .gallery-live-video {
+    opacity: 1;
   }
 
   dialog.lightbox {
@@ -379,12 +424,17 @@
     }
   }
   .lightbox-frame {
+    position: relative;
     flex: none;
     margin: auto;
     width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h));
     aspect-ratio: var(--w) / var(--h);
     border-radius: var(--radius);
+    cursor: zoom-out;
     scale: 0.97;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     transition: scale 200ms var(--ease);
     @media (prefers-reduced-motion: reduce) {
       scale: none;
@@ -413,19 +463,38 @@
     border-radius: var(--radius);
     outline: 1px solid rgb(255 255 255 / 0.08);
     outline-offset: -1px;
-    cursor: zoom-out;
     transition: opacity 200ms ease;
   }
-  dialog.lightbox[data-zoomable]:not([data-zoomed]) .lightbox-frame img {
+  .lightbox-frame[data-live] img {
+    pointer-events: none;
+  }
+  .lightbox-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+    &[hidden] {
+      display: none;
+    }
+  }
+  .lightbox-frame[data-live-playing] .lightbox-video {
+    opacity: 1;
+  }
+  dialog.lightbox[data-zoomable]:not([data-zoomed]) .lightbox-frame {
     cursor: zoom-in;
   }
-  dialog.lightbox[data-multi]:not([data-zoomed]) .lightbox-frame img {
+  dialog.lightbox[data-multi]:not([data-zoomed]) .lightbox-frame {
     touch-action: pan-y pinch-zoom;
   }
-  dialog.lightbox[data-zoomed] .lightbox-frame img {
+  dialog.lightbox[data-zoomed] .lightbox-frame {
     touch-action: pan-x pan-y pinch-zoom;
   }
-  dialog.lightbox[data-dragging] .lightbox-frame img {
+  dialog.lightbox[data-dragging] .lightbox-frame {
     cursor: grabbing;
   }
   dialog.lightbox[data-loading] .lightbox-frame img {
@@ -444,6 +513,7 @@
     background: transparent;
     color: var(--on-scrim);
     cursor: default;
+    -webkit-touch-callout: none;
     transition:
       opacity 120ms,
       background-color 120ms,
@@ -478,6 +548,58 @@
     width: 1.25rem;
     height: 1.25rem;
   }
+  .lightbox-live {
+    position: fixed;
+    z-index: 1;
+    top: max(var(--gutter), env(safe-area-inset-top, 0px));
+    left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    padding: 0 0.7rem 0 0.55rem;
+    gap: 0.35rem;
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--on-scrim) 12%, transparent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    &[hidden] {
+      display: none;
+    }
+    &[aria-pressed='true'] {
+      background: color-mix(in oklch, var(--on-scrim) 24%, transparent);
+      border-color: color-mix(in oklch, var(--on-scrim) 32%, transparent);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background: color-mix(in oklch, var(--on-scrim) 30%, transparent);
+        }
+      }
+      &:active {
+        background: color-mix(in oklch, var(--on-scrim) 36%, transparent);
+      }
+    }
+  }
+  .lightbox-live .icon {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lightbox-live[aria-pressed='true'] .icon {
+      animation: live-pulse 1.4s ease-in-out infinite;
+    }
+  }
+  @keyframes live-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
   .lightbox-zoom[aria-pressed='false'] [data-zoom='out'],
   .lightbox-zoom[aria-pressed='true'] [data-zoom='in'] {
     display: none;
@@ -508,6 +630,9 @@
     }
   }
   dialog.lightbox[data-zoomed] :is(.lightbox-actions, .lightbox-nav) {
+    background: var(--scrim-photo);
+  }
+  :where(dialog.lightbox[data-zoomed]) .lightbox-live {
     background: var(--scrim-photo);
   }
   .lightbox-count {

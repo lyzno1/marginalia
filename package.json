@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "prepare": "vp config",
+    "media": "node scripts/media.ts",
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {

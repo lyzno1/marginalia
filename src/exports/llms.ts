@@ -4,7 +4,6 @@ import { cleanMarkdown } from './clean-markdown'
 import {
   excerpt,
   fullDate,
-  imageItem,
   linkCard,
   noteHref,
   noteStamp,
@@ -86,8 +85,7 @@ export function noteMarkdown(
   }
 
   for (const image of data.images) {
-    const { alt } = imageItem(image)
-    lines.push('', `[图片${alt ? `：${alt}` : ''}]`)
+    lines.push('', `[${image.live ? '实况图片' : '图片'}${image.alt ? `：${image.alt}` : ''}]`)
   }
 
   return lines.join('\n')

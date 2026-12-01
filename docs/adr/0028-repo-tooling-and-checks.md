@@ -23,7 +23,9 @@ Adding a formatter-managed path for `notes/` or `posts/` would rewrite the autho
 ## Where
 
 - `vite.config.ts`: `staged`, `fmt.ignorePatterns`, `test.include`, `lint`
-- `scripts/commit-msg.ts`: `PASS_THROUGH`, `NOT_ENGLISH`, `TITLE`, `messageLines`, `checkCommitMessage`
+- `scripts/commit-msg.ts`, `scripts/commit-msg.test.ts`: `PASS_THROUGH`, `NOT_ENGLISH`, `TITLE`, `messageLines`, `checkCommitMessage`
+- `scripts/media.ts`, `scripts/media.test.ts`: note-media WebP/Live Photo upload CLI and tests ([0018](0018-note-photos-and-lightbox.md))
+- `src/media.test.ts`: R2 media URL, `srcset` and OG cache-path tests ([0018](0018-note-photos-and-lightbox.md))
 - `.vite-hooks/commit-msg`, `.vite-hooks/pre-commit`
 - `.github/workflows/ci.yml`
 - `.github/workflows/new-year.yml`

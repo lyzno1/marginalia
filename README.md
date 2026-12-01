@@ -6,7 +6,7 @@ yyh 的个人网站：<https://yyh.moe>
 
 ## 里面有什么
 
-- **碎念**（`notes/`）：一条一个 Markdown 文件，文件名就是时间。可以带链接卡片和图片，也可以回复更早的一条。
+- **碎念**（`notes/`）：一条一个 Markdown 文件，文件名就是时间。可以带链接卡片、图片和实况图片，也可以回复更早的一条。
 - **文章**（`posts/`）：Markdown 或 MDX。代码块用 Shiki 配 Pierre 主题高亮，可以标重点行；同一段代码的改前改后画成 diff；需要动手试的地方放交互演示。
 - **交互演示**（`src/demos/`）：React 加 [Base UI](https://base-ui.com) 写的小组件，滚到那里才加载。别的页面不加载任何框架代码。
 - **RSS**：`/rss.xml`，文章和碎念都是全文。
@@ -24,7 +24,7 @@ yyh 的个人网站：<https://yyh.moe>
 - 正文左对齐，不两端对齐，也不用 `text-wrap: pretty`（[0007](docs/adr/0007-long-word-wrapping.md)）。
 - 长网址、长单词在行内断开，320px 宽的屏幕也不会左右滚动。代码块和表格放不下时在框里横向滚动，还有内容的那一侧边缘渐隐，滚到头就没有。
 - 手机上不用系统的点按灰块：能点的东西都有自己的按下效果（链接的下划线变清楚，按钮底色加重、稍微缩小），手指一碰就出现。悬停效果只给鼠标，手机上点过不会停在悬停色。页面四周和看大图时的关闭按钮避开刘海和底部横条。
-- 碎念的图片点开看大图：淡入淡出，同一条碎念的几张图可以左右切换；截图缩小显示时可以点开放大，长截图可以上下滚着看；电脑上看大图时背后的页面不会跟着滚（[0018](docs/adr/0018-note-photos-and-lightbox.md)）。
+- 碎念的图片点开看大图：淡入淡出，同一条碎念的几张图可以左右切换；截图缩小显示时可以点开放大，长截图可以上下滚着看；实况图片支持长按预览和点开播放；电脑上看大图时背后的页面不会跟着滚（[0018](docs/adr/0018-note-photos-and-lightbox.md)）。
 - 焦点框只在键盘操作时出现；系统开了减弱动态效果时，什么都不移动，只保留淡入淡出。
 
 上面每条为什么这样做，记在 [`docs/adr/`](docs/adr/)（代码里的注释只能指向 ADR，见 [0001](docs/adr/0001-comments-only-point-to-adrs.md)）。设计稿和当时的讨论记在 [`prototype/`](prototype/)：[`proposal.md`](prototype/proposal.md) 是最初的总体设计，其余 `*.md` 是之后每次改动的依据，`*.html` 是能打开操作的原型。记录里和现在不一样的地方，开头都注明了。
@@ -34,9 +34,10 @@ yyh 的个人网站：<https://yyh.moe>
 ```text
 notes/              碎念
 posts/              文章
-public/img/         文章里的图（碎念的图在 notes/img/）
+public/img/         文章里的图
 src/site.ts         站点信息：名字、简介、名片上的链接
 src/content.ts      内容读取、日期、链接与关联
+src/media.ts        碎念图片和实况视频的地址与尺寸
 src/pages/          首页、碎念页（/notes/）、每条碎念和每篇文章的页、RSS、图标和分享图
 src/layouts/        页面外壳、看大图灯箱、上一篇 / 下一篇、换页动画和样式表检查
 src/notes/          碎念的流、链接卡片和图片、回复与文章关联
@@ -48,11 +49,11 @@ src/style.css       全站样式和设计变量
 docs/adr/           实现上的决定（ADR）
 docs/cloudflare.md  Cloudflare 面板上的设置
 prototype/          设计记录和原型
-scripts/            提交信息检查
+scripts/            提交信息检查、碎念图片与实况上传（R2）
 lint/               注释检查
 ```
 
-`src/` 下按功能分目录，不建 `components/` 或 `lib/`：同一个功能的组件、脚本、样式和测试放在一起，多处共用的内容和配置放根目录（`src/site.ts`、`src/content.ts`、`src/style.css`）。
+`src/` 下按功能分目录，不建 `components/` 或 `lib/`：同一个功能的组件、脚本、样式和测试放在一起，多处共用的内容和配置放根目录（`src/site.ts`、`src/content.ts`、`src/media.ts`、`src/style.css`）。
 
 ## 开发
 
@@ -62,6 +63,7 @@ lint/               注释检查
 vp install      # 装依赖，顺带装好 git 钩子
 vp run dev      # http://localhost:4321
 vp run build    # 输出到 dist/
+vp run media -- <图片...>  # 转码并上传碎念图片/实况到 R2（见 CONTENT.md）
 vp check        # 格式化、lint、类型检查
 vp test
 ```

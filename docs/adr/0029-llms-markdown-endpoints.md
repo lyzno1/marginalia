@@ -13,6 +13,7 @@ Readers and AI agents often want a clean Markdown copy of the site or a single p
   - `/llms-full.txt` (`src/pages/llms-full.txt.ts`): all posts and notes in one Markdown document, newest first.
   - `/<slug>.md` (`src/pages/[id].md.ts`): a standalone clean Markdown file for each post.
 - `cleanMarkdown` in `src/exports/clean-markdown.ts` strips MDX `import`/`export` lines, Shiki `[!code ...]` comments, custom fence metadata (`id`, `diff-from`; `label` becomes a bold heading above the fence) and `&nbsp;` entities, rewrites standalone post images (`diagram.svg` -> `/img/diagram.svg`) and root-relative links to absolute URLs, and replaces `<…Demo />` tags with a link to the nearest heading on the live page using the `slug` list from Astro's `render()` `headings` (matching `rehypeHeadingIds` and `forFeed`, [0017](0017-rss-feed-full-posts.md)).
+- `noteMarkdown` renders attached note photos as `[图片]` (or `[实况图片]` when `live: true`, [0018](0018-note-photos-and-lightbox.md)), appending `：<alt>` when alt text is present.
 - `llms.txt` and `llms-full.txt` are reserved names in `RESERVED_NAMES` ([0009](0009-content-files-dates-and-site-data.md)), and `public/_headers` sends UTF-8 `Content-Type` headers for them and `/*.md` ([0026](0026-response-headers.md)).
 
 ## Consequences

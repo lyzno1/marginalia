@@ -1,20 +1,18 @@
 ---
-import { Image } from 'astro:assets'
-import { fullImage, IMAGE_QUALITY, imageItem, linkCard, type Note } from '../content'
+import { linkCard, type Note } from '../content'
+import { mediaFullUrl, mediaSrcset, mediaThumbUrl, mediaVideoUrl } from '../media'
 
-const { note } = Astro.props as { note: Note }
+const { note, eager = false } = Astro.props as { note: Note; eager?: boolean }
 const links = note.data.links.map(linkCard)
-const images = await Promise.all(
-  note.data.images.map(imageItem).map(async (img) => ({ ...img, full: await fullImage(img.src) })),
-)
+const images = note.data.images
 const n = images.length
-const single = n === 1 ? images[0].src : undefined
-const singleRatio = single ? Math.min(2, Math.max(2 / 3, single.width / single.height)) : 1
+const single = n === 1 ? images[0] : undefined
+const singleRatio = single ? Math.min(2, Math.max(2 / 3, single.w / single.h)) : 1
 const singleMaxW = single
-  ? Math.min(24, +(22 * singleRatio).toFixed(2), +(single.width / 16).toFixed(2))
+  ? Math.min(24, +(22 * singleRatio).toFixed(2), +(single.w / 16).toFixed(2))
   : 24
 const [width, height] = single
-  ? [Math.min(single.width, 1080), Math.round(Math.min(single.width, 1080) / singleRatio)]
+  ? [Math.min(single.w, 1080), Math.round(Math.min(single.w, 1080) / singleRatio)]
   : [1080, 1080]
 const sizes =
   n === 1
@@ -31,9 +29,15 @@ const sizes =
   </div>
 )}
 {n > 0 && (
-  <div class={`gallery n${n}`} style={n === 1 ? `--n1-w: ${singleMaxW}rem` : undefined}>
-    {images.map((img) => (
-      <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full.src} data-width={img.full.attributes.width} data-height={img.full.attributes.height}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
-    ))}
+  <div class={`gallery n${n}`} style={n === 1 ? `--n1-w: ${singleMaxW}rem; --n1-ratio: ${singleRatio}` : undefined}>
+    {images.map((img, i) => {
+      const live = mediaVideoUrl(img)
+      const srcset = mediaSrcset(img) || undefined
+      const firstEager = eager && i === 0
+      const label = img.live ? '看实况大图' : '看大图'
+      return (
+        <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `${label}：${img.alt}` : label} data-full={mediaFullUrl(img)} data-width={img.w} data-height={img.h} data-live={live}><img src={mediaThumbUrl(img)} srcset={srcset} sizes={sizes} alt={img.alt} width={width} height={height} loading={firstEager ? undefined : 'lazy'} fetchpriority={firstEager ? 'high' : undefined} decoding="async" />{live && <span class="live-badge" aria-hidden="true"><svg class="icon"><use href="#i-live" /></svg>LIVE</span>}</button>
+      )
+    })}
   </div>
 )}

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import '../style.css'
 import '../demos/demo.module.css'
 import Lightbox from './Lightbox.astro'
+import { MEDIA_ORIGIN } from '../media'
 import { OG } from '../og/icons'
 import { pageColor, site } from '../site'
 import transitions from './view-transitions.js?raw'
@@ -15,6 +16,7 @@ interface Props {
   ogImage?: string
   ogImageAlt?: string
   noindex?: boolean
+  preconnectMedia?: boolean
 }
 const {
   title,
@@ -24,6 +26,7 @@ const {
   ogImage: ogImagePath = '/og.jpg',
   ogImageAlt = `${site.name} 的头像`,
   noindex = false,
+  preconnectMedia = false,
 } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.site).href
 const home = new URL('/', Astro.site).href
@@ -109,6 +112,7 @@ for (const script of [transitions, speculation, touch]) {
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
+{preconnectMedia && <link rel="preconnect" href={MEDIA_ORIGIN}>}
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
 <link rel="expect" href="#fold" blocking="render">
 </head>
@@ -132,6 +136,7 @@ for (const script of [transitions, speculation, touch]) {
   <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
   <symbol id="i-zoom-in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
   <symbol id="i-zoom-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="9.5" stroke-dasharray="1.8 2.4"/></symbol>
 </svg>
 
 <div class="page">

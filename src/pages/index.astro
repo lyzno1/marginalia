@@ -19,8 +19,9 @@ for (const item of items) {
 
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3))
+const hasMedia = latest.some((r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0)
 ---
-<Base title={site.name}>
+<Base title={site.name} preconnectMedia={hasMedia}>
   <header class="card">
     <div class="card-head">
       <Image class="avatar" src={avatar} alt={`${site.name} 的头像`} width={56} height={56} densities={[1, 2, 3]} format="webp" priority />

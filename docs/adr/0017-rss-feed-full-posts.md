@@ -12,7 +12,7 @@ The RSS endpoint has to render collection entries, including `.mdx` posts with R
 - Items are newest first, so `lastBuildDate` is the first item's time.
 - An `atom:link rel="self"` is included because the W3C feed validator asks for it.
 - Notes get a `description` (an 80-character excerpt) ahead of `content:encoded`, because feed readers want one (W3C validator).
-- Note images use the same large copy the lightbox opens (`fullImage`, [0018](0018-note-photos-and-lightbox.md)).
+- Note images use the same large WebP copy the lightbox opens (`mediaFullUrl` from `src/media.ts`, [0018](0018-note-photos-and-lightbox.md)); Live Photos degrade to their still image in the feed.
 - Times are converted with `site.utcOffset` ([0009](0009-content-files-dates-and-site-data.md)).
 - `forFeed` rewrites the tree:
   - `<astro-island>` (a demo) becomes a line pointing to the demo on the page, linked to the nearest heading above it so the link lands next to the demo.
@@ -28,6 +28,7 @@ The Container API is experimental and may change between Astro versions. Droppin
 ## Where
 
 - `src/pages/rss.xml.ts`: `container`, `GET`
+- `src/media.ts`: `mediaFullUrl`
 - `src/exports/feed.ts`: `DROP`, `MARK`, `plainDiff`, `demoNote`, `forFeed`
 - `src/markdown/diff.mjs`, `src/markdown/code-block.mjs`
 - `src/site.ts`: `utcOffset`

@@ -23,7 +23,7 @@ const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
-<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)}>
+<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)} preconnectMedia={item.entry.data.images.length > 0}>
   <nav class="crumbs" aria-label="位置">
     <ol role="list">
       <li><a class="back" href="/">{site.name}</a></li>
@@ -39,7 +39,7 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
           <li class="current" aria-current="true">
             <div class="note" id="fold">
               <Content />
-              <NoteExtras note={item.entry} />
+              <NoteExtras note={item.entry} eager />
               <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
             </div>
           </li>
@@ -57,7 +57,7 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
       ) : (
         <div class="note" id="fold">
           <Content />
-          <NoteExtras note={item.entry} />
+          <NoteExtras note={item.entry} eager />
           <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
         </div>
       )}

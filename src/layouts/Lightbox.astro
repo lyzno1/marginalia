@@ -1,9 +1,10 @@
 <dialog class="lightbox" id="lightbox" aria-label="大图">
+  <button type="button" class="lightbox-btn lightbox-live" aria-label="LIVE 实况" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-live" /></svg><span>LIVE</span></button>
   <div class="lightbox-actions">
     <button type="button" class="lightbox-btn lightbox-zoom" aria-label="放大查看" aria-pressed="false" hidden><svg class="icon" data-zoom="in" aria-hidden="true"><use href="#i-zoom-in" /></svg><svg class="icon" data-zoom="out" aria-hidden="true"><use href="#i-zoom-out" /></svg></button>
     <button type="button" class="lightbox-btn lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
   </div>
-  <div class="lightbox-frame"><img alt=""></div>
+  <div class="lightbox-frame"><img alt=""><video class="lightbox-video" playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden></video></div>
   <div class="lightbox-nav" hidden>
     <button type="button" class="lightbox-btn lightbox-prev" aria-label="上一张"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg></button>
     <span class="lightbox-count" aria-hidden="true"></span>
@@ -13,9 +14,15 @@
 </dialog>
 <script>
   type Command = Event & { command: string; source: HTMLButtonElement | null }
+  type LiveVideo = HTMLVideoElement & {
+    requestVideoFrameCallback?: (cb: () => void) => number
+    cancelVideoFrameCallback?: (id: number) => void
+  }
   const box = document.querySelector<HTMLDialogElement>('#lightbox')!
   const frame = box.querySelector<HTMLElement>('.lightbox-frame')!
   const big = frame.querySelector('img')!
+  const video = frame.querySelector<LiveVideo>('.lightbox-video')!
+  const liveBtn = box.querySelector<HTMLButtonElement>('.lightbox-live')!
   const zoomBtn = box.querySelector<HTMLButtonElement>('.lightbox-zoom')!
   const closeBtn = box.querySelector<HTMLButtonElement>('.lightbox-close')!
   const nav = box.querySelector<HTMLElement>('.lightbox-nav')!
@@ -23,6 +30,7 @@
   const next = box.querySelector<HTMLButtonElement>('.lightbox-next')!
   const count = box.querySelector<HTMLElement>('.lightbox-count')!
   const status = box.querySelector<HTMLElement>('.sr')!
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
   const preloaded = new Set<string>()
   const preload = (btn: HTMLButtonElement | undefined) => {
@@ -42,6 +50,112 @@
   let canZoom = false
   let suppressClickUntil = 0
   let zoomAnim: Animation | undefined
+  let liveUrl: string | undefined
+  let liveTouched = false
+  let liveRun = 0
+  let liveFrameCb: number | undefined
+  let livePlayingHandler: (() => void) | undefined
+  let liveHoldTimer: ReturnType<typeof setTimeout> | undefined
+  let liveHold: { id: number; x: number; y: number; held: boolean } | undefined
+
+  const cancelLiveFrame = () => {
+    if (liveFrameCb !== undefined && video.cancelVideoFrameCallback) {
+      video.cancelVideoFrameCallback(liveFrameCb)
+    }
+    liveFrameCb = undefined
+    if (livePlayingHandler) {
+      video.removeEventListener('playing', livePlayingHandler)
+      livePlayingHandler = undefined
+    }
+  }
+
+  const cancelLiveHoldTimer = () => {
+    clearTimeout(liveHoldTimer)
+    liveHoldTimer = undefined
+  }
+
+  const cancelLiveHold = () => {
+    cancelLiveHoldTimer()
+    liveHold = undefined
+  }
+
+  const stopLive = (instant = false) => {
+    liveRun++
+    cancelLiveFrame()
+    delete frame.dataset.livePlaying
+    if (instant) video.hidden = true
+    liveBtn.setAttribute('aria-pressed', 'false')
+    if (!video.paused) video.pause()
+  }
+
+  const playLive = ({ muted }: { muted: boolean }) => {
+    if (!liveUrl || !box.open || box.hasAttribute('data-closing') || box.hasAttribute('data-zoomed'))
+      return
+    const run = ++liveRun
+    cancelLiveFrame()
+    delete frame.dataset.livePlaying
+    video.hidden = false
+    liveBtn.setAttribute('aria-pressed', 'true')
+
+    if (naturalW && naturalH) {
+      video.width = Math.round(naturalW)
+      video.height = Math.round(naturalH)
+    }
+    const srcChanged = video.dataset.src !== liveUrl
+    if (srcChanged) {
+      video.src = liveUrl
+      video.dataset.src = liveUrl
+    }
+    video.muted = muted
+    if (!srcChanged && video.readyState > 0) {
+      try {
+        video.currentTime = 0
+      } catch {}
+    }
+
+    const reveal = () => {
+      if (liveRun !== run) return
+      frame.dataset.livePlaying = ''
+    }
+
+    if (video.requestVideoFrameCallback) {
+      liveFrameCb = video.requestVideoFrameCallback(() => {
+        liveFrameCb = undefined
+        reveal()
+      })
+    } else {
+      livePlayingHandler = () => {
+        livePlayingHandler = undefined
+        reveal()
+      }
+      video.addEventListener('playing', livePlayingHandler, { once: true })
+    }
+
+    const playPromise = video.play()
+    if (playPromise) {
+      playPromise.catch(() => {
+        if (liveRun !== run) return
+        if (!video.muted) {
+          video.muted = true
+          void video.play().catch(() => {
+            if (liveRun === run) stopLive()
+          })
+        } else {
+          stopLive()
+        }
+      })
+    }
+  }
+
+  video.addEventListener('ended', () => {
+    if (liveBtn.getAttribute('aria-pressed') === 'true') stopLive()
+  })
+  video.addEventListener('error', () => {
+    if (video.dataset.src) stopLive()
+  })
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches && !liveHold?.held) stopLive()
+  })
 
   const root = document.documentElement
   const isIOS =
@@ -66,7 +180,7 @@
   }
 
   const flip = (first: DOMRect) => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (reducedMotion.matches) return
     zoomAnim?.cancel()
     const last = frame.getBoundingClientRect()
     if (!first.width || !last.width) return
@@ -115,6 +229,8 @@
     if (on) {
       syncZoom()
       if (!canZoom) return
+      cancelLiveHold()
+      stopLive()
       const first = frame.getBoundingClientRect()
       const ax = anchor ? anchor.x : first.left + first.width / 2
       const ay = anchor ? anchor.y : first.top + first.height / 2
@@ -143,6 +259,9 @@
   }
 
   const render = (announce: boolean) => {
+    cancelLiveHold()
+    stopLive(true)
+    liveTouched = false
     resetZoom()
     canZoom = false
     if (!box.open) zoomBtn.hidden = true
@@ -150,7 +269,12 @@
     box.removeAttribute('data-tall')
 
     const source = group[index]
-    const { full, width, height } = source.dataset
+    const { full, width, height, live } = source.dataset
+    liveUrl = live || undefined
+    frame.toggleAttribute('data-live', Boolean(liveUrl))
+    if (!liveUrl && document.activeElement === liveBtn) closeBtn.focus({ preventScroll: true })
+    liveBtn.hidden = !liveUrl
+
     naturalW = Number(width)
     naturalH = Number(height)
     const alt = source.querySelector('img')!.alt
@@ -160,8 +284,26 @@
     box.setAttribute('data-loading', '')
     big.src = full!
     const id = ++showing
+    const autoPreview = () => {
+      if (
+        showing !== id ||
+        !box.open ||
+        box.hasAttribute('data-closing') ||
+        !liveUrl ||
+        liveTouched ||
+        reducedMotion.matches ||
+        liveBtn.getAttribute('aria-pressed') === 'true'
+      )
+        return
+      playLive({ muted: true })
+    }
     const shown = () => {
-      if (showing === id) box.removeAttribute('data-loading')
+      if (showing !== id) return
+      box.removeAttribute('data-loading')
+      if (liveUrl && !reducedMotion.matches) {
+        if (box.open) autoPreview()
+        else requestAnimationFrame(autoPreview)
+      }
     }
     if (big.complete) shown()
     else void big.decode().then(shown, shown)
@@ -188,6 +330,7 @@
   }
 
   const show = (source: HTMLButtonElement) => {
+    stopFeedLive(false)
     box.removeAttribute('data-closing')
     lockScroll()
     const gallery = source.closest('.gallery')
@@ -202,6 +345,7 @@
   const go = (target: number) => {
     if (box.hasAttribute('data-closing')) return
     if (target < 0 || target >= group.length || target === index) return
+    stopLive()
     index = target
     render(true)
   }
@@ -222,6 +366,8 @@
   }
   const close = async () => {
     if (!box.open || box.hasAttribute('data-closing')) return
+    cancelLiveHold()
+    stopLive()
     zoomAnim?.cancel()
     zoomAnim = undefined
     if (!fadesOut()) {
@@ -242,14 +388,32 @@
   prev.addEventListener('click', () => go(index - 1))
   next.addEventListener('click', () => go(index + 1))
   zoomBtn.addEventListener('click', () => setZoom(!box.hasAttribute('data-zoomed')))
+  liveBtn.addEventListener('click', () => {
+    liveTouched = true
+    if (liveBtn.getAttribute('aria-pressed') === 'true') {
+      cancelLiveHold()
+      stopLive()
+      return
+    }
+    if (box.hasAttribute('data-zoomed')) {
+      resetZoom()
+      syncZoom()
+    }
+    playLive({ muted: false })
+  })
   window.addEventListener('resize', () => {
     if (box.open && !box.hasAttribute('data-zoomed')) syncZoom()
   })
 
   box.addEventListener('command', (event) => {
     const { command, source } = event as Command
-    if (command === 'show-modal' && source) show(source)
-    else if (command === 'close' && !fadesOut()) {
+    if (command === 'show-modal' && source) {
+      if (source === feedSuppressBtn && performance.now() < feedSuppressUntil) {
+        event.preventDefault()
+        return
+      }
+      show(source)
+    } else if (command === 'close' && !fadesOut()) {
       event.preventDefault()
       void close()
     }
@@ -260,23 +424,83 @@
     void close()
   })
   box.addEventListener('close', () => {
+    cancelLiveHold()
+    stopLive(true)
     if (!box.open) {
       zoomAnim?.cancel()
       zoomAnim = undefined
+      if (video.dataset.src) {
+        delete video.dataset.src
+        video.removeAttribute('src')
+        video.load()
+      }
       unlockScroll()
     }
     status.textContent = ''
   })
   box.addEventListener('click', (event) => {
-    if (event.target !== big || performance.now() < suppressClickUntil) return
+    if (
+      (event.target !== frame && event.target !== big) ||
+      performance.now() < suppressClickUntil
+    )
+      return
     if (box.hasAttribute('data-zoomed')) setZoom(false)
     else if (canZoom) setZoom(true, { x: event.clientX, y: event.clientY })
     else void close()
   })
 
+  frame.addEventListener('contextmenu', (event) => {
+    if (liveUrl) event.preventDefault()
+  })
+  frame.addEventListener('pointerdown', (event) => {
+    if (
+      !liveUrl ||
+      !event.isPrimary ||
+      event.button !== 0 ||
+      box.hasAttribute('data-zoomed') ||
+      box.hasAttribute('data-closing')
+    )
+      return
+    cancelLiveHoldTimer()
+    liveHold = { id: event.pointerId, x: event.clientX, y: event.clientY, held: false }
+    liveHoldTimer = setTimeout(() => {
+      liveHoldTimer = undefined
+      if (
+        !liveHold ||
+        !liveUrl ||
+        box.hasAttribute('data-zoomed') ||
+        box.hasAttribute('data-closing')
+      )
+        return
+      liveHold.held = true
+      liveTouched = true
+      swipe = undefined
+      playLive({ muted: false })
+    }, 260)
+  })
+  window.addEventListener('pointermove', (event) => {
+    if (!liveHold || liveHold.held || event.pointerId !== liveHold.id) return
+    if (Math.hypot(event.clientX - liveHold.x, event.clientY - liveHold.y) > 8) {
+      cancelLiveHoldTimer()
+      liveHold = undefined
+    }
+  })
+  const endLightboxHold = (event: PointerEvent) => {
+    if (!liveHold || event.pointerId !== liveHold.id) return
+    const wasHeld = liveHold.held
+    cancelLiveHoldTimer()
+    liveHold = undefined
+    if (wasHeld) {
+      suppressClickUntil = performance.now() + 400
+      stopLive()
+    }
+  }
+  window.addEventListener('pointerup', endLightboxHold)
+  window.addEventListener('pointercancel', endLightboxHold)
+
   let pan: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | undefined
-  big.addEventListener('dragstart', (event) => event.preventDefault())
-  big.addEventListener('pointerdown', (event) => {
+  frame.addEventListener('dragstart', (event) => event.preventDefault())
+  frame.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'mouse' || event.button !== 0 || !box.hasAttribute('data-zoomed'))
       return
     pan = {
@@ -287,9 +511,9 @@
       top: box.scrollTop,
       moved: false,
     }
-    big.setPointerCapture(event.pointerId)
+    frame.setPointerCapture(event.pointerId)
   })
-  big.addEventListener('pointermove', (event) => {
+  frame.addEventListener('pointermove', (event) => {
     if (!pan || event.pointerId !== pan.id) return
     const dx = event.clientX - pan.x
     const dy = event.clientY - pan.y
@@ -307,8 +531,8 @@
     pan = undefined
     box.removeAttribute('data-dragging')
   }
-  big.addEventListener('pointerup', endPan)
-  big.addEventListener('pointercancel', endPan)
+  frame.addEventListener('pointerup', endPan)
+  frame.addEventListener('pointercancel', endPan)
 
   const onBackdrop = (event: PointerEvent) =>
     event.isPrimary &&
@@ -398,6 +622,12 @@
   box.addEventListener(
     'touchstart',
     (event) => {
+      if (event.touches.length > 1 && liveHold) {
+        const wasHeld = liveHold.held
+        cancelLiveHoldTimer()
+        liveHold = undefined
+        if (wasHeld) stopLive()
+      }
       if (
         group.length <= 1 ||
         box.hasAttribute('data-zoomed') ||
@@ -420,7 +650,15 @@
   box.addEventListener(
     'touchmove',
     (event) => {
-      if (event.touches.length > 1) swipe = undefined
+      if (event.touches.length > 1) {
+        swipe = undefined
+        if (liveHold) {
+          const wasHeld = liveHold.held
+          cancelLiveHoldTimer()
+          liveHold = undefined
+          if (wasHeld) stopLive()
+        }
+      }
     },
     { passive: true },
   )
@@ -445,6 +683,176 @@
       }
     },
     { passive: true },
+  )
+
+  let feedSuppressBtn: HTMLButtonElement | undefined
+  let feedSuppressUntil = 0
+  let feedHold:
+    | {
+        id: number
+        btn: HTMLButtonElement
+        x: number
+        y: number
+        timer?: ReturnType<typeof setTimeout>
+        video?: LiveVideo
+        frameCb?: number
+        active: boolean
+      }
+    | undefined
+
+  const teardownFeedVideo = (vid: LiveVideo, hadPlaying: boolean) => {
+    vid.pause()
+    const cleanup = () => {
+      vid.removeAttribute('src')
+      vid.load()
+      vid.remove()
+    }
+    if (hadPlaying) setTimeout(cleanup, 220)
+    else cleanup()
+  }
+
+  const stopFeedLive = (suppress: boolean) => {
+    const cur = feedHold
+    if (!cur) return
+    feedHold = undefined
+    clearTimeout(cur.timer)
+    if (cur.active && suppress) {
+      feedSuppressBtn = cur.btn
+      feedSuppressUntil = performance.now() + 450
+    }
+    const hadPlaying = cur.btn.hasAttribute('data-live-playing')
+    delete cur.btn.dataset.livePlaying
+    if (cur.video) {
+      if (cur.frameCb !== undefined && cur.video.cancelVideoFrameCallback) {
+        cur.video.cancelVideoFrameCallback(cur.frameCb)
+      }
+      teardownFeedVideo(cur.video, hadPlaying)
+    }
+  }
+
+  const startFeedLive = (cur: NonNullable<typeof feedHold>) => {
+    if (feedHold !== cur) return
+    const url = cur.btn.dataset.live
+    if (!url) return
+    cur.active = true
+    for (const stale of cur.btn.querySelectorAll<LiveVideo>('.gallery-live-video')) {
+      stale.pause()
+      stale.removeAttribute('src')
+      stale.load()
+      stale.remove()
+    }
+    const vid = document.createElement('video') as LiveVideo
+    vid.className = 'gallery-live-video'
+    vid.muted = true
+    vid.playsInline = true
+    vid.setAttribute('playsinline', '')
+    vid.setAttribute('disablepictureinpicture', '')
+    vid.setAttribute('disableremoteplayback', '')
+    vid.setAttribute('aria-hidden', 'true')
+    const w = Number(cur.btn.dataset.width)
+    const h = Number(cur.btn.dataset.height)
+    if (w && h) {
+      vid.width = Math.round(w)
+      vid.height = Math.round(h)
+    }
+    vid.src = url
+    cur.video = vid
+    cur.btn.insertBefore(vid, cur.btn.querySelector('.live-badge'))
+
+    const reveal = () => {
+      if (feedHold !== cur) return
+      cur.btn.dataset.livePlaying = ''
+    }
+    if (vid.requestVideoFrameCallback) {
+      cur.frameCb = vid.requestVideoFrameCallback(() => {
+        cur.frameCb = undefined
+        reveal()
+      })
+    } else {
+      vid.addEventListener('playing', reveal, { once: true })
+    }
+    const finishFeedVideo = () => {
+      if (feedHold !== cur) return
+      const hadPlaying = cur.btn.hasAttribute('data-live-playing')
+      delete cur.btn.dataset.livePlaying
+      if (cur.video) {
+        if (cur.frameCb !== undefined && cur.video.cancelVideoFrameCallback) {
+          cur.video.cancelVideoFrameCallback(cur.frameCb)
+        }
+        cur.frameCb = undefined
+        const v = cur.video
+        cur.video = undefined
+        teardownFeedVideo(v, hadPlaying)
+      }
+    }
+    vid.addEventListener('ended', finishFeedVideo)
+    vid.addEventListener('error', finishFeedVideo)
+    const playPromise = vid.play()
+    if (playPromise) {
+      playPromise.catch(finishFeedVideo)
+    }
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    if (box.open || !event.isPrimary || event.button !== 0) return
+    const btn = (event.target as Element | null)?.closest<HTMLButtonElement>(
+      '.gallery button[data-live]',
+    )
+    if (!btn) return
+    stopFeedLive(false)
+    const cur: NonNullable<typeof feedHold> = {
+      id: event.pointerId,
+      btn,
+      x: event.clientX,
+      y: event.clientY,
+      active: false,
+    }
+    cur.timer = setTimeout(() => {
+      cur.timer = undefined
+      startFeedLive(cur)
+    }, 300)
+    feedHold = cur
+  })
+  window.addEventListener('pointermove', (event) => {
+    if (!feedHold || feedHold.active || event.pointerId !== feedHold.id) return
+    if (Math.hypot(event.clientX - feedHold.x, event.clientY - feedHold.y) > 8) {
+      stopFeedLive(false)
+    }
+  })
+  const endFeedHold = (event: PointerEvent) => {
+    if (!feedHold || event.pointerId !== feedHold.id) return
+    stopFeedLive(feedHold.active)
+  }
+  window.addEventListener('pointerup', endFeedHold)
+  window.addEventListener('pointercancel', endFeedHold)
+  window.addEventListener('blur', () => stopFeedLive(false))
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelLiveHold()
+      stopLive()
+      stopFeedLive(false)
+    }
+  })
+  document.addEventListener('contextmenu', (event) => {
+    const btn = (event.target as Element | null)?.closest<HTMLButtonElement>(
+      '.gallery button[data-live]',
+    )
+    if (btn && (feedHold?.btn === btn || (feedSuppressBtn === btn && performance.now() < feedSuppressUntil))) {
+      event.preventDefault()
+    }
+  })
+  document.addEventListener(
+    'click',
+    (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>(
+        '.gallery button[data-live]',
+      )
+      if (btn && btn === feedSuppressBtn && performance.now() < feedSuppressUntil) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    },
+    { capture: true },
   )
 
   if (!('commandForElement' in HTMLButtonElement.prototype)) {

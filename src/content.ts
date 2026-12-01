@@ -1,5 +1,3 @@
-import type { ImageMetadata } from 'astro'
-import { getImage } from 'astro:assets'
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { site } from './site'
 import { plainText } from './markdown/plain-text'
@@ -109,16 +107,6 @@ export function linkCard(link: Note['data']['links'][number]) {
     title: typeof link === 'string' ? bare : link.title,
     host: u.host.replace(/^www\./, ''),
   }
-}
-
-export const IMAGE_QUALITY = 90
-
-export function imageItem(image: Note['data']['images'][number]) {
-  return 'alt' in image ? image : { src: image, alt: '' }
-}
-
-export function fullImage(src: ImageMetadata) {
-  return getImage({ src, width: Math.min(src.width, 1920), quality: IMAGE_QUALITY })
 }
 
 export type Item =
