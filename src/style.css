@@ -278,7 +278,7 @@
   }
   .gallery.n1 {
     grid-template-columns: 1fr;
-    max-width: 22rem;
+    max-width: var(--n1-w, 24rem);
   }
   .gallery.n2,
   .gallery.n4 {
@@ -311,23 +311,45 @@
       transform 200ms;
   }
   .gallery.n1 img {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: auto;
   }
 
   dialog.lightbox {
-    --photo-max: calc(100dvh - 2 * (var(--gutter) + 2.25rem + 0.5rem));
+    --chrome-inset: max(
+      var(--gutter),
+      env(safe-area-inset-top, 0px),
+      env(safe-area-inset-bottom, 0px)
+    );
+    --photo-max: calc(100dvh - 2 * (var(--chrome-inset) + 2.25rem + 0.5rem));
     --photo-w: min(
       100vw - 2 * max(4vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)),
-      60rem
+      60rem,
+      100%
     );
-    margin: auto;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
     border: 0;
-    border-radius: var(--radius);
-    padding: 0;
+    padding: var(--chrome-inset)
+      max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
     background: transparent;
-    max-width: var(--photo-w);
-    max-height: var(--photo-max);
+    overflow: hidden;
     overscroll-behavior: contain;
+    scrollbar-color: color-mix(in oklch, var(--on-scrim) 36%, transparent) transparent;
+    &:where([open]) {
+      display: flex;
+    }
+  }
+  dialog.lightbox[data-zoomed] {
+    overflow: auto;
+  }
+  dialog.lightbox > .sr {
+    position: fixed;
+    top: 0;
+    left: 0;
   }
   dialog.lightbox,
   dialog.lightbox::backdrop {
@@ -356,39 +378,62 @@
       }
     }
   }
-  dialog.lightbox[data-loading] {
-    background: color-mix(in oklch, var(--on-scrim) 8%, transparent);
-  }
-  dialog.lightbox img {
+  .lightbox-frame {
+    flex: none;
+    margin: auto;
     width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h));
     aspect-ratio: var(--w) / var(--h);
     border-radius: var(--radius);
-    outline: 1px solid rgb(255 255 255 / 0.08);
-    outline-offset: -1px;
-    cursor: zoom-out;
     scale: 0.97;
-    transition:
-      opacity 200ms ease,
-      scale 200ms var(--ease);
+    transition: scale 200ms var(--ease);
     @media (prefers-reduced-motion: reduce) {
       scale: none;
     }
   }
-  dialog.lightbox[data-loading] img {
-    opacity: 0;
+  dialog.lightbox[data-loading] .lightbox-frame {
+    background: color-mix(in oklch, var(--on-scrim) 8%, transparent);
   }
-  dialog.lightbox[open]:where(:not([data-closing])) img {
+  dialog.lightbox[open]:where(:not([data-closing])) .lightbox-frame {
     scale: 1;
     transition-duration: 250ms;
     @starting-style {
       scale: 0.97;
     }
   }
-  .lightbox-close {
+  dialog.lightbox[data-zoomed] .lightbox-frame {
+    width: calc(var(--zoom-w) * 1px);
+  }
+  dialog.lightbox[data-zoomed][data-tall] .lightbox-frame {
+    width: min(var(--w) * 1px, 60rem, 100%);
+  }
+  .lightbox-frame img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border-radius: var(--radius);
+    outline: 1px solid rgb(255 255 255 / 0.08);
+    outline-offset: -1px;
+    cursor: zoom-out;
+    transition: opacity 200ms ease;
+  }
+  dialog.lightbox[data-zoomable]:not([data-zoomed]) .lightbox-frame img {
+    cursor: zoom-in;
+  }
+  dialog.lightbox[data-multi]:not([data-zoomed]) .lightbox-frame img {
+    touch-action: pan-y pinch-zoom;
+  }
+  dialog.lightbox[data-zoomed] .lightbox-frame img {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  dialog.lightbox[data-dragging] .lightbox-frame img {
+    cursor: grabbing;
+  }
+  dialog.lightbox[data-loading] .lightbox-frame img {
+    opacity: 0;
+  }
+  .lightbox-btn {
     appearance: none;
-    position: fixed;
-    top: max(var(--gutter), env(safe-area-inset-top, 0px));
-    right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    position: relative;
     display: grid;
     place-items: center;
     min-inline-size: 2.25rem;
@@ -400,19 +445,26 @@
     color: var(--on-scrim);
     cursor: default;
     transition:
+      opacity 120ms,
       background-color 120ms,
       scale 120ms var(--ease);
     outline-color: var(--on-scrim);
+    &[hidden] {
+      display: none;
+    }
     @media (hover: hover) and (pointer: fine) {
-      &:hover {
+      &:not([aria-disabled='true']):hover {
         background: color-mix(in oklch, var(--on-scrim) 16%, transparent);
       }
     }
-    &:active {
+    &:not([aria-disabled='true']):active {
       background: color-mix(in oklch, var(--on-scrim) 24%, transparent);
       @media (prefers-reduced-motion: no-preference) {
         scale: 0.96;
       }
+    }
+    &[aria-disabled='true'] {
+      opacity: 0.35;
     }
     @media (pointer: coarse) {
       &::before {
@@ -422,9 +474,51 @@
       }
     }
   }
-  .lightbox-close .icon {
+  .lightbox-btn .icon {
     width: 1.25rem;
     height: 1.25rem;
+  }
+  .lightbox-zoom[aria-pressed='false'] [data-zoom='out'],
+  .lightbox-zoom[aria-pressed='true'] [data-zoom='in'] {
+    display: none;
+  }
+  .lightbox-actions {
+    position: fixed;
+    z-index: 1;
+    top: max(var(--gutter), env(safe-area-inset-top, 0px));
+    right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+  }
+  .lightbox-nav {
+    position: fixed;
+    z-index: 1;
+    inset-inline: 0;
+    bottom: max(var(--gutter), env(safe-area-inset-bottom, 0px));
+    width: fit-content;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-control);
+    &[hidden] {
+      display: none;
+    }
+  }
+  dialog.lightbox[data-zoomed] :is(.lightbox-actions, .lightbox-nav) {
+    background: var(--scrim-photo);
+  }
+  .lightbox-count {
+    min-inline-size: 3.5rem;
+    text-align: center;
+    font-size: var(--fs-small);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-scrim);
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .card {

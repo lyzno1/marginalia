@@ -8,13 +8,20 @@ const images = await Promise.all(
   note.data.images.map(imageItem).map(async (img) => ({ ...img, full: await fullImage(img.src) })),
 )
 const n = images.length
-const [width, height] = n === 1 ? [1080, 810] : [1080, 1080]
+const single = n === 1 ? images[0].src : undefined
+const singleRatio = single ? Math.min(2, Math.max(2 / 3, single.width / single.height)) : 1
+const singleMaxW = single
+  ? Math.min(24, +(22 * singleRatio).toFixed(2), +(single.width / 16).toFixed(2))
+  : 24
+const [width, height] = single
+  ? [Math.min(single.width, 1080), Math.round(Math.min(single.width, 1080) / singleRatio)]
+  : [1080, 1080]
 const sizes =
   n === 1
-    ? '(width < 24rem) calc(100vw - 2rem), 22rem'
-    : n === 3
-      ? '(width < 40rem) calc((100vw - 2.75rem) / 3), (width < 45.5rem) calc((100vw - 3.75rem) / 3), 13.92rem'
-      : '(width < 30rem) calc((100vw - 2.375rem) / 2), 13.82rem'
+    ? `(width < ${+(singleMaxW + 2).toFixed(2)}rem) calc(100vw - 2rem), ${singleMaxW}rem`
+    : n === 2 || n === 4
+      ? '(width < 30rem) calc((100vw - 2.375rem) / 2), 13.82rem'
+      : '(width < 40rem) calc((100vw - 2.75rem) / 3), (width < 45.5rem) calc((100vw - 3.75rem) / 3), 13.92rem'
 ---
 {links.length > 0 && (
   <div class="links">
@@ -24,7 +31,7 @@ const sizes =
   </div>
 )}
 {n > 0 && (
-  <div class={`gallery n${n}`}>
+  <div class={`gallery n${n}`} style={n === 1 ? `--n1-w: ${singleMaxW}rem` : undefined}>
     {images.map((img) => (
       <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `看大图：${img.alt}` : '看大图'} data-full={img.full.src} data-width={img.full.attributes.width} data-height={img.full.attributes.height}><Image src={img.src} alt={img.alt} width={width} height={height} widths={[240, 360, 480, 720, 1080]} sizes={sizes} quality={IMAGE_QUALITY} loading="lazy" /></button>
     ))}

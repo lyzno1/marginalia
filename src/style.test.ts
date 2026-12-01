@@ -229,7 +229,7 @@ describe('guards against tidying', () => {
     )
   })
 
-  test('nothing locks page scrolling behind the lightbox', () => {
+  test('stylesheets do not lock root scrolling behind the lightbox', () => {
     const locks = blocks(stripComments(site))
       .filter((b) => /(^|[\s,(])(html|body|:root)\b/.test(b.header))
       .filter((b) => /(^|[;\s])overflow(-[xy])?\s*:\s*(hidden|clip)/.test(b.body))

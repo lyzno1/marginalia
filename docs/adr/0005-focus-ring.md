@@ -24,4 +24,4 @@ Guarded by `src/style.test.ts`: ":focus-visible rules stay out of @layer compone
 
 ## Where
 
-- `src/style.css`: `:root` `--focus-ring` / `--focus-offset`, `:focus-visible`, `.code-block > pre:focus-visible`, `.table-scroll:focus-visible`, `.code-block:has(> pre:focus-visible)`, `.table-box:has(> .table-scroll:focus-visible)`, `:where(a:focus-visible)`, `.lightbox-close`, `.card-links a`, `.code-copy`
+- `src/style.css`: `:root` `--focus-ring` / `--focus-offset`, `:focus-visible`, `.code-block > pre:focus-visible`, `.table-scroll:focus-visible`, `.code-block:has(> pre:focus-visible)`, `.table-box:has(> .table-scroll:focus-visible)`, `:where(a:focus-visible)`, `.lightbox-btn`, `.card-links a`, `.code-copy`
