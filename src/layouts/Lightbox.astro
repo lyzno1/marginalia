@@ -84,6 +84,7 @@
     cancelLiveFrame()
     delete frame.dataset.livePlaying
     if (instant) video.hidden = true
+    liveBtn.removeAttribute('data-live-loading')
     liveBtn.setAttribute('aria-pressed', 'false')
     if (!video.paused) video.pause()
   }
@@ -95,6 +96,7 @@
     cancelLiveFrame()
     delete frame.dataset.livePlaying
     video.hidden = false
+    liveBtn.toggleAttribute('data-live-loading', liveTouched)
     liveBtn.setAttribute('aria-pressed', 'true')
 
     if (naturalW && naturalH) {
@@ -115,6 +117,7 @@
 
     const reveal = () => {
       if (liveRun !== run) return
+      liveBtn.removeAttribute('data-live-loading')
       frame.dataset.livePlaying = ''
     }
 
@@ -151,7 +154,10 @@
     if (liveBtn.getAttribute('aria-pressed') === 'true') stopLive()
   })
   video.addEventListener('error', () => {
-    if (video.dataset.src) stopLive()
+    if (!video.dataset.src) return
+    const notify = liveTouched && liveBtn.getAttribute('aria-pressed') === 'true'
+    stopLive()
+    if (notify) status.textContent = '实况视频加载失败'
   })
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches && !liveHold?.held) stopLive()
@@ -202,7 +208,6 @@
     zoomAnim?.cancel()
     zoomAnim = undefined
     box.removeAttribute('data-zoomed')
-    box.removeAttribute('data-dragging')
     box.scrollTo(0, 0)
     zoomBtn.setAttribute('aria-pressed', 'false')
   }
@@ -215,11 +220,10 @@
     box.toggleAttribute('data-tall', tall)
     const cs = getComputedStyle(box)
     const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-    zoomWidth = Math.round(tall ? Math.min(naturalW, 960, availW) : naturalW)
+    zoomWidth = Math.round(tall ? Math.min(naturalW, 960, availW) : Math.min(naturalW, fitW * 2))
     canZoom = zoomWidth > fitW * 1.1
     if (!canZoom && document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
     zoomBtn.hidden = !canZoom
-    box.toggleAttribute('data-zoomable', canZoom)
   }
 
   const setZoom = (on: boolean, anchor?: { x: number; y: number }, announce = false) => {
@@ -265,7 +269,6 @@
     resetZoom()
     canZoom = false
     if (!box.open) zoomBtn.hidden = true
-    box.removeAttribute('data-zoomable')
     box.removeAttribute('data-tall')
 
     const source = group[index]
@@ -388,18 +391,22 @@
   prev.addEventListener('click', () => go(index - 1))
   next.addEventListener('click', () => go(index + 1))
   zoomBtn.addEventListener('click', () => setZoom(!box.hasAttribute('data-zoomed')))
-  liveBtn.addEventListener('click', () => {
+  const toggleLive = (announce = false) => {
+    if (!liveUrl || box.hasAttribute('data-closing')) return
     const autoPlaying =
       !liveTouched && liveBtn.getAttribute('aria-pressed') === 'true' && video.muted
     liveTouched = true
     if (liveBtn.getAttribute('aria-pressed') === 'true' && !autoPlaying) {
       cancelLiveHold()
       stopLive()
+      if (announce) status.textContent = '已停止实况'
       return
     }
     if (box.hasAttribute('data-zoomed')) setZoom(false)
     playLive({ muted: false })
-  })
+    if (announce) status.textContent = '正在播放实况'
+  }
+  liveBtn.addEventListener('click', () => toggleLive())
   window.addEventListener('resize', () => {
     if (box.open && !box.hasAttribute('data-zoomed')) syncZoom()
   })
@@ -518,7 +525,6 @@
     const dy = event.clientY - pan.y
     if (!pan.moved && Math.hypot(dx, dy) > 5) {
       pan.moved = true
-      box.setAttribute('data-dragging', '')
     }
     if (pan.moved) {
       box.scrollTo(pan.left - dx, pan.top - dy)
@@ -528,7 +534,6 @@
     if (!pan || event.pointerId !== pan.id) return
     if (pan.moved) suppressClickUntil = performance.now() + 400
     pan = undefined
-    box.removeAttribute('data-dragging')
   }
   frame.addEventListener('pointerup', endPan)
   frame.addEventListener('pointercancel', endPan)
@@ -573,6 +578,11 @@
     if ((event.key === 'z' || event.key === 'Z') && canZoom) {
       event.preventDefault()
       setZoom(!zoomed, undefined, true)
+      return
+    }
+    if ((event.key === 'l' || event.key === 'L') && liveUrl) {
+      event.preventDefault()
+      toggleLive(true)
       return
     }
     if ((event.key === '+' || event.key === '=') && canZoom && !zoomed) {
@@ -721,6 +731,7 @@
     }
     const hadPlaying = cur.btn.hasAttribute('data-live-playing')
     delete cur.btn.dataset.livePlaying
+    delete cur.btn.dataset.liveHeld
     if (cur.video) {
       if (cur.frameCb !== undefined && cur.video.cancelVideoFrameCallback) {
         cur.video.cancelVideoFrameCallback(cur.frameCb)
@@ -734,6 +745,7 @@
     const url = cur.btn.dataset.live
     if (!url) return
     cur.active = true
+    cur.btn.dataset.liveHeld = ''
     for (const stale of cur.btn.querySelectorAll<LiveVideo>('.gallery-live-video')) {
       stale.pause()
       stale.removeAttribute('src')

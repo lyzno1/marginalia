@@ -287,7 +287,6 @@
   }
   .gallery button {
     position: relative;
-    cursor: zoom-in;
     display: block;
     overflow: hidden;
     border: var(--border);
@@ -298,11 +297,11 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-      &:hover img {
+      &:hover :is(img, .gallery-live-video) {
         transform: scale(1.025);
       }
     }
-    &:active img {
+    &:not([data-live-held]):active img {
       opacity: 0.88;
     }
   }
@@ -347,7 +346,9 @@
     border-radius: inherit;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 180ms ease;
+    transition:
+      opacity 180ms ease,
+      transform 200ms;
   }
   .gallery button[data-live-playing] .gallery-live-video {
     opacity: 1;
@@ -424,7 +425,6 @@
     width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h));
     aspect-ratio: var(--w) / var(--h);
     border-radius: var(--radius);
-    cursor: zoom-out;
     scale: 0.97;
     user-select: none;
     -webkit-user-select: none;
@@ -479,17 +479,11 @@
   .lightbox-frame[data-live-playing] .lightbox-video {
     opacity: 1;
   }
-  dialog.lightbox[data-zoomable]:not([data-zoomed]) .lightbox-frame {
-    cursor: zoom-in;
-  }
   dialog.lightbox[data-multi]:not([data-zoomed]) .lightbox-frame {
     touch-action: pan-y pinch-zoom;
   }
   dialog.lightbox[data-zoomed] .lightbox-frame {
     touch-action: pan-x pan-y pinch-zoom;
-  }
-  dialog.lightbox[data-dragging] .lightbox-frame {
-    cursor: grabbing;
   }
   dialog.lightbox[data-loading] .lightbox-frame img {
     opacity: 0;
@@ -559,6 +553,9 @@
     line-height: 1;
     &[hidden] {
       display: none;
+    }
+    &[data-live-loading] {
+      opacity: 0.72;
     }
     &[aria-pressed='true'] {
       background: color-mix(in oklch, var(--on-scrim) 20%, transparent);
