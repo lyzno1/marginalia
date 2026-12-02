@@ -274,20 +274,54 @@
   .gallery {
     display: grid;
     gap: 0.375rem;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .gallery.n1 {
     grid-template-columns: 1fr;
-    max-width: var(--n1-w, 24rem);
+    max-width: var(--n1-w, 42.5rem);
   }
-  .gallery.n2,
-  .gallery.n4 {
-    grid-template-columns: repeat(2, 1fr);
-    max-width: 28rem;
+  .gallery[data-layout='single-tall'] {
+    @media (width < 30rem) {
+      max-width: var(--n1-natural, none);
+    }
+  }
+  .gallery[data-layout='pair-tall'],
+  .gallery[data-layout='pair-wide'],
+  .gallery[data-layout='quad'],
+  .gallery[data-layout='trio-top'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gallery[data-layout='trio-side'] {
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: repeat(2, 1fr);
+  }
+  .gallery.compact {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: none;
+  }
+  .gallery.compact.n1 {
+    display: grid;
+    max-width: var(--n1-w, 10rem);
+  }
+  .gallery.compact:not(.n1) button {
+    width: 4.5rem;
+    flex: none;
+  }
+  .gallery.compact .live-badge {
+    inset-block-start: 0.25rem;
+    inset-inline-start: 0.25rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .gallery.compact .live-badge .icon {
+    width: 0.8125rem;
+    height: 0.8125rem;
   }
   .gallery button {
     position: relative;
     display: block;
+    aspect-ratio: 1;
     overflow: hidden;
     border: var(--border);
     border-radius: var(--radius-sm);
@@ -305,18 +339,38 @@
       opacity: 0.88;
     }
   }
+  .gallery.n1 button {
+    aspect-ratio: var(--n1-ratio, auto);
+  }
+  .gallery[data-layout='pair-tall'] button {
+    aspect-ratio: 4 / 5;
+  }
+  .gallery[data-layout='pair-wide'] button,
+  .gallery[data-layout='quad'] button,
+  .gallery[data-layout='trio-top'] button:not(:first-child),
+  .gallery[data-layout='trio-side'] button:not(:first-child) {
+    aspect-ratio: 4 / 3;
+  }
+  .gallery button[data-tall] :is(img, .gallery-live-video) {
+    object-position: 50% 0;
+  }
+  .gallery[data-layout='trio-top'] button:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .gallery[data-layout='trio-side'] button:first-child {
+    grid-row: 1 / span 2;
+    aspect-ratio: auto;
+    contain: size;
+  }
   .gallery img {
     width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+    height: 100%;
     object-fit: cover;
     pointer-events: none;
     transition:
       opacity 120ms,
       transform 200ms;
-  }
-  .gallery.n1 img {
-    aspect-ratio: var(--n1-ratio, auto);
   }
   .live-badge {
     position: absolute;
@@ -761,6 +815,9 @@
     min-width: 0;
     padding-bottom: 2.25rem;
   }
+  .row:has(+ .row:not(:has(> .day-date))) .body {
+    padding-bottom: 1.5rem;
+  }
   .row:last-child .body {
     padding-bottom: 0.5rem;
   }
@@ -924,13 +981,17 @@
     font-weight: 500;
     color: var(--tx-2);
   }
-  .sources ul {
+  .sources :is(ul, ol) {
+    list-style: none;
     display: grid;
   }
   .sources li {
     --dot-y: calc(var(--line-h) / 2);
     position: relative;
     padding: 0 0 1.25rem 1.5rem;
+  }
+  .sources li:not(.current) > * + * {
+    margin-top: 0.5rem;
   }
   .sources li:last-child {
     padding-bottom: 0;
@@ -974,10 +1035,12 @@
   }
   .sources.thread li {
     --dot-y: calc(var(--fs-small) * var(--lh) / 2);
+    padding-bottom: 1.5rem;
   }
   .sources.thread li.current {
     --dot-y: calc(var(--line-h) / 2);
-    padding-bottom: 2rem;
+    display: flow-root;
+    padding-bottom: 0;
     font-size: var(--fs);
     color: var(--tx);
   }
@@ -989,8 +1052,8 @@
   .meta .grown {
     display: flex;
   }
-  .sources .meta {
-    margin-top: 0.125rem;
+  .sources li:not(.current) > .meta {
+    margin-top: 0.25rem;
   }
 
   .pager {

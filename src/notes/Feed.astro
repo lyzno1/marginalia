@@ -44,7 +44,7 @@ const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : 
           ) : (
             <>
               {Content && <Content />}
-              <NoteExtras note={item.entry} />
+              <NoteExtras note={item.entry} compact={compact} />
               <p class="meta">
                 <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{when(item.stamp)}</time></a>
                 <Relations parent={item.entry.data.reply_to} post={postOf(item.id)} />

@@ -13,6 +13,8 @@
   <p class="sr" aria-live="polite" aria-atomic="true"></p>
 </dialog>
 <script>
+  import { MEDIA_TALL_RATIO } from '../media'
+
   type Command = Event & { command: string; source: HTMLButtonElement | null }
   type LiveVideo = HTMLVideoElement & {
     requestVideoFrameCallback?: (cb: () => void) => number
@@ -216,7 +218,7 @@
     if (!box.open || box.hasAttribute('data-zoomed') || !naturalW || !naturalH) return
     const fitW = frame.offsetWidth
     if (!fitW) return
-    const tall = naturalH / naturalW > 1.8
+    const tall = naturalH / naturalW > MEDIA_TALL_RATIO
     box.toggleAttribute('data-tall', tall)
     const cs = getComputedStyle(box)
     const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
@@ -245,7 +247,7 @@
       box.setAttribute('data-zoomed', '')
       zoomBtn.setAttribute('aria-pressed', 'true')
       if (announce) status.textContent = '已放大'
-      if (!anchor && naturalH / naturalW > 1.8) {
+      if (!anchor && naturalH / naturalW > MEDIA_TALL_RATIO) {
         box.scrollTo(Math.max(0, (box.scrollWidth - box.clientWidth) / 2), 0)
       } else {
         const left = frame.offsetLeft + rx * frame.offsetWidth - ax

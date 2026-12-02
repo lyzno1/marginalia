@@ -16,14 +16,18 @@ export async function getStaticPaths() {
 const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
 const { items, noteById, ancestorsOf, childrenOf, postOf } = await loadSite()
 const { Content } = await render(item.entry)
-const ancestors = ancestorsOf(item.id)
+const ancestors = ancestorsOf(item.id).toReversed()
 const replies = childrenOf(item.id)
 const post = postOf(item.id)
+const hasMedia =
+  item.entry.data.images.length > 0 ||
+  ancestors.some((id) => noteById.get(id)!.data.images.length > 0) ||
+  replies.some((id) => noteById.get(id)!.data.images.length > 0)
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
 const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
 ---
-<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)} preconnectMedia={item.entry.data.images.length > 0}>
+<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)} preconnectMedia={hasMedia}>
   <nav class="crumbs" aria-label="位置">
     <ol role="list">
       <li><a class="back" href="/">{site.name}</a></li>
@@ -36,32 +40,58 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
       <h1 class="sr">{excerpt(item.entry.body ?? '')}</h1>
       {ancestors.length > 0 ? (
         <ol class="sources thread" role="list" aria-label="相关碎念">
-          <li class="current" aria-current="true">
-            <div class="note" id="fold">
-              <Content />
-              <NoteExtras note={item.entry} eager />
-              <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
-            </div>
-          </li>
           {ancestors.map((id) => {
             const a = noteById.get(id)!
             const s = noteStamp(id)
             return (
               <li>
                 <Fragment set:html={a.rendered?.html} />
+                <NoteExtras note={a} compact />
                 <p class="meta"><a href={noteHref(id)}>{shortDate(s)} {s.time}</a></p>
               </li>
             )
           })}
+          <li class="current" aria-current="true">
+            <div class="note" id="fold">
+              <Content />
+              <NoteExtras note={item.entry} eager />
+              <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations post={post} /></p>
+            </div>
+          </li>
         </ol>
       ) : (
         <div class="note" id="fold">
           <Content />
           <NoteExtras note={item.entry} eager />
-          <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations replies={replies} post={post} /></p>
+          <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations post={post} /></p>
         </div>
       )}
     </article>
+
+    {replies.length > 0 && (
+      <section class="sources" aria-labelledby="h-replies">
+        <h2 id="h-replies">回复</h2>
+        <ol role="list">
+          {replies.map((id) => {
+            const r = noteById.get(id)!
+            const s = noteStamp(id)
+            const grand = childrenOf(id)
+            return (
+              <li>
+                <Fragment set:html={r.rendered?.html} />
+                <NoteExtras note={r} compact />
+                <p class="meta">
+                  <a href={noteHref(id)}>{shortDate(s)} {s.time}</a>
+                  {grand.length > 0 && (
+                    <><span class="sep" /><a href={noteHref(id)}>{grand.length} 条后续回复</a></>
+                  )}
+                </p>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    )}
   </main>
 
   <Pager label="相邻碎念" words={['上一条', '下一条']} prev={side(notes[at + 1])} next={side(notes[at - 1])} />

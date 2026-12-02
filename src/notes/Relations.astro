@@ -3,22 +3,16 @@ import { noteHref, noteStamp, postHref, shortDate, type Post } from '../content'
 
 interface Props {
   parent?: string
-  replies?: string[]
   post?: Post
 }
-const { parent, replies = [], post } = Astro.props
+const { parent, post } = Astro.props
 const when = (id: string) => {
   const s = noteStamp(id)
   return `${shortDate(s)} ${s.time}`
 }
-const days = replies.map((id) => shortDate(noteStamp(id)))
-const day = (id: string, n: number) => (days.indexOf(days[n]) === days.lastIndexOf(days[n]) ? days[n] : when(id))
 ---
 {parent && (
   <><span class="sep" /><span>回复 <a href={noteHref(parent)}>{when(parent)}</a></span></>
-)}
-{replies.length > 0 && (
-  <><span class="sep" /><span>{replies.map((id, n) => <>{n > 0 && '、'}<a href={noteHref(id)}>{day(id, n)}</a></>)} 回复了这条</span></>
 )}
 {post && (
   <><span class="sep" /><span class="grown">写成了文章《<a href={postHref(post.id)}>{post.data.title}</a>》</span></>
