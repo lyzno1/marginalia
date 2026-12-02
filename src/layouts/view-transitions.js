@@ -46,7 +46,10 @@
     if (other === 'post') {
       if (here === 'home') return [link('.post-list-title', to), 'title']
       if (here === 'notes') return [link('.post-block', to, '.post-title'), 'title']
-      if (here === 'note') return [link('.meta .grown a', to), 'title']
+      if (here === 'note') {
+        const title = link('.meta .grown a', to)
+        return [title?.getClientRects().length === 1 ? title : null, 'title']
+      }
       return
     }
     if (here === 'note' && (other === 'notes' || other === 'home'))

@@ -6,7 +6,7 @@ import { site } from '../site'
 import avatar from '../assets/avatar.png'
 import { loadSite, monthDay, postHref, thisYear, type Item } from '../content'
 
-const { items, rows } = await loadSite()
+const { items, noteById, rows } = await loadSite()
 
 type PostItem = Extract<Item, { kind: 'post' }>
 const years: { y: number; posts: PostItem[] }[] = []
@@ -19,7 +19,13 @@ for (const item of items) {
 
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3))
-const hasMedia = latest.some((r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0)
+const hasMedia = latest.some(
+  (r) =>
+    r.item.kind === 'note' &&
+    (r.item.entry.data.images.length > 0 ||
+      (!!r.item.entry.data.reply_to &&
+        (noteById.get(r.item.entry.data.reply_to)?.data.images.length ?? 0) > 0)),
+)
 ---
 <Base title={site.name} preconnectMedia={hasMedia}>
   <header class="card">

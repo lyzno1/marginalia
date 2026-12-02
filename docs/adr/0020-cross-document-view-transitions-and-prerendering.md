@@ -29,6 +29,7 @@ CSS:
 Script (`src/layouts/view-transitions.js`, which starts with `// @ts-check`, so its JSDoc types, written with the DOM's own `ViewTransition`, `PageSwapEvent` and `NavigationActivation`, are checked). It stays JavaScript, not TypeScript: it is inlined as written (`?raw`) and its CSP hash is taken from that text, so a `.ts` file would need its own transpile step before hashing, for no check that `// @ts-check` does not already give.
 
 - On `pageswap` and `pagereveal` it finds this page's half of the pair (`pair`) and sets `data-vt` on that one element only until `transition.finished`. Each pair is the same element on either side, so it does not matter which page is being left. `name` takes the other page's URL as `string | null | undefined`, the types the two events give.
+- A note page's "写成了文章《…》" link is named only while it fits on one line; a wrapped one fades instead ([0016](0016-notes-feed-threads-and-lanes.md)).
 - It names an element only while it is on screen (`onScreen`). Going up from a note's page lands at the top of the feed or home, where that note's row may be further down; a morph to it would fly the note out of the window. With no name on the new side, the old note only fades out where it was (`vt-out`, 90ms).
 - With `prefers-reduced-motion: reduce` it sets no names, so only the crossfade runs, rather than turning the transition off as is usually advised ([0019](0019-reduced-motion-in-the-motion-layer.md)).
 - A post's page is recognised by an `h1` with a `.date` right after it (`.article > h1:has(+ .date)`); the 404's h1 has none.

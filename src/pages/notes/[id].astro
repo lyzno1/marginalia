@@ -69,8 +69,8 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
     </article>
 
     {replies.length > 0 && (
-      <section class="sources" aria-labelledby="h-replies">
-        <h2 id="h-replies">回复</h2>
+      <section class="sources">
+        <h2>回复</h2>
         <ol role="list">
           {replies.map((id) => {
             const r = noteById.get(id)!
@@ -81,10 +81,10 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
                 <Fragment set:html={r.rendered?.html} />
                 <NoteExtras note={r} compact />
                 <p class="meta">
-                  <a href={noteHref(id)}>{shortDate(s)} {s.time}</a>
-                  {grand.length > 0 && (
-                    <><span class="sep" /><a href={noteHref(id)}>{grand.length} 条后续回复</a></>
-                  )}
+                  <a href={noteHref(id)}>
+                    <time datetime={s.iso}>{shortDate(s)} {s.time}</time>
+                    {grand.length > 0 && ` · ${grand.length} 条后续回复`}
+                  </a>
                 </p>
               </li>
             )
