@@ -2,7 +2,14 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vite-plus/test'
-import { buildKey, findSiblingVideo, formatYaml, parseArgs, slugify } from './media.ts'
+import {
+  assertCleanVideoMetadata,
+  buildKey,
+  findSiblingVideo,
+  formatYaml,
+  parseArgs,
+  slugify,
+} from './media.ts'
 
 describe('slugify', () => {
   test.each([
@@ -167,6 +174,42 @@ describe('formatYaml', () => {
         '    live: true',
         '    alt: ""',
       ].join('\n'),
+    )
+  })
+})
+
+describe('assertCleanVideoMetadata', () => {
+  test('accepts standard ffmpeg container and stream tags', () => {
+    const clean = JSON.stringify({
+      format: {
+        tags: {
+          major_brand: 'isom',
+          minor_version: '512',
+          compatible_brands: 'isomiso2avc1mp41',
+          encoder: 'Lavf63.16.100',
+        },
+      },
+      streams: [
+        { tags: { language: 'und', handler_name: 'VideoHandler', encoder: 'Lavc63 libx264' } },
+        { tags: { language: 'und', handler_name: 'SoundHandler', vendor_id: '[0][0][0][0]' } },
+      ],
+    })
+    expect(() => assertCleanVideoMetadata(clean)).not.toThrow()
+    expect(() => assertCleanVideoMetadata('{}')).not.toThrow()
+  })
+
+  test('rejects residual location, Apple QuickTime, or creation_time tags', () => {
+    const withLocation = JSON.stringify({
+      format: {
+        tags: {
+          major_brand: 'isom',
+          'com.apple.quicktime.location.ISO6709': '+39.9370+116.3426/',
+        },
+      },
+      streams: [{ tags: { creation_time: '2026-08-09T09:16:56.000000Z' } }],
+    })
+    expect(() => assertCleanVideoMetadata(withLocation, 'IMG_7387.MOV')).toThrow(
+      /Refusing to upload IMG_7387\.MOV: video metadata was not stripped \(format:com\.apple\.quicktime\.location\.ISO6709, stream\[0\]:creation_time\)/,
     )
   })
 })

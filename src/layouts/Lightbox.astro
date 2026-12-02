@@ -389,16 +389,15 @@
   next.addEventListener('click', () => go(index + 1))
   zoomBtn.addEventListener('click', () => setZoom(!box.hasAttribute('data-zoomed')))
   liveBtn.addEventListener('click', () => {
+    const autoPlaying =
+      !liveTouched && liveBtn.getAttribute('aria-pressed') === 'true' && video.muted
     liveTouched = true
-    if (liveBtn.getAttribute('aria-pressed') === 'true') {
+    if (liveBtn.getAttribute('aria-pressed') === 'true' && !autoPlaying) {
       cancelLiveHold()
       stopLive()
       return
     }
-    if (box.hasAttribute('data-zoomed')) {
-      resetZoom()
-      syncZoom()
-    }
+    if (box.hasAttribute('data-zoomed')) setZoom(false)
     playLive({ muted: false })
   })
   window.addEventListener('resize', () => {
@@ -450,7 +449,7 @@
   })
 
   frame.addEventListener('contextmenu', (event) => {
-    if (liveUrl) event.preventDefault()
+    if (liveUrl && (liveHold || performance.now() < suppressClickUntil)) event.preventDefault()
   })
   frame.addEventListener('pointerdown', (event) => {
     if (

@@ -22,6 +22,28 @@ const GAP = 56
 const INSET = 56
 
 const inFlightPhotos = new Map<string, Promise<Buffer>>()
+const FETCH_ATTEMPTS = 3
+const FETCH_TIMEOUT_MS = 15_000
+
+async function fetchNotePhoto(url: string): Promise<Buffer> {
+  let lastError: unknown
+  for (let attempt = 1; attempt <= FETCH_ATTEMPTS; attempt++) {
+    let status: number | undefined
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) })
+      if (res.ok) return Buffer.from(await res.arrayBuffer())
+      status = res.status
+      lastError = new Error(`Failed to fetch OG note photo ${url}: ${res.status}`)
+    } catch (error) {
+      lastError = error
+    }
+    if (status !== undefined && status < 500 && status !== 429) throw lastError
+    if (attempt < FETCH_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, 250 * attempt))
+    }
+  }
+  throw lastError
+}
 
 async function loadNotePhoto(photo: Pick<NoteMedia, 'key' | 'w' | 'h'>): Promise<Buffer> {
   const existing = inFlightPhotos.get(photo.key)
@@ -33,10 +55,7 @@ async function loadNotePhoto(photo: Pick<NoteMedia, 'key' | 'w' | 'h'>): Promise
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }
-    const url = mediaOgUrl(photo)
-    const res = await fetch(url)
-    if (!res.ok) throw new Error(`Failed to fetch OG note photo ${url}: ${res.status}`)
-    const buf = Buffer.from(await res.arrayBuffer())
+    const buf = await fetchNotePhoto(mediaOgUrl(photo))
     await mkdir(dirname(cachePath), { recursive: true })
     const tmpPath = `${cachePath}.${process.pid}.${Date.now()}.tmp`
     await writeFile(tmpPath, buf)

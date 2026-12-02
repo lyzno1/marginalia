@@ -28,6 +28,8 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const WRANGLER = fileURLToPath(new URL('../node_modules/.bin/wrangler', import.meta.url))
 const PHOTO_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'])
 const HEIF_EXTS = new Set(['.heic', '.heif'])
+const SAFE_FORMAT_TAGS = new Set(['major_brand', 'minor_version', 'compatible_brands', 'encoder'])
+const SAFE_STREAM_TAGS = new Set(['language', 'handler_name', 'vendor_id', 'encoder'])
 const PREFIX_RE = /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/
 const KNOWN_FLAGS = new Set([
   '-h',
@@ -202,7 +204,7 @@ function formatKb(bytes: number): string {
 
 function convertHeifToPng(inputPath: string, outPng: string): string {
   try {
-    execFileSync('magick', [inputPath, '-auto-orient', outPng], {
+    execFileSync('magick', [`${inputPath}[0]`, '-auto-orient', outPng], {
       stdio: ['ignore', 'ignore', 'pipe'],
     })
     return outPng
@@ -232,6 +234,46 @@ async function encodeWebp(source: string, width: number) {
     .toBuffer({ resolveWithObject: true })
 }
 
+export function assertCleanVideoMetadata(probeJson: string, label = 'live.mp4'): void {
+  const parsed = JSON.parse(probeJson) as {
+    format?: { tags?: Record<string, unknown> }
+    streams?: { tags?: Record<string, unknown> }[]
+  }
+  const unexpected: string[] = []
+  for (const key of Object.keys(parsed.format?.tags ?? {})) {
+    if (!SAFE_FORMAT_TAGS.has(key.toLowerCase())) unexpected.push(`format:${key}`)
+  }
+  for (const [index, stream] of (parsed.streams ?? []).entries()) {
+    for (const key of Object.keys(stream.tags ?? {})) {
+      if (!SAFE_STREAM_TAGS.has(key.toLowerCase())) unexpected.push(`stream[${index}]:${key}`)
+    }
+  }
+  if (unexpected.length > 0) {
+    throw new Error(
+      `Refusing to upload ${label}: video metadata was not stripped (${unexpected.join(', ')})`,
+    )
+  }
+}
+
+function verifyCleanVideo(outputPath: string, label: string): void {
+  let probe: string
+  try {
+    probe = execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format_tags:stream_tags', '-of', 'json', outputPath],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException & { stderr?: Buffer | string }
+    if (err.code === 'ENOENT') {
+      throw new Error('ffprobe is required to verify stripped Live Photo video metadata')
+    }
+    const detail = err.stderr ? String(err.stderr).trim().split('\n').slice(-4).join('\n') : ''
+    throw new Error(`ffprobe failed for ${label}${detail ? `:\n${detail}` : ''}`)
+  }
+  assertCleanVideoMetadata(probe, label)
+}
+
 function transcodeLiveVideo(inputPath: string, outputPath: string): Buffer {
   try {
     execFileSync(
@@ -245,6 +287,8 @@ function transcodeLiveVideo(inputPath: string, outputPath: string): Buffer {
         '-map',
         '0:a:0?',
         '-map_metadata',
+        '-1',
+        '-map_chapters',
         '-1',
         '-vf',
         "scale='if(gte(iw,ih),trunc(min(1440,iw)/2)*2,-2)':'if(gte(iw,ih),-2,trunc(min(1440,ih)/2)*2)'",
@@ -278,6 +322,7 @@ function transcodeLiveVideo(inputPath: string, outputPath: string): Buffer {
     const detail = err.stderr ? String(err.stderr).trim().split('\n').slice(-4).join('\n') : ''
     throw new Error(`ffmpeg failed for ${inputPath}${detail ? `:\n${detail}` : ''}`)
   }
+  verifyCleanVideo(outputPath, inputPath)
   return readFileSync(outputPath)
 }
 
@@ -341,8 +386,8 @@ async function processPhoto(photoArg: string, opts: CliOptions): Promise<NoteMed
     const w = fullResult.info.width
     const h = fullResult.info.height
     const fullMeta = await sharp(fullResult.data).metadata()
-    if (fullMeta.exif) {
-      throw new Error(`Refusing to upload ${photoArg}: EXIF metadata was not stripped`)
+    if (fullMeta.exif || fullMeta.xmp || fullMeta.iptc) {
+      throw new Error(`Refusing to upload ${photoArg}: metadata was not stripped`)
     }
 
     const thumbWidths = mediaThumbWidths(w)
