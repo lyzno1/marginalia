@@ -1044,22 +1044,22 @@
     font-weight: 500;
     color: var(--tx-2);
   }
-  .sources :is(ul, ol) {
+  .sources > :is(ul, ol) {
     list-style: none;
     display: grid;
   }
-  .sources li {
+  :is(.sources > :is(ul, ol), ol.sources) > li {
     --dot-y: calc(var(--line-h) / 2);
     position: relative;
     padding: 0 0 1.25rem 1.5rem;
   }
-  .sources li:not(.current) > * + * {
+  :is(.sources > :is(ul, ol), ol.sources) > li:not(.current) > * + * {
     margin-top: 0.5rem;
   }
-  .sources li:last-child {
+  :is(.sources > :is(ul, ol), ol.sources) > li:last-child {
     padding-bottom: 0;
   }
-  .sources.thread li::before {
+  .sources.thread > li::before {
     content: '';
     position: absolute;
     top: 0;
@@ -1069,7 +1069,7 @@
     margin-left: -0.5px;
     background: var(--tx-faint);
   }
-  .sources li::after {
+  :is(.sources > :is(ul, ol), ol.sources) > li::after {
     content: '';
     position: absolute;
     top: var(--dot-y);
@@ -1080,14 +1080,14 @@
     background: var(--tx-2);
     transform: translate(-50%, -50%);
   }
-  .sources.thread li:first-child::before {
+  .sources.thread > li:first-child::before {
     top: var(--dot-y);
   }
-  .sources.thread li:last-child::before {
+  .sources.thread > li:last-child::before {
     bottom: auto;
     height: var(--dot-y);
   }
-  .sources.thread li:only-child::before {
+  .sources.thread > li:only-child::before {
     display: none;
   }
   .sources.thread {
@@ -1096,23 +1096,23 @@
     font-size: var(--fs-small);
     color: var(--tx-2);
   }
-  .sources.thread li {
+  .sources.thread > li {
     --dot-y: calc(var(--fs-small) * var(--lh) / 2);
     padding-bottom: 1.5rem;
   }
-  .sources.thread li.current {
+  .sources.thread > li.current {
     --dot-y: calc(var(--line-h) / 2);
     display: flow-root;
     padding-bottom: 0;
     font-size: var(--fs);
     color: var(--tx);
   }
-  .sources.thread li.current::after {
+  .sources.thread > li.current::after {
     width: var(--ring);
     height: var(--ring);
     background: var(--tx);
   }
-  .sources li:not(.current) > .meta {
+  :is(.sources > :is(ul, ol), ol.sources) > li:not(.current) > .meta {
     margin-top: 0.25rem;
   }
 
@@ -1232,25 +1232,25 @@
       background-color: transparent;
     }
   }
-  .prose blockquote {
+  :is(.prose, .entry, .note, .sources li) blockquote {
     padding-left: 1rem;
     border-left: var(--rule);
     color: var(--tx-2);
   }
-  .prose ul:not([class]),
-  .prose ol:not([class]) {
+  :is(.prose, .entry, .note, .sources li) ul:not([class]),
+  :is(.prose, .entry, .note, .sources li) ol:not([class]) {
     padding-left: 1.25em;
   }
-  .prose ul:not([class]) {
+  :is(.prose, .entry, .note, .sources li) ul:not([class]) {
     list-style: disc;
   }
-  .prose ol:not([class]) {
+  :is(.prose, .entry, .note, .sources li) ol:not([class]) {
     list-style: decimal;
   }
-  .prose :is(ul, ol):not([class]) > li + li {
+  :is(.prose, .entry, .note, .sources li) :is(ul, ol):not([class]) > li + li {
     margin-top: var(--flow-tight);
   }
-  .prose li::marker {
+  :is(.prose, .entry, .note, .sources li) li::marker {
     color: var(--tx-3);
   }
   .prose figure > figcaption {
@@ -1269,7 +1269,7 @@
     background: var(--inline);
   }
 
-  .prose code {
+  :is(.prose, .entry, .note, .sources li) code {
     padding: 0.05em 0.35em;
     border: var(--border);
     border-radius: var(--radius-xs);
@@ -1277,23 +1277,23 @@
     font-family: var(--mono);
     font-size: 0.875em;
   }
-  .prose :not(pre, a) > code:not(.spaced) {
+  :is(.prose, .entry, .note, .sources li) :not(pre, a) > code:not(.spaced) {
     display: inline-block;
     max-inline-size: calc(100% - var(--code-tail, 0px));
     white-space: normal;
     overflow-wrap: anywhere;
     line-height: normal;
   }
-  .prose .code-glue {
+  :is(.prose, .entry, .note, .sources li) .code-glue {
     --code-tail: calc(2 * var(--fs));
     white-space: nowrap;
   }
-  .prose a:not(.h-link) > code {
+  :is(.prose, .entry, .note, .sources li) a:not(.h-link) > code {
     padding: 0;
     border-color: transparent;
     background: none;
   }
-  .prose :not(pre) > code.spaced {
+  :is(.prose, .entry, .note, .sources li) :not(pre) > code.spaced {
     white-space: normal;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;

@@ -13,6 +13,7 @@ Posts should stay plain Markdown, readable and portable, while the site needs li
 - `remarkBlocks` applies the post conventions that `CONTENT.md` lists for the author; everything else is ordinary Markdown. What is not in `CONTENT.md`:
   - The label header of a code block is drawn by the Shiki transformer ([0013](0013-code-block-frame-and-copy-button.md)), so the `.code-pair` wrapper adds no label of its own.
   - Diffs: [0015](0015-diffs-with-pierre-diffs.md). Inline code with spaces gets `.spaced`: [0007](0007-long-word-wrapping.md). A table gets two wrappers, `.table-box` and `.table-scroll`: [0014](0014-sideways-scrollers-fades-and-tab-stops.md).
+- Note text is Markdown too, so the inline styles a post's text gets (inline code, `.code-glue`, `.spaced`, blockquotes, unclassed lists and their markers) are written for `:is(.prose, .entry, .note, .sources li)`: a post's `.prose`, a feed or home row, a note's page, and a note quoted in a source list or thread. Without that, inline code in a note had only the browser's monospace and a list lost its bullets to the reset. Source lists decorate only their own items (`.sources > :is(ul, ol) > li`, `ol.sources > li`), so a list inside a quoted note does not get the list's dots and thread line ([0008](0008-page-layout-back-link-and-pager.md)).
 - `rehypeHeadingIds` is listed explicitly before `rehypeHeadingLinks`, so headings have ids for the links to point at. Astro keeps an id that is already set, so its own later pass does no harm.
 - `rehypeHeadingLinks` makes a post's h2 and h3 links to themselves (`<h2 id="x"><a class="h-link" href="#x">…</a></h2>`), so a section's address can be copied from its heading. Its look is in [0004](0004-type-scale-and-rhythm.md). Notes are left alone (only files under `posts/`), and a heading that already holds a link is skipped, because links don't nest.
 - Shiki uses Pierre's light and dark themes with `defaultColor: false`: colours are emitted as CSS variables (`--shiki-light`, `--shiki-dark`) on each token's `style` attribute, and `src/style.css` picks one with `light-dark()`. Those style attributes are why the CSP allows inline style attributes ([0027](0027-content-security-policy.md)).
@@ -29,5 +30,5 @@ Switching to Sätteri drops the conventions. Removing the explicit `rehypeHeadin
 - `src/markdown/remark-blocks.mjs`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
 - `src/markdown/rehype-heading-links.mjs`: `rehypeHeadingLinks`
 - `src/content.config.ts`: `posts`
-- `src/style.css`: `.astro-code span[style]`, `.code-pair`, `.links`, `.media`
+- `src/style.css`: `.astro-code span[style]`, `.code-pair`, `.links`, `.media`, the inline code, blockquote and list rules under `:is(.prose, .entry, .note, .sources li)`, `.sources` items
 - `CONTENT.md`

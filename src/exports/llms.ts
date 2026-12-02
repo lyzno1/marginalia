@@ -48,12 +48,27 @@ export async function postMarkdown(
     for (const source of sources) {
       const s = noteStamp(source.id)
       const url = new URL(noteHref(source.id), origin).href
-      const text = cleanMarkdown(source.body ?? '', { origin, pageUrl: url })
-      parts.push(`- ${fullDate(s)} ${s.time}（${url}）：${text.replace(/\n+/g, ' ')}`)
+      const text = cleanMarkdown(source.body ?? '', { origin, pageUrl: url }).replace(/\n+/g, ' ')
+      const { links, images } = noteExtras(source)
+      parts.push(
+        `- ${fullDate(s)} ${s.time}（${url}）：${[text, ...links, ...images].filter(Boolean).join(' ')}`,
+      )
     }
   }
 
   return `${parts.join('\n')}\n`
+}
+
+function noteExtras(note: Note): { links: string[]; images: string[] } {
+  return {
+    links: note.data.links.map((link) => {
+      const card = linkCard(link)
+      return `[${card.title}](${card.url})`
+    }),
+    images: note.data.images.map(
+      (image) => `[${image.live ? '实况图片' : '图片'}${image.alt ? `：${image.alt}` : ''}]`,
+    ),
+  }
 }
 
 export function noteMarkdown(
@@ -79,14 +94,9 @@ export function noteMarkdown(
   const body = cleanMarkdown(item.entry.body ?? '', { origin, pageUrl: url })
   if (body) lines.push('', body)
 
-  for (const link of data.links) {
-    const card = linkCard(link)
-    lines.push('', `- [${card.title}](${card.url})`)
-  }
-
-  for (const image of data.images) {
-    lines.push('', `[${image.live ? '实况图片' : '图片'}${image.alt ? `：${image.alt}` : ''}]`)
-  }
+  const { links, images } = noteExtras(item.entry)
+  for (const link of links) lines.push('', `- ${link}`)
+  for (const image of images) lines.push('', image)
 
   return lines.join('\n')
 }

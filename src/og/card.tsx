@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import sharp from 'sharp'
 import { measure, render, type RenderOptions } from 'takumi-js'
 import { Renderer, type FontDetails } from 'takumi-js/node'
-import { mediaOgUrl, ogCachePath, type NoteMedia } from '../media'
+import { MEDIA_TALL_RATIO, mediaOgUrl, ogCachePath, type NoteMedia } from '../media'
 import { pageColor, site } from '../site'
 import { OG } from './icons'
 
@@ -309,7 +309,12 @@ export async function noteOgImage({
   }
 
   const photoBuffer = await loadNotePhoto(photo)
-  const { data, info } = await sharp(photoBuffer)
+  const image = sharp(photoBuffer)
+  if (photo.h / photo.w > MEDIA_TALL_RATIO) {
+    const { width, height } = await image.metadata()
+    image.extract({ left: 0, top: 0, width, height: Math.min(height, Math.round(width * 1.5)) })
+  }
+  const { data, info } = await image
     .resize({
       width: 640 * OG.scale,
       height: (OG.height - INSET * 2) * OG.scale,
