@@ -19,6 +19,7 @@ const { Content } = await render(item.entry)
 const sources = (data.from ?? [])
   .map((id) => noteById.get(id)!)
   .sort((a, b) => (a.id < b.id ? -1 : 1))
+const hasSourceMedia = sources.some((n) => n.data.images.length > 0)
 const posts = items.filter((i) => i.kind === 'post')
 const at = posts.findIndex((p) => p.id === item.id)
 const side = (p?: Extract<Item, { kind: 'post' }>) => p && { href: postHref(p.id), title: p.entry.data.title }
@@ -27,7 +28,7 @@ const label = (id: string) => {
   return `${shortDate(s)} ${s.time}`
 }
 ---
-<Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title} preconnectMedia={sources.some((n) => n.data.images.length > 0)}>
+<Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title} preconnectMedia={hasSourceMedia} lightbox={hasSourceMedia}>
   <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>

@@ -6,6 +6,7 @@ import {
   MEDIA_ORIGIN,
   MEDIA_QUALITY,
   MEDIA_THUMB_WIDTHS,
+  mediaBestUrl,
   mediaFullUrl,
   mediaOgUrl,
   mediaSrcset,
@@ -63,6 +64,20 @@ describe('media URL helpers', () => {
     expect(mediaThumbUrl({ key, w: 1080 })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
     expect(mediaThumbUrl({ key, w: 1920 })).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
     expect(mediaThumbUrl({ key, w: 2400 })).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
+  })
+
+  test('mediaBestUrl picks the smallest ladder step meeting targetPx', () => {
+    expect(mediaBestUrl({ key, w: 2400 }, 240)).toBe(`${MEDIA_ORIGIN}/${key}/w240.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 716)).toBe(`${MEDIA_ORIGIN}/${key}/w720.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 1074)).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 1081)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
+    expect(mediaBestUrl({ key, w: 900 }, 720)).toBe(`${MEDIA_ORIGIN}/${key}/w720.webp`)
+    expect(mediaBestUrl({ key, w: 900 }, 800)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 0)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, Number.NaN)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 720, 'https://cdn.example')).toBe(
+      `https://cdn.example/${key}/w720.webp`,
+    )
   })
 
   test('mediaSrcset lists smaller thumb widths plus full width', () => {

@@ -1,10 +1,10 @@
-<dialog class="lightbox" id="lightbox" aria-label="大图">
+<dialog class="lightbox" id="lightbox" aria-label="大图" tabindex="-1">
   <button type="button" class="lightbox-btn lightbox-live" aria-label="LIVE 实况" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-live" /></svg><span>LIVE</span></button>
   <div class="lightbox-actions">
     <button type="button" class="lightbox-btn lightbox-zoom" aria-label="放大查看" aria-pressed="false" hidden><svg class="icon" data-zoom="in" aria-hidden="true"><use href="#i-zoom-in" /></svg><svg class="icon" data-zoom="out" aria-hidden="true"><use href="#i-zoom-out" /></svg></button>
     <button type="button" class="lightbox-btn lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
   </div>
-  <div class="lightbox-frame"><img alt=""><video class="lightbox-video" playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden></video></div>
+  <div class="lightbox-frame"><img class="lightbox-thumb" alt="" aria-hidden="true" hidden><img class="lightbox-img" alt=""><video class="lightbox-video" playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden></video></div>
   <div class="lightbox-nav" hidden>
     <button type="button" class="lightbox-btn lightbox-prev" aria-label="上一张"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg></button>
     <span class="lightbox-count" aria-hidden="true"></span>
@@ -13,7 +13,19 @@
   <p class="sr" aria-live="polite" aria-atomic="true"></p>
 </dialog>
 <script>
-  import { MEDIA_TALL_RATIO } from '../media'
+  import { MEDIA_TALL_RATIO, mediaBestUrl } from '../media'
+  import {
+    canElementScrollY,
+    classifyTouchAxis,
+    computeZoomState,
+    dampedSwipeOffset,
+    dedupeAnnouncement,
+    fitFrameWidth,
+    isImageReady,
+    mediaUrlWidth,
+    targetMediaPixels,
+    type TouchAxis,
+  } from './lightbox-helpers'
 
   type Command = Event & { command: string; source: HTMLButtonElement | null }
   type LiveVideo = HTMLVideoElement & {
@@ -22,7 +34,8 @@
   }
   const box = document.querySelector<HTMLDialogElement>('#lightbox')!
   const frame = box.querySelector<HTMLElement>('.lightbox-frame')!
-  const big = frame.querySelector('img')!
+  const thumb = frame.querySelector<HTMLImageElement>('.lightbox-thumb')!
+  const big = frame.querySelector<HTMLImageElement>('.lightbox-img')!
   const video = frame.querySelector<LiveVideo>('.lightbox-video')!
   const liveBtn = box.querySelector<HTMLButtonElement>('.lightbox-live')!
   const zoomBtn = box.querySelector<HTMLButtonElement>('.lightbox-zoom')!
@@ -32,33 +45,128 @@
   const next = box.querySelector<HTMLButtonElement>('.lightbox-next')!
   const count = box.querySelector<HTMLElement>('.lightbox-count')!
   const status = box.querySelector<HTMLElement>('.sr')!
+  const root = document.documentElement
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
-  const preloaded = new Set<string>()
+  let lastAnnouncement = ''
+  const announce = (message: string) => {
+    const nextMessage = dedupeAnnouncement(message, lastAnnouncement)
+    lastAnnouncement = nextMessage
+    status.textContent = nextMessage
+  }
+
+  const measureFitBounds = () => {
+    const rem = parseFloat(getComputedStyle(root).fontSize) || 16
+    const vw = innerWidth
+    const vh = innerHeight
+    const gutter = vw >= 40 * rem ? 1.5 * rem : rem
+    let padL = gutter
+    let padR = gutter
+    let padT = gutter
+    let padB = gutter
+    let availW = Math.max(0, vw - 2 * gutter)
+    if (box.open) {
+      const cs = getComputedStyle(box)
+      padL = parseFloat(cs.paddingLeft) || 0
+      padR = parseFloat(cs.paddingRight) || 0
+      padT = parseFloat(cs.paddingTop) || 0
+      padB = parseFloat(cs.paddingBottom) || 0
+      availW = Math.max(0, box.clientWidth - padL - padR)
+    }
+    const maxTallW = 60 * rem
+    const edgeX = Math.max(vw * 0.04, padL, padR)
+    const maxW = Math.min(vw - 2 * edgeX, maxTallW, availW || vw)
+    const chrome = Math.max(padT, padB)
+    const maxH = Math.max(0, vh - 2 * (chrome + 2.75 * rem))
+    return { availW, maxTallW, maxW, maxH }
+  }
+
+  const loadedUrls = new Set<string>()
+  const preloadRequested = new Set<string>()
+  const activeUpgrades = new Set<string>()
+  const fitUrlFor = (btn: HTMLButtonElement) => {
+    const { key, full, width, height } = btn.dataset
+    if (full && (loadedUrls.has(full) || (visualViewport?.scale ?? 1) > 1.01)) return full
+    const w = Number(width)
+    const h = Number(height)
+    if (!key || !(w > 0) || !(h > 0)) return full!
+    const { maxW, maxH } = measureFitBounds()
+    const fitW = fitFrameWidth(w, h, maxW, maxH)
+    return mediaBestUrl({ key, w }, targetMediaPixels(fitW, devicePixelRatio))
+  }
+
   const preload = (btn: HTMLButtonElement | undefined) => {
-    const url = btn?.dataset.full
-    if (!url || preloaded.has(url)) return
-    preloaded.add(url)
+    if (!btn) return
+    const url = fitUrlFor(btn)
+    if (!url || loadedUrls.has(url) || preloadRequested.has(url)) return
+    preloadRequested.add(url)
     const img = new Image()
     img.src = url
+    void img.decode().then(
+      () => {
+        if (isImageReady(img)) loadedUrls.add(url)
+        else preloadRequested.delete(url)
+      },
+      () => {
+        preloadRequested.delete(url)
+      },
+    )
   }
 
   let group: HTMLButtonElement[] = []
   let index = 0
   let showing = 0
+  let openedBy: HTMLButtonElement | undefined
+  let closeModality: 'keyboard' | 'pointer' | undefined
   let naturalW = 0
   let naturalH = 0
+  let currentFullUrl = ''
+  let currentFitUrl = ''
+  let thumbHideTimer: ReturnType<typeof setTimeout> | undefined
   let zoomWidth = 0
   let canZoom = false
   let suppressClickUntil = 0
   let zoomAnim: Animation | undefined
+  let swipeAnim: Animation | undefined
   let liveUrl: string | undefined
   let liveTouched = false
   let liveRun = 0
   let liveFrameCb: number | undefined
   let livePlayingHandler: (() => void) | undefined
   let liveHoldTimer: ReturnType<typeof setTimeout> | undefined
-  let liveHold: { id: number; x: number; y: number; held: boolean } | undefined
+  let liveHold:
+    | { id: number; x: number; y: number; held: boolean; ac: AbortController }
+    | undefined
+
+  const clearThumbHide = () => {
+    clearTimeout(thumbHideTimer)
+    thumbHideTimer = undefined
+  }
+
+  const resetSwipeVisual = (animate: boolean) => {
+    swipeAnim?.cancel()
+    swipeAnim = undefined
+    const current = frame.style.transform
+    if (!current) return
+    if (animate && !reducedMotion.matches) {
+      const anim = frame.animate(
+        [{ transform: current }, { transform: 'none' }],
+        { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+      swipeAnim = anim
+      frame.style.transform = ''
+      void anim.finished.then(
+        () => {
+          if (swipeAnim === anim) swipeAnim = undefined
+        },
+        () => {
+          if (swipeAnim === anim) swipeAnim = undefined
+        },
+      )
+    } else {
+      frame.style.transform = ''
+    }
+  }
 
   const cancelLiveFrame = () => {
     if (liveFrameCb !== undefined && video.cancelVideoFrameCallback) {
@@ -78,17 +186,22 @@
 
   const cancelLiveHold = () => {
     cancelLiveHoldTimer()
+    liveHold?.ac.abort()
     liveHold = undefined
   }
 
-  const stopLive = (instant = false) => {
+  const pauseLive = () => {
     liveRun++
     cancelLiveFrame()
-    delete frame.dataset.livePlaying
-    if (instant) video.hidden = true
     liveBtn.removeAttribute('data-live-loading')
     liveBtn.setAttribute('aria-pressed', 'false')
     if (!video.paused) video.pause()
+  }
+
+  const stopLive = (instant = false) => {
+    pauseLive()
+    delete frame.dataset.livePlaying
+    if (instant) video.hidden = true
   }
 
   const playLive = ({ muted }: { muted: boolean }) => {
@@ -105,7 +218,7 @@
       video.width = Math.round(naturalW)
       video.height = Math.round(naturalH)
     }
-    const srcChanged = video.dataset.src !== liveUrl
+    const srcChanged = video.dataset.src !== liveUrl || Boolean(video.error)
     if (srcChanged) {
       video.src = liveUrl
       video.dataset.src = liveUrl
@@ -158,14 +271,14 @@
   video.addEventListener('error', () => {
     if (!video.dataset.src) return
     const notify = liveTouched && liveBtn.getAttribute('aria-pressed') === 'true'
+    delete video.dataset.src
     stopLive()
-    if (notify) status.textContent = '实况视频加载失败'
+    if (notify) announce('实况视频加载失败')
   })
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches && !liveHold?.held) stopLive()
   })
 
-  const root = document.documentElement
   const isIOS =
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -214,21 +327,99 @@
     zoomBtn.setAttribute('aria-pressed', 'false')
   }
 
+  const scheduleThumbHide = (id: number, instant: boolean) => {
+    clearThumbHide()
+    if (instant) {
+      thumb.hidden = true
+      return
+    }
+    thumbHideTimer = setTimeout(() => {
+      thumbHideTimer = undefined
+      if (showing === id) thumb.hidden = true
+    }, 220)
+  }
+
+  const triggerAutoPreview = (id: number) => {
+    const autoPreview = () => {
+      if (
+        showing !== id ||
+        !box.open ||
+        box.hasAttribute('data-closing') ||
+        !liveUrl ||
+        liveTouched ||
+        reducedMotion.matches ||
+        liveBtn.getAttribute('aria-pressed') === 'true'
+      )
+        return
+      playLive({ muted: true })
+    }
+    if (liveUrl && !reducedMotion.matches) {
+      if (box.open) autoPreview()
+      else requestAnimationFrame(autoPreview)
+    }
+  }
+
+  const upgradeImageUrl = (url: string, id: number) => {
+    if (!url || currentFitUrl === url) return
+    const promote = () => {
+      if (showing !== id || !box.open || box.hasAttribute('data-closing')) return
+      if (mediaUrlWidth(url, naturalW) <= mediaUrlWidth(currentFitUrl, naturalW)) return
+      const wasLoading = box.hasAttribute('data-loading')
+      currentFitUrl = url
+      big.src = url
+      if (wasLoading) {
+        box.removeAttribute('data-loading')
+        scheduleThumbHide(id, false)
+        triggerAutoPreview(id)
+      }
+    }
+    if (loadedUrls.has(url)) {
+      promote()
+      return
+    }
+    const token = `${id}:${url}`
+    if (activeUpgrades.has(token)) return
+    activeUpgrades.add(token)
+    const hi = new Image()
+    hi.src = url
+    void hi.decode().then(
+      () => {
+        activeUpgrades.delete(token)
+        if (!isImageReady(hi)) return
+        loadedUrls.add(url)
+        promote()
+      },
+      () => {
+        activeUpgrades.delete(token)
+      },
+    )
+  }
+
   const syncZoom = () => {
-    if (!box.open || box.hasAttribute('data-zoomed') || !naturalW || !naturalH) return
-    const fitW = frame.offsetWidth
+    if (!box.open || !naturalW || !naturalH) return
+    const zoomed = box.hasAttribute('data-zoomed')
+    const { availW, maxTallW, maxW, maxH } = measureFitBounds()
+    const fitW = zoomed ? fitFrameWidth(naturalW, naturalH, maxW, maxH) : frame.offsetWidth
     if (!fitW) return
-    const tall = naturalH / naturalW > MEDIA_TALL_RATIO
-    box.toggleAttribute('data-tall', tall)
-    const cs = getComputedStyle(box)
-    const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-    zoomWidth = Math.round(tall ? Math.min(naturalW, 960, availW) : Math.min(naturalW, fitW * 2))
-    canZoom = zoomWidth > fitW * 1.1
+    const state = computeZoomState(naturalW, naturalH, fitW, availW, maxTallW, MEDIA_TALL_RATIO)
+    box.toggleAttribute('data-tall', state.tall)
+    zoomWidth = state.zoomWidth
+    canZoom = state.canZoom
+    if (zoomed) {
+      if (!canZoom) {
+        resetZoom()
+        if (document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
+        zoomBtn.hidden = true
+      } else {
+        frame.style.setProperty('--zoom-w', String(zoomWidth))
+      }
+      return
+    }
     if (!canZoom && document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
     zoomBtn.hidden = !canZoom
   }
 
-  const setZoom = (on: boolean, anchor?: { x: number; y: number }, announce = false) => {
+  const setZoom = (on: boolean, anchor?: { x: number; y: number }, shouldAnnounce = false) => {
     if (box.hasAttribute('data-closing')) return
     const zoomed = box.hasAttribute('data-zoomed')
     if (on === zoomed) return
@@ -237,6 +428,7 @@
       if (!canZoom) return
       cancelLiveHold()
       stopLive()
+      resetSwipeVisual(false)
       const first = frame.getBoundingClientRect()
       const ax = anchor ? anchor.x : first.left + first.width / 2
       const ay = anchor ? anchor.y : first.top + first.height / 2
@@ -246,7 +438,7 @@
       frame.style.setProperty('--zoom-w', String(zoomWidth))
       box.setAttribute('data-zoomed', '')
       zoomBtn.setAttribute('aria-pressed', 'true')
-      if (announce) status.textContent = '已放大'
+      if (shouldAnnounce) announce('已放大')
       if (!anchor && naturalH / naturalW > MEDIA_TALL_RATIO) {
         box.scrollTo(Math.max(0, (box.scrollWidth - box.clientWidth) / 2), 0)
       } else {
@@ -255,18 +447,21 @@
         box.scrollTo(Math.max(0, left), Math.max(0, top))
       }
       flip(first)
+      upgradeImageUrl(currentFullUrl, showing)
     } else {
       const first = frame.getBoundingClientRect()
       resetZoom()
       syncZoom()
-      if (announce) status.textContent = '已还原'
+      if (shouldAnnounce) announce('已还原')
       flip(first)
     }
   }
 
-  const render = (announce: boolean) => {
+  const render = (shouldAnnounce: boolean) => {
     cancelLiveHold()
     stopLive(true)
+    resetSwipeVisual(false)
+    clearThumbHide()
     liveTouched = false
     resetZoom()
     canZoom = false
@@ -282,36 +477,46 @@
 
     naturalW = Number(width)
     naturalH = Number(height)
-    const alt = source.querySelector('img')!.alt
+    const sourceThumb = source.querySelector('img')!
+    const alt = sourceThumb.alt
     big.alt = alt
     frame.style.setProperty('--w', width!)
     frame.style.setProperty('--h', height!)
-    box.setAttribute('data-loading', '')
-    big.src = full!
+
+    const thumbSrc = isImageReady(sourceThumb) ? sourceThumb.currentSrc || sourceThumb.src : ''
+    if (thumbSrc) {
+      thumb.src = thumbSrc
+      thumb.hidden = false
+    } else {
+      thumb.hidden = true
+      thumb.removeAttribute('src')
+    }
+
+    currentFullUrl = full!
+    const requestedUrl = fitUrlFor(source)
+    currentFitUrl = requestedUrl
     const id = ++showing
-    const autoPreview = () => {
-      if (
-        showing !== id ||
-        !box.open ||
-        box.hasAttribute('data-closing') ||
-        !liveUrl ||
-        liveTouched ||
-        reducedMotion.matches ||
-        liveBtn.getAttribute('aria-pressed') === 'true'
-      )
+    const shown = (ok: boolean, instant: boolean) => {
+      if (showing !== id || currentFitUrl !== requestedUrl) return
+      if (!ok) {
+        announce('大图加载失败')
         return
-      playLive({ muted: true })
-    }
-    const shown = () => {
-      if (showing !== id) return
-      box.removeAttribute('data-loading')
-      if (liveUrl && !reducedMotion.matches) {
-        if (box.open) autoPreview()
-        else requestAnimationFrame(autoPreview)
       }
+      loadedUrls.add(requestedUrl)
+      box.removeAttribute('data-loading')
+      scheduleThumbHide(id, instant)
+      if (box.hasAttribute('data-zoomed')) upgradeImageUrl(currentFullUrl, id)
+      triggerAutoPreview(id)
     }
-    if (big.complete) shown()
-    else void big.decode().then(shown, shown)
+
+    const alreadyLoaded = big.currentSrc === requestedUrl && isImageReady(big)
+    if (alreadyLoaded) {
+      shown(true, true)
+    } else {
+      box.setAttribute('data-loading', '')
+      big.src = requestedUrl
+      void big.decode().then(() => shown(isImageReady(big), false), () => shown(false, false))
+    }
 
     const multi = group.length > 1
     nav.hidden = !multi
@@ -322,12 +527,12 @@
       prev.setAttribute('aria-disabled', String(index === 0))
       next.setAttribute('aria-disabled', String(index === group.length - 1))
       box.setAttribute('aria-label', `大图，${pos}`)
-      if (announce) status.textContent = alt ? `${pos}，${alt}` : pos
+      if (shouldAnnounce) announce(alt ? `${pos}，${alt}` : pos)
       preload(group[index + 1])
       preload(group[index - 1])
     } else {
       box.setAttribute('aria-label', '大图')
-      status.textContent = ''
+      announce('')
     }
 
     if (box.open) syncZoom()
@@ -338,12 +543,14 @@
     stopFeedLive(false)
     box.removeAttribute('data-closing')
     lockScroll()
+    openedBy = source
+    closeModality = undefined
     const gallery = source.closest('.gallery')
     group = gallery
       ? [...gallery.querySelectorAll<HTMLButtonElement>('button[commandfor="lightbox"]')]
       : [source]
     index = Math.max(0, group.indexOf(source))
-    status.textContent = ''
+    announce('')
     render(false)
   }
 
@@ -369,10 +576,12 @@
     }
     return CSS.supports('overlay', 'auto') && displayFades
   }
-  const close = async () => {
+  const close = async (modality?: 'keyboard' | 'pointer') => {
     if (!box.open || box.hasAttribute('data-closing')) return
+    if (modality) closeModality = modality
     cancelLiveHold()
-    stopLive()
+    pauseLive()
+    resetSwipeVisual(false)
     zoomAnim?.cancel()
     zoomAnim = undefined
     if (!fadesOut()) {
@@ -393,7 +602,13 @@
   prev.addEventListener('click', () => go(index - 1))
   next.addEventListener('click', () => go(index + 1))
   zoomBtn.addEventListener('click', () => setZoom(!box.hasAttribute('data-zoomed')))
-  const toggleLive = (announce = false) => {
+  closeBtn.addEventListener('pointerdown', () => {
+    closeModality = 'pointer'
+  })
+  closeBtn.addEventListener('pointercancel', () => {
+    closeModality = undefined
+  })
+  const toggleLive = (shouldAnnounce = false) => {
     if (!liveUrl || box.hasAttribute('data-closing')) return
     const autoPlaying =
       !liveTouched && liveBtn.getAttribute('aria-pressed') === 'true' && video.muted
@@ -401,16 +616,28 @@
     if (liveBtn.getAttribute('aria-pressed') === 'true' && !autoPlaying) {
       cancelLiveHold()
       stopLive()
-      if (announce) status.textContent = '已停止实况'
+      if (shouldAnnounce) announce('已停止实况')
       return
     }
     if (box.hasAttribute('data-zoomed')) setZoom(false)
     playLive({ muted: false })
-    if (announce) status.textContent = '正在播放实况'
+    if (shouldAnnounce) announce('正在播放实况')
   }
   liveBtn.addEventListener('click', () => toggleLive())
   window.addEventListener('resize', () => {
-    if (box.open && !box.hasAttribute('data-zoomed')) syncZoom()
+    if (!box.open || box.hasAttribute('data-closing')) return
+    syncZoom()
+    const source = group[index]
+    if (source && !box.hasAttribute('data-zoomed')) {
+      const nextUrl = fitUrlFor(source)
+      if (mediaUrlWidth(nextUrl, naturalW) > mediaUrlWidth(currentFitUrl, naturalW)) {
+        upgradeImageUrl(nextUrl, showing)
+      }
+    }
+  })
+  visualViewport?.addEventListener('resize', () => {
+    if (!box.open || box.hasAttribute('data-closing')) return
+    if ((visualViewport?.scale ?? 1) > 1.01) upgradeImageUrl(currentFullUrl, showing)
   })
 
   box.addEventListener('command', (event) => {
@@ -427,24 +654,49 @@
     }
   })
   box.addEventListener('cancel', (event) => {
+    if (!closeModality) closeModality = 'keyboard'
     if (fadesOut()) return
     event.preventDefault()
-    void close()
+    void close('keyboard')
   })
   box.addEventListener('close', () => {
     cancelLiveHold()
-    stopLive(true)
+    clearThumbHide()
+    pauseLive()
+    announce('')
     if (!box.open) {
       zoomAnim?.cancel()
       zoomAnim = undefined
-      if (video.dataset.src) {
-        delete video.dataset.src
-        video.removeAttribute('src')
-        video.load()
+      resetSwipeVisual(false)
+      const active = group[index]
+      if (active && active !== openedBy && active.isConnected) {
+        const focusOpts: FocusOptions & { focusVisible?: boolean } = { preventScroll: true }
+        if (closeModality !== undefined) focusOpts.focusVisible = closeModality === 'keyboard'
+        active.focus(focusOpts)
       }
-      unlockScroll()
+      openedBy = undefined
+      closeModality = undefined
+      const finalizeClose = () => {
+        if (box.open) return
+        delete frame.dataset.livePlaying
+        video.hidden = true
+        if (video.dataset.src) {
+          delete video.dataset.src
+          video.removeAttribute('src')
+          video.load()
+        }
+        unlockScroll()
+      }
+      const exitAnims = box.getAnimations({ subtree: true })
+      if (exitAnims.length > 0) {
+        void Promise.race([
+          Promise.allSettled(exitAnims.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 500)),
+        ]).then(finalizeClose)
+      } else {
+        finalizeClose()
+      }
     }
-    status.textContent = ''
   })
   box.addEventListener('click', (event) => {
     if (
@@ -452,9 +704,15 @@
       performance.now() < suppressClickUntil
     )
       return
-    if (box.hasAttribute('data-zoomed')) setZoom(false)
-    else if (canZoom) setZoom(true, { x: event.clientX, y: event.clientY })
-    else void close()
+    if (box.hasAttribute('data-zoomed')) {
+      setZoom(false)
+      box.focus({ preventScroll: true })
+    } else if (canZoom) {
+      setZoom(true, { x: event.clientX, y: event.clientY })
+      box.focus({ preventScroll: true })
+    } else {
+      void close('pointer')
+    }
   })
 
   frame.addEventListener('contextmenu', (event) => {
@@ -465,46 +723,52 @@
       !liveUrl ||
       !event.isPrimary ||
       event.button !== 0 ||
+      event.ctrlKey ||
       box.hasAttribute('data-zoomed') ||
       box.hasAttribute('data-closing')
     )
       return
-    cancelLiveHoldTimer()
-    liveHold = { id: event.pointerId, x: event.clientX, y: event.clientY, held: false }
+    cancelLiveHold()
+    const ac = new AbortController()
+    const cur = { id: event.pointerId, x: event.clientX, y: event.clientY, held: false, ac }
+    liveHold = cur
     liveHoldTimer = setTimeout(() => {
       liveHoldTimer = undefined
       if (
-        !liveHold ||
+        liveHold !== cur ||
         !liveUrl ||
         box.hasAttribute('data-zoomed') ||
         box.hasAttribute('data-closing')
       )
         return
-      liveHold.held = true
+      cur.held = true
       liveTouched = true
-      swipe = undefined
+      touchGesture = undefined
+      resetSwipeVisual(false)
       playLive({ muted: false })
     }, 260)
-  })
-  window.addEventListener('pointermove', (event) => {
-    if (!liveHold || liveHold.held || event.pointerId !== liveHold.id) return
-    if (Math.hypot(event.clientX - liveHold.x, event.clientY - liveHold.y) > 8) {
-      cancelLiveHoldTimer()
-      liveHold = undefined
+    window.addEventListener(
+      'pointermove',
+      (moveEvent) => {
+        if (liveHold !== cur || cur.held || moveEvent.pointerId !== cur.id) return
+        if (Math.hypot(moveEvent.clientX - cur.x, moveEvent.clientY - cur.y) > 8) {
+          cancelLiveHold()
+        }
+      },
+      { signal: ac.signal },
+    )
+    const endLightboxHold = (endEvent: PointerEvent) => {
+      if (liveHold !== cur || endEvent.pointerId !== cur.id) return
+      const wasHeld = cur.held
+      cancelLiveHold()
+      if (wasHeld) {
+        suppressClickUntil = performance.now() + 400
+        stopLive()
+      }
     }
+    window.addEventListener('pointerup', endLightboxHold, { signal: ac.signal })
+    window.addEventListener('pointercancel', endLightboxHold, { signal: ac.signal })
   })
-  const endLightboxHold = (event: PointerEvent) => {
-    if (!liveHold || event.pointerId !== liveHold.id) return
-    const wasHeld = liveHold.held
-    cancelLiveHoldTimer()
-    liveHold = undefined
-    if (wasHeld) {
-      suppressClickUntil = performance.now() + 400
-      stopLive()
-    }
-  }
-  window.addEventListener('pointerup', endLightboxHold)
-  window.addEventListener('pointercancel', endLightboxHold)
 
   let pan: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | undefined
   frame.addEventListener('dragstart', (event) => event.preventDefault())
@@ -558,7 +822,7 @@
       onBackdrop(event) &&
       Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 8
     )
-      void close()
+      void close('pointer')
   })
   box.addEventListener('pointercancel', () => {
     backdropDown = undefined
@@ -574,7 +838,16 @@
     'Home',
     'End',
   ])
-  box.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => {
+    if (!box.open || box.hasAttribute('data-closing')) return
+    if (event.key === 'Escape') {
+      closeModality = 'keyboard'
+      return
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && event.target === closeBtn) {
+      closeModality = 'keyboard'
+      return
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const zoomed = box.hasAttribute('data-zoomed')
     if ((event.key === 'z' || event.key === 'Z') && canZoom) {
@@ -597,7 +870,7 @@
       setZoom(false, undefined, true)
       return
     }
-    if (event.key === ' ' && event.target === box) {
+    if (event.key === ' ' && (event.target === box || event.target === document.body)) {
       event.preventDefault()
       if (zoomed) box.scrollBy({ top: (event.shiftKey ? -0.85 : 0.85) * box.clientHeight })
       return
@@ -629,32 +902,52 @@
     else if (event.key === 'End') go(group.length - 1)
   })
 
-  let swipe: { x: number; y: number } | undefined
+  let touchGesture:
+    | {
+        x: number
+        y: number
+        t: number
+        axis: TouchAxis
+        blockScroll: boolean
+        canSwipe: boolean
+        dx: number
+      }
+    | undefined
   box.addEventListener(
     'touchstart',
     (event) => {
-      if (event.touches.length > 1 && liveHold) {
-        const wasHeld = liveHold.held
-        cancelLiveHoldTimer()
-        liveHold = undefined
-        if (wasHeld) stopLive()
-      }
-      if (
-        group.length <= 1 ||
-        box.hasAttribute('data-zoomed') ||
-        box.hasAttribute('data-closing') ||
-        event.touches.length !== 1 ||
-        (visualViewport?.scale ?? 1) > 1.01
-      ) {
-        swipe = undefined
+      if (event.touches.length > 1) {
+        if (liveHold) {
+          const wasHeld = liveHold.held
+          cancelLiveHold()
+          if (wasHeld) stopLive()
+        }
+        if (touchGesture?.axis === 'horizontal') resetSwipeVisual(true)
+        touchGesture = undefined
         return
       }
+      if (event.touches.length !== 1) return
+      resetSwipeVisual(false)
       const touch = event.touches[0]
-      if (touch.clientX < 24 || touch.clientX > innerWidth - 24) {
-        swipe = undefined
-        return
+      const zoomed = box.hasAttribute('data-zoomed')
+      const onControl = Boolean((event.target as Element | null)?.closest('button'))
+      const canSwipe =
+        group.length > 1 &&
+        !onControl &&
+        !zoomed &&
+        !box.hasAttribute('data-closing') &&
+        (visualViewport?.scale ?? 1) <= 1.01 &&
+        touch.clientX >= 24 &&
+        touch.clientX <= innerWidth - 24
+      touchGesture = {
+        x: touch.clientX,
+        y: touch.clientY,
+        t: performance.now(),
+        axis: 'pending',
+        blockScroll: false,
+        canSwipe,
+        dx: 0,
       }
-      swipe = { x: touch.clientX, y: touch.clientY }
     },
     { passive: true },
   )
@@ -662,35 +955,77 @@
     'touchmove',
     (event) => {
       if (event.touches.length > 1) {
-        swipe = undefined
+        if (touchGesture?.axis === 'horizontal') resetSwipeVisual(true)
+        touchGesture = undefined
         if (liveHold) {
           const wasHeld = liveHold.held
-          cancelLiveHoldTimer()
-          liveHold = undefined
+          cancelLiveHold()
           if (wasHeld) stopLive()
+        }
+        return
+      }
+      if (!touchGesture || event.touches.length !== 1 || liveHold?.held) return
+      const touch = event.touches[0]
+      const dx = touch.clientX - touchGesture.x
+      const dy = touch.clientY - touchGesture.y
+      if (touchGesture.axis === 'pending') {
+        const axis = classifyTouchAxis(dx, dy, 6)
+        if (axis === 'pending') return
+        touchGesture.axis = axis
+        if (axis === 'vertical') {
+          const zoomed = box.hasAttribute('data-zoomed')
+          const pinchZoomed = (visualViewport?.scale ?? 1) > 1.01
+          touchGesture.blockScroll =
+            !pinchZoomed &&
+            (!zoomed || !canElementScrollY(box.scrollTop, box.scrollHeight, box.clientHeight, dy))
+        }
+      }
+      if (touchGesture.axis === 'vertical') {
+        if (touchGesture.blockScroll && event.cancelable) event.preventDefault()
+      } else if (touchGesture.axis === 'horizontal' && touchGesture.canSwipe) {
+        if (event.cancelable) event.preventDefault()
+        touchGesture.dx = dx
+        if (!reducedMotion.matches) {
+          const atBoundary = (dx > 0 && index === 0) || (dx < 0 && index === group.length - 1)
+          frame.style.transform = `translateX(${dampedSwipeOffset(dx, atBoundary)}px)`
         }
       }
     },
-    { passive: true },
+    { passive: false },
   )
   box.addEventListener(
     'touchcancel',
     () => {
-      swipe = undefined
+      const g = touchGesture
+      touchGesture = undefined
+      if (g?.axis === 'horizontal' && g.canSwipe) resetSwipeVisual(true)
     },
     { passive: true },
   )
   box.addEventListener(
     'touchend',
     (event) => {
-      if (!swipe || event.changedTouches.length !== 1) return
+      const g = touchGesture
+      touchGesture = undefined
+      if (!g || g.axis !== 'horizontal' || !g.canSwipe || event.changedTouches.length !== 1) return
       const touch = event.changedTouches[0]
-      const dx = touch.clientX - swipe.x
-      const dy = touch.clientY - swipe.y
-      swipe = undefined
-      if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const dx = touch.clientX - g.x
+      const dy = touch.clientY - g.y
+      const elapsed = Math.max(1, performance.now() - g.t)
+      const velocity = Math.abs(dx) / elapsed
+      const target = dx < 0 ? index + 1 : index - 1
+      const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2
+      const commit =
+        target >= 0 &&
+        target < group.length &&
+        horizontal &&
+        (Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && velocity >= 0.4))
+      if (commit) {
         suppressClickUntil = performance.now() + 400
-        go(dx < 0 ? index + 1 : index - 1)
+        resetSwipeVisual(false)
+        go(target)
+      } else {
+        resetSwipeVisual(true)
       }
     },
     { passive: true },
@@ -708,6 +1043,7 @@
         video?: LiveVideo
         frameCb?: number
         active: boolean
+        ac: AbortController
       }
     | undefined
 
@@ -726,6 +1062,7 @@
     const cur = feedHold
     if (!cur) return
     feedHold = undefined
+    cur.ac.abort()
     clearTimeout(cur.timer)
     if (cur.active && suppress) {
       feedSuppressBtn = cur.btn
@@ -807,38 +1144,44 @@
   }
 
   document.addEventListener('pointerdown', (event) => {
-    if (box.open || !event.isPrimary || event.button !== 0) return
+    if (box.open || !event.isPrimary || event.button !== 0 || event.ctrlKey) return
     const btn = (event.target as Element | null)?.closest<HTMLButtonElement>(
       '.gallery button[data-live]',
     )
     if (!btn) return
     stopFeedLive(false)
+    const ac = new AbortController()
     const cur: NonNullable<typeof feedHold> = {
       id: event.pointerId,
       btn,
       x: event.clientX,
       y: event.clientY,
       active: false,
+      ac,
     }
     cur.timer = setTimeout(() => {
       cur.timer = undefined
       startFeedLive(cur)
     }, 300)
     feedHold = cur
-  })
-  window.addEventListener('pointermove', (event) => {
-    if (!feedHold || feedHold.active || event.pointerId !== feedHold.id) return
-    if (Math.hypot(event.clientX - feedHold.x, event.clientY - feedHold.y) > 8) {
-      stopFeedLive(false)
+    window.addEventListener(
+      'pointermove',
+      (moveEvent) => {
+        if (feedHold !== cur || cur.active || moveEvent.pointerId !== cur.id) return
+        if (Math.hypot(moveEvent.clientX - cur.x, moveEvent.clientY - cur.y) > 8) {
+          stopFeedLive(false)
+        }
+      },
+      { signal: ac.signal },
+    )
+    const endFeedHold = (endEvent: PointerEvent) => {
+      if (feedHold !== cur || endEvent.pointerId !== cur.id) return
+      stopFeedLive(cur.active)
     }
+    window.addEventListener('pointerup', endFeedHold, { signal: ac.signal })
+    window.addEventListener('pointercancel', endFeedHold, { signal: ac.signal })
+    window.addEventListener('blur', () => stopFeedLive(false), { signal: ac.signal })
   })
-  const endFeedHold = (event: PointerEvent) => {
-    if (!feedHold || event.pointerId !== feedHold.id) return
-    stopFeedLive(feedHold.active)
-  }
-  window.addEventListener('pointerup', endFeedHold)
-  window.addEventListener('pointercancel', endFeedHold)
-  window.addEventListener('blur', () => stopFeedLive(false))
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelLiveHold()

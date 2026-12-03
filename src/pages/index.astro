@@ -19,15 +19,19 @@ for (const item of items) {
 
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3))
-const hasMedia = latest.some(
-  (r) =>
-    r.item.kind === 'note' &&
-    (r.item.entry.data.images.length > 0 ||
-      (!!r.item.entry.data.reply_to &&
-        (noteById.get(r.item.entry.data.reply_to)?.data.images.length ?? 0) > 0)),
+const hasGallery = latest.some(
+  (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
 )
+const hasMedia =
+  hasGallery ||
+  latest.some(
+    (r) =>
+      r.item.kind === 'note' &&
+      !!r.item.entry.data.reply_to &&
+      (noteById.get(r.item.entry.data.reply_to)?.data.images.length ?? 0) > 0,
+  )
 ---
-<Base title={site.name} preconnectMedia={hasMedia}>
+<Base title={site.name} preconnectMedia={hasMedia} lightbox={hasGallery}>
   <header class="card">
     <div class="card-head">
       <Image class="avatar" src={avatar} alt={`${site.name} 的头像`} width={56} height={56} densities={[1, 2, 3]} format="webp" priority />

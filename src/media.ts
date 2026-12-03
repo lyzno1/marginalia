@@ -30,6 +30,16 @@ export function mediaThumbUrl(item: Pick<NoteMedia, 'key' | 'w'>, origin?: strin
   return mediaUrl(item.key, item.w > 1080 ? 'w1080.webp' : 'full.webp', origin)
 }
 
+export function mediaBestUrl(
+  item: Pick<NoteMedia, 'key' | 'w'>,
+  targetPx: number,
+  origin?: string,
+): string {
+  if (!(targetPx > 0) || !Number.isFinite(targetPx)) return mediaFullUrl(item, origin)
+  const width = mediaThumbWidths(item.w).find((tw) => tw >= targetPx)
+  return width ? mediaUrl(item.key, `w${width}.webp`, origin) : mediaFullUrl(item, origin)
+}
+
 export function mediaSrcset(item: Pick<NoteMedia, 'key' | 'w'>, origin?: string): string {
   return [
     ...mediaThumbWidths(item.w).map((tw) => `${mediaUrl(item.key, `w${tw}.webp`, origin)} ${tw}w`),

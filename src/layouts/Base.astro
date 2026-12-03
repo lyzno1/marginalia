@@ -17,6 +17,7 @@ interface Props {
   ogImageAlt?: string
   noindex?: boolean
   preconnectMedia?: boolean
+  lightbox?: boolean
 }
 const {
   title,
@@ -27,6 +28,7 @@ const {
   ogImageAlt = `${site.name} 的头像`,
   noindex = false,
   preconnectMedia = false,
+  lightbox = false,
 } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.site).href
 const home = new URL('/', Astro.site).href
@@ -144,7 +146,7 @@ for (const script of [transitions, speculation, touch]) {
   <slot />
 </div>
 
-<Lightbox />
+{lightbox && <Lightbox />}
 <script>
   let timer: ReturnType<typeof setTimeout> | undefined
   let shown: HTMLElement | undefined

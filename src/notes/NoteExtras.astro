@@ -95,7 +95,7 @@ const [width, height] = single
       const firstEager = eager && i === 0
       const label = img.live ? '看实况大图' : '看大图'
       return (
-        <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `${label}：${img.alt}` : label} data-full={mediaFullUrl(img)} data-width={img.w} data-height={img.h} data-live={live} data-tall={img.h / img.w > MEDIA_TALL_RATIO || undefined}><img src={mediaThumbUrl(img)} srcset={srcset} sizes={sizesFor(i)} alt={img.alt} width={n === 1 ? width : img.w} height={n === 1 ? height : img.h} loading={firstEager ? undefined : 'lazy'} fetchpriority={firstEager ? 'high' : undefined} decoding="async" />{live && <span class="live-badge" aria-hidden="true"><svg class="icon"><use href="#i-live" /></svg></span>}</button>
+        <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `${label}：${img.alt}` : label} data-key={img.key} data-full={mediaFullUrl(img)} data-width={img.w} data-height={img.h} data-live={live} data-tall={img.h / img.w > MEDIA_TALL_RATIO || undefined}><img src={mediaThumbUrl(img)} srcset={srcset} sizes={sizesFor(i)} alt={img.alt} width={n === 1 ? width : img.w} height={n === 1 ? height : img.h} loading={firstEager ? undefined : 'lazy'} fetchpriority={firstEager ? 'high' : undefined} decoding="async" />{live && <span class="live-badge" aria-hidden="true"><svg class="icon"><use href="#i-live" /></svg></span>}</button>
       )
     })}
   </div>
