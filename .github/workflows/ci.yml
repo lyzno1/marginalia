@@ -26,3 +26,4 @@ jobs:
       - run: vp exec astro sync
       - run: vp check
       - run: vp test
+      - run: vp run build
