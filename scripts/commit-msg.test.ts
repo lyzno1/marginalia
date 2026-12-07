@@ -10,6 +10,7 @@ describe('checkCommitMessage', () => {
     'fixup! anything',
     '# a comment git strips\n[Feed] Draw the lane',
     '[Feed] Draw the lane\n# ------------------------ >8 ------------------------\n中文 in the diff',
+    `[Feed] A${'x'.repeat(64)}`,
   ])('accepts %j', (msg) => {
     expect(checkCommitMessage(msg)).toBeNull()
   })
@@ -21,7 +22,7 @@ describe('checkCommitMessage', () => {
     ['[Feed]Add a hook', /\[Scope\]/],
     ['[Feed] add a hook', /capital/],
     ['[Feed] Add a hook.', /period/],
-    [`[Feed] ${'x'.repeat(70)}`, /max is 72/],
+    [`[Feed] A${'x'.repeat(65)}`, /max is 72/],
     ['[Feed] 加一个钩子', /English/],
     ['[Feed] Add a hook，really', /English/],
     ['[Feed] Add a hook\n\n正文里有中文', /English/],

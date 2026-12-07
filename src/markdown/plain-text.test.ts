@@ -15,4 +15,10 @@ describe('plainText', () => {
       '学了 C# 的 snake_case，2 * 3 = 6，#tag',
     )
   })
+
+  test('handles __bold__, image-only notes, and nested blockquotes', () => {
+    expect(plainText('__加粗__ 文本')).toBe('加粗 文本')
+    expect(plainText('![只有一张图](a.png)')).toBe('')
+    expect(plainText('> > 嵌套引用')).toBe('嵌套引用')
+  })
 })

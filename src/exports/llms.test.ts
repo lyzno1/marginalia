@@ -86,4 +86,59 @@ describe('cleanMarkdown', () => {
       ].join('\n'),
     )
   })
+
+  test('handles frontmatter, tilde/nested fences, JSX highlight comments, single-quoted labels, bare demo links, fallbackSlug, and // URLs', () => {
+    const input = [
+      '---',
+      'title: 测试',
+      '---',
+      '<IntroDemo client:load />',
+      '',
+      '看[协议相对](//cdn.example/a)和 ![图](//cdn.example/b.png)',
+      '',
+      '## Use `foo` with [Bar](https://example.com)!',
+      '',
+      '<DetailDemo client:visible />',
+      '',
+      "~~~tsx label='单引号标签'",
+      'const jsx = <div /> {/* [!code highlight] */}',
+      '~~~',
+      '',
+      '````md',
+      '```js',
+      '// [!code highlight]',
+      'const inner = 1',
+      '```',
+      '````',
+    ].join('\n')
+
+    expect(
+      cleanMarkdown(input, {
+        origin,
+        pageUrl: 'https://yyh.moe/post/',
+      }),
+    ).toBe(
+      [
+        '> 这里有一个可以动手试的演示，[到网页上看](https://yyh.moe/post/)。',
+        '',
+        '看[协议相对](//cdn.example/a)和 ![图](//cdn.example/b.png)',
+        '',
+        '## Use `foo` with [Bar](https://example.com)!',
+        '',
+        '> 这里有一个可以动手试的演示，[到网页上看](https://yyh.moe/post/#use-foo-with-bar)。',
+        '',
+        '**单引号标签**',
+        '',
+        '~~~tsx',
+        'const jsx = <div />',
+        '~~~',
+        '',
+        '````md',
+        '```js',
+        'const inner = 1',
+        '```',
+        '````',
+      ].join('\n'),
+    )
+  })
 })

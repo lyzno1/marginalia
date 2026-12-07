@@ -78,13 +78,13 @@ Size and scrolling:
 
 Any change to the gallery CSS (gutters, column width, maximum widths, gap) must be mirrored in `sizes`, or browsers fetch the wrong width. Lowering `MEDIA_QUALITY` brings back ringing on screenshots; widening the lightbox beyond 60rem needs a larger `MEDIA_FULL_MAX_WIDTH` cap. Removing the `requestVideoFrameCallback` reveal gate or leaving `<video>` elements in initial feed markup brings back black flashes or idle video downloads. Removing the probe or `data-closing` drops exit fades outside Chrome; clearing `data-closing` inside `render()` lets a key press during fade-out cancel closing. Moving the scale to the dialog traps the fixed controls. Switching `display` on the dialog between fit and zoomed replays `@starting-style` and makes zoom jump. Setting `display: flex` on `dialog.lightbox` without `:where([open])` leaves closed dialogs visible; using `align-items: center` instead of `margin: auto` clips the top of zoomed tall screenshots. Using `disabled` instead of `aria-disabled` on `.lightbox-prev`/`.lightbox-next` drops focus at the ends. Locking root scrolling from static CSS instead of `lockScroll()` / `unlockScroll()` risks horizontal shift on browsers without `scrollbar-gutter: stable` or stray gutters on short pages.
 
-Guarded by `src/style.test.ts`: "the lightbox fades with plain ease" and "stylesheets do not lock root scrolling behind the lightbox".
+Plain `ease` is marked by an `ADR-0018` comment in `src/style.css`. Guarded by `src/style.test.ts`: "stylesheets do not lock root scrolling behind the lightbox".
 
 ## Where
 
 - `src/media.ts`, `src/media.test.ts`: R2 origin, bucket, quality, `srcset`, video and OG cache helpers
 - `scripts/media.ts`, `scripts/media.test.ts`: WebP ladder + Live Photo upload CLI
 - `src/notes/NoteExtras.astro`, `src/notes/Feed.astro`, `src/pages/notes/[id].astro`, `src/pages/[id].astro`: gallery grid, `--n1-w`/`--n1-ratio`, `eager`, `compact`, `.live-badge`
-- `src/layouts/Lightbox.astro`, `src/layouts/lightbox-helpers.ts`, `src/layouts/lightbox-helpers.test.ts`, `src/layouts/Base.astro`: `<dialog id="lightbox">` (mounted only when `lightbox` is true), responsive fit/zoom upgrade, thumbnail underlay, Live Photo playback, zoom/pan/swipe/touch-containment/fade, `#i-live`/`#i-zoom-*`
+- `src/layouts/Lightbox.astro`, `src/layouts/lightbox/` (`controller.ts`, `dom.ts`, `media.ts`, `live.ts`, `feed-live.ts`, `zoom.ts`, `gestures.ts`, `keyboard.ts`, `helpers.ts`, `helpers.test.ts`), `src/layouts/Base.astro`: `<dialog id="lightbox">` (mounted only when `lightbox` is true), responsive fit/zoom upgrade, thumbnail underlay, Live Photo playback, zoom/pan/swipe/touch-containment/fade, `#i-live`/`#i-zoom-*`
 - `src/style.css`: `.gallery`, `.live-badge`, `dialog.lightbox`, `.lightbox-frame`, `.lightbox-thumb`, `.lightbox-img`, `.lightbox-video`, `.lightbox-live`, `.lightbox-btn`
 - `src/pages/rss.xml.ts`

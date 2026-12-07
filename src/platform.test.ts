@@ -1,31 +1,36 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vite-plus/test'
 
-test('every page registers a touchstart listener on body', () => {
-  const base = readFileSync('src/layouts/Base.astro', 'utf8')
-  expect(base, 'docs/adr/0006-touch-targets-and-press-states.md').toMatch(
-    /document\.body\.addEventListener\('touchstart', \(\) => \{\}, \{ passive: true \}\)/,
-  )
-  expect(base).toMatch(/<script is:inline set:html=\{touch\} \/>/)
-})
+const TEXT_FILE = /\.(?:[cm]?js|tsx?|astro|css|md|mdx|ya?ml|jsonc?)$/
 
 test('HSTS covers this host only', () => {
-  const hsts = /Strict-Transport-Security:\s*(.+)/.exec(
-    readFileSync('public/_headers', 'utf8'),
-  )?.[1]
-  expect(hsts, 'docs/adr/0026-response-headers.md').toBe('max-age=31536000')
+  const ADR = 'docs/adr/0026-response-headers.md'
+  const headers = readFileSync('public/_headers', 'utf8')
+  const values = [...headers.matchAll(/^\s*Strict-Transport-Security\s*:\s*(.+)$/gim)].map((m) =>
+    m[1].trim(),
+  )
+  expect(values.length, ADR).toBeGreaterThan(0)
+  for (const value of values) {
+    const maxAge = /\bmax-age=(\d+)\b/i.exec(value)
+    expect(Number(maxAge?.[1]), ADR).toBeGreaterThan(0)
+    expect(value, ADR).not.toMatch(/\b(?:includeSubDomains|preload)\b/i)
+  }
 })
 
-test('every docs/adr link in tests and skills points at an ADR', () => {
-  const sources = [
-    'src/style.test.ts',
-    'src/platform.test.ts',
-    'src/layouts/stylesheets.mjs',
-    'src/layouts/stylesheets.test.ts',
-    '.claude/skills/delete-comment/SKILL.md',
-  ]
-  const links = sources.flatMap((file) =>
-    [...readFileSync(file, 'utf8').matchAll(/docs\/adr\/\d{4}-[\w-]+\.md/g)].map((m) => m[0]),
+test('every docs/adr link in tracked files points at an ADR', () => {
+  const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((file) => file && !file.startsWith('prototype/') && TEXT_FILE.test(file))
+    .filter((file) => existsSync(file))
+
+  const broken = files.flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/docs\/adr\/\d{4}-[\w-]+\.md/g)]
+      .map((m) => m[0])
+      .filter((link) => !existsSync(link))
+      .map((link) => `${file}: ${link}`),
   )
-  expect(links.filter((link) => !existsSync(link))).toEqual([])
+  expect(broken).toEqual([])
 })

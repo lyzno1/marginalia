@@ -10,7 +10,7 @@ A line drawn down the feed only fits a chain: two replies to the same note read 
 
 ## Decision
 
-- Data (`loadSite`, `feedRows` in `src/content.ts`):
+- Data (`buildSite`, `feedRows` in `src/content-model.ts`; `loadSite` in `src/content.ts`):
   - Items are sorted newest first; when a post and a note share the same minute, the post goes above.
   - `parentOf(id)` is the note's `reply_to`; `ancestorsOf(id)` follows it to the root (parent first); `childrenOf(id)` lists the direct replies, oldest first; `postOf(id)` is the post whose `from` lists the note.
   - The build fails when `reply_to` names a missing or not earlier note, when `from` names a missing note or the same note twice, when a note is in two posts' `from`, and when a post's `date` is not later than every note in its `from`. Each error names the files.
@@ -37,7 +37,7 @@ The feed no longer shows a reply chain at a glance; a reader follows a reply's `
 
 ## Where
 
-- `src/content.ts`: `Row`, `loadSite` (`parentOf`, `ancestorsOf`, `childrenOf`, `postOf`), `feedRows`
+- `src/content-model.ts`, `src/content.ts`, `src/content.test.ts`: `Row`, `buildSite`, `loadSite` (`parentOf`, `ancestorsOf`, `childrenOf`, `postOf`), `feedRows`
 - `src/notes/Relations.astro`
 - `src/notes/Feed.astro`
 - `src/pages/notes/index.astro`

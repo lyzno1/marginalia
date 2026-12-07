@@ -16,5 +16,5 @@ Changing the rates or the patterns (`FENCE`, `DEMO`, `JSX_LINE`, `ESM_LINE`, `CJ
 
 ## Where
 
-- `src/content.ts`: `readingMinutes`, `FENCE`, `DEMO`, `JSX_LINE`, `ESM_LINE`, `CJK`
+- `src/content-model.ts` (re-exported by `src/content.ts`), `src/content.test.ts`: `readingMinutes`, `FENCE`, `DEMO`, `JSX_LINE`, `ESM_LINE`, `CJK`
 - `src/notes/Feed.astro`

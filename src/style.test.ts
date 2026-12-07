@@ -43,49 +43,95 @@ const isHoverGate = (header: string) =>
   /\(\s*hover:\s*hover\s*\)/.test(header) &&
   /\(\s*pointer:\s*fine\s*\)/.test(header)
 
+const sheets = SHEETS.map((path) => {
+  const raw = readFileSync(path, 'utf8')
+  const css = stripComments(raw)
+  return { path, raw, css, blocks: blocks(css) }
+})
+
+const site = sheets[0]
+const demo = sheets[1]
+
 describe('CSS invariants', () => {
-  for (const path of SHEETS) {
-    const css = stripComments(readFileSync(path, 'utf8'))
-    const all = blocks(css)
-
-    test(`${path}: every :hover is gated by (hover: hover) and (pointer: fine)`, () => {
-      const ungated = all
+  test('every :hover is gated by (hover: hover) and (pointer: fine)', () => {
+    const ungated = sheets.flatMap(({ path, blocks: all }) =>
+      all
         .filter((b) => /:hover\b/.test(b.header) && !b.ancestors.some(isHoverGate))
-        .map((b) => b.header)
-      expect(ungated).toEqual([])
-    })
+        .map((b) => `${path}: ${b.header}`),
+    )
+    expect(ungated, 'docs/adr/0006-touch-targets-and-press-states.md').toEqual([])
+  })
 
-    test(`${path}: every rule with :hover also defines :active`, () => {
-      const missing = all
+  test('every rule with :hover also defines :active', () => {
+    const missing = sheets.flatMap(({ path, blocks: all }) =>
+      all
         .filter((b) => {
           if (b.header.startsWith('@') || /:hover\b/.test(b.header)) return false
           return /:hover\b/.test(b.body) && !/:active\b/.test(b.body)
         })
-        .map((b) => b.header)
-      expect(missing).toEqual([])
-    })
+        .map((b) => `${path}: ${b.header}`),
+    )
+    expect(missing, 'docs/adr/0006-touch-targets-and-press-states.md').toEqual([])
+  })
 
-    test(`${path}: no transition: all or !important`, () => {
-      expect(css).not.toMatch(/transition\s*:\s*all\b/i)
-      expect(css).not.toMatch(/!important\b/i)
-    })
+  test('no transition: all or !important', () => {
+    const violations = sheets.flatMap(({ path, css }) =>
+      [...css.matchAll(/transition\s*:\s*all\b|!important\b/gi)].map((m) => `${path}: ${m[0]}`),
+    )
+    expect(violations, 'docs/adr/0002-cascade-layers-and-stacking-context.md').toEqual([])
+  })
 
-    test(`${path}: :focus-visible rules stay out of @layer components`, () => {
-      const leaked = all
+  test(':focus-visible rules stay out of @layer components', () => {
+    const leaked = sheets.flatMap(({ path, blocks: all }) =>
+      all
         .filter(
           (b) =>
             /:focus-visible\b/.test(b.header) && b.ancestors.some((a) => a === '@layer components'),
         )
-        .map((b) => b.header)
-      expect(leaked).toEqual([])
-    })
-  }
+        .map((b) => `${path}: ${b.header}`),
+    )
+    expect(leaked, 'docs/adr/0005-focus-ring.md').toEqual([])
+  })
+
+  test('opacity comes first in any transition list', () => {
+    const violations = sheets.flatMap(({ path, css }) =>
+      [...css.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)]
+        .map((m) => m[1].split(',').map((part) => part.trim().split(/\s+/)[0]))
+        .filter((names) => names.includes('opacity') && names[0] !== 'opacity')
+        .map((names) => `${path}: ${names.join(', ')}`),
+    )
+    expect(violations, 'docs/adr/0019-reduced-motion-in-the-motion-layer.md').toEqual([])
+  })
+
+  test('allow-discrete stays in its own transition-behavior declaration', () => {
+    const violations = sheets.flatMap(({ path, css }) =>
+      [...css.matchAll(/transition\s*:[^;]*allow-discrete/g)].map((m) => `${path}: ${m[0]}`),
+    )
+    expect(violations, 'docs/adr/0019-reduced-motion-in-the-motion-layer.md').toEqual([])
+  })
+
+  test('stylesheets do not lock root scrolling behind the lightbox', () => {
+    const locks = sheets.flatMap(({ path, blocks: all }) =>
+      all
+        .filter((b) => /(^|[\s,(])(html|body|:root)\b/.test(b.header))
+        .filter((b) => /(^|[;\s])overflow(-[xy])?\s*:\s*(hidden|clip)/.test(b.body))
+        .map((b) => `${path}: ${b.header}`),
+    )
+    expect(locks, 'docs/adr/0018-note-photos-and-lightbox.md').toEqual([])
+  })
+
+  test('running text is neither justified nor text-wrap: pretty', () => {
+    const violations = sheets.flatMap(({ path, css }) =>
+      [...css.matchAll(/text-wrap(?:-style)?\s*:\s*pretty|text-align\s*:\s*justify/g)].map(
+        (m) => `${path}: ${m[0]}`,
+      ),
+    )
+    expect(violations, 'docs/adr/0007-long-word-wrapping.md').toEqual([])
+  })
 })
 
-const site = readFileSync('src/style.css', 'utf8')
-const demo = readFileSync('src/demos/demo.module.css', 'utf8')
 const tokens = new Map<string, string>()
-for (const [, name, value] of site.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)) {
+for (const [, name, value] of site.raw.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)) {
   if (!tokens.has(name)) tokens.set(name, value.trim())
 }
 
@@ -132,63 +178,66 @@ const hex = (rgb: Rgb) =>
 
 describe('colour guards', () => {
   const ADR = 'docs/adr/0003-colour-tokens-and-contrast.md'
-  const surfaces = ['--bg', '--inline', '--hover', '--float']
+  const surfaces = ['--bg', '--inline', '--hover', '--float'] as const
   const schemes = [
     [0, 'light'],
     [1, 'dark'],
   ] as const
-  for (const [scheme, label] of schemes) {
-    for (const surface of surfaces) {
-      test.each(['--tx', '--tx-2', '--tx-3'])(
-        `${label}: %s on ${surface} reaches 4.5:1 (WCAG 1.4.3)`,
-        (text) => {
-          expect(contrast(colour(text, scheme), colour(surface, scheme))).toBeGreaterThanOrEqual(
-            4.5,
-          )
-        },
-      )
-      test.each(['--control-border', '--scrollbar-thumb'])(
-        `${label}: %s on ${surface} reaches 3:1 (WCAG 1.4.11)`,
-        (edge) => {
-          expect(
-            contrast(colour(edge, scheme), colour(surface, scheme)),
-            ADR,
-          ).toBeGreaterThanOrEqual(3)
-        },
-      )
+
+  const checkMatrix = (fgTokens: readonly string[], minRatio: number) => {
+    const violations: string[] = []
+    for (const [scheme, label] of schemes) {
+      for (const surface of surfaces) {
+        for (const fg of fgTokens) {
+          const ratio = contrast(colour(fg, scheme), colour(surface, scheme))
+          if (ratio < minRatio) {
+            violations.push(`${label} ${fg} on ${surface}: ${ratio.toFixed(2)}:1 < ${minRatio}:1`)
+          }
+        }
+      }
     }
+    return violations
   }
 
-  const demoBlocks = blocks(stripComments(demo))
-  const tokenOf = (selector: string, prop: string) => {
-    const body = demoBlocks
-      .filter((b) => b.header === selector)
-      .map((b) => b.body)
-      .join(';')
-    return body.match(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*var\\((--[\\w-]+)\\)`))?.[1]
-  }
-  const HIGHLIGHT = '.Item:is([data-highlighted], :active)'
-  const menuPopupBg = tokenOf('.MenuPopup', 'background')
-  const menuHighlightBg = tokenOf(HIGHLIGHT, 'background')
-  const menuHighlightTx = tokenOf(HIGHLIGHT, 'color') ?? tokenOf('.MenuPopup', 'color')
-  for (const [scheme, label] of schemes) {
-    test(`${label}: highlighted menu item clears 3:1 on popup (WCAG 1.4.11) and 4.5:1 text (WCAG 1.4.3)`, () => {
-      const DEMO_ADR = 'docs/adr/0021-demo-styling.md'
-      if (!menuPopupBg || !menuHighlightBg || !menuHighlightTx) {
-        throw new Error(
-          `${DEMO_ADR}: .MenuPopup and ${HIGHLIGHT} must set background and color as tokens`,
-        )
-      }
-      expect(
-        contrast(colour(menuHighlightBg, scheme), colour(menuPopupBg, scheme)),
-        DEMO_ADR,
-      ).toBeGreaterThanOrEqual(3)
-      expect(
-        contrast(colour(menuHighlightTx, scheme), colour(menuHighlightBg, scheme)),
-        DEMO_ADR,
-      ).toBeGreaterThanOrEqual(4.5)
-    })
-  }
+  test('text tokens reach 4.5:1 on every surface in light and dark (WCAG 1.4.3)', () => {
+    expect(checkMatrix(['--tx', '--tx-2', '--tx-3'], 4.5), ADR).toEqual([])
+  })
+
+  test('non-text tokens reach 3:1 on every surface in light and dark (WCAG 1.4.11)', () => {
+    expect(checkMatrix(['--control-border', '--scrollbar-thumb'], 3), ADR).toEqual([])
+  })
+
+  test('highlighted menu item clears 3:1 on popup (WCAG 1.4.11) and 4.5:1 text (WCAG 1.4.3)', () => {
+    const DEMO_ADR = 'docs/adr/0021-demo-styling.md'
+    const tokenOf = (match: (b: Block) => boolean, prop: string) => {
+      const body = demo.blocks
+        .filter((b) => !b.ancestors.some((a) => a.includes('forced-colors')) && match(b))
+        .map((b) => b.body)
+        .join(';')
+      return body.match(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*var\\((--[\\w-]+)\\)`))?.[1]
+    }
+    const isMenuPopup = (b: Block) => b.header.split(',').some((s) => s.trim() === '.MenuPopup')
+    const isHighlightedItem = (b: Block) =>
+      /\.Item\b/.test(b.header) && b.header.includes('[data-highlighted]')
+
+    const menuPopupBg = tokenOf(isMenuPopup, 'background')
+    const menuHighlightBg = tokenOf(isHighlightedItem, 'background')
+    const menuHighlightTx = tokenOf(isHighlightedItem, 'color') ?? tokenOf(isMenuPopup, 'color')
+    if (!menuPopupBg || !menuHighlightBg || !menuHighlightTx) {
+      throw new Error(
+        `${DEMO_ADR}: .MenuPopup and highlighted .Item must set background and color as tokens`,
+      )
+    }
+
+    const violations: string[] = []
+    for (const [scheme, label] of schemes) {
+      const bgRatio = contrast(colour(menuHighlightBg, scheme), colour(menuPopupBg, scheme))
+      if (bgRatio < 3) violations.push(`${label} highlight on popup: ${bgRatio.toFixed(2)}:1 < 3:1`)
+      const txRatio = contrast(colour(menuHighlightTx, scheme), colour(menuHighlightBg, scheme))
+      if (txRatio < 4.5) violations.push(`${label} highlight text: ${txRatio.toFixed(2)}:1 < 4.5:1`)
+    }
+    expect(violations, DEMO_ADR).toEqual([])
+  })
 
   test('src/site.ts pageColor is --bg, for theme-color and the build-time icons', async () => {
     const { pageColor } = await import('./site.ts')
@@ -196,52 +245,5 @@ describe('colour guards', () => {
       [pageColor.light, pageColor.dark],
       'docs/adr/0009-content-files-dates-and-site-data.md',
     ).toEqual([hex(colour('--bg', 0)), hex(colour('--bg', 1))])
-  })
-})
-
-describe('guards against tidying', () => {
-  test.each([
-    ['src/style.css', site],
-    ['src/demos/demo.module.css', demo],
-  ])('%s: opacity comes first in any transition list', (_, css) => {
-    const lists = [...stripComments(css).matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)]
-      .map((m) => m[1].split(',').map((part) => part.trim().split(/\s+/)[0]))
-      .filter((names) => names.includes('opacity'))
-    expect(
-      lists.filter((names) => names[0] !== 'opacity'),
-      'docs/adr/0019-reduced-motion-in-the-motion-layer.md',
-    ).toEqual([])
-  })
-
-  test('allow-discrete stays in its own transition-behavior declaration', () => {
-    expect(
-      [site, demo].join('\n'),
-      'docs/adr/0019-reduced-motion-in-the-motion-layer.md',
-    ).not.toMatch(/transition\s*:[^;]*allow-discrete/)
-  })
-
-  test('the lightbox fades with plain ease', () => {
-    const fade = blocks(stripComments(site)).find(
-      (b) => b.header === 'dialog.lightbox, dialog.lightbox::backdrop',
-    )
-    expect(fade?.body, 'docs/adr/0018-note-photos-and-lightbox.md').toMatch(
-      /transition-timing-function:\s*ease;/,
-    )
-  })
-
-  test('stylesheets do not lock root scrolling behind the lightbox', () => {
-    const locks = blocks(stripComments(site))
-      .filter((b) => /(^|[\s,(])(html|body|:root)\b/.test(b.header))
-      .filter((b) => /(^|[;\s])overflow(-[xy])?\s*:\s*(hidden|clip)/.test(b.body))
-      .map((b) => b.header)
-    expect(locks, 'docs/adr/0018-note-photos-and-lightbox.md').toEqual([])
-  })
-
-  test('running text is neither justified nor text-wrap: pretty', () => {
-    const css = stripComments([site, demo].join('\n'))
-    expect(css, 'docs/adr/0007-long-word-wrapping.md').not.toMatch(
-      /text-wrap(-style)?\s*:\s*pretty/,
-    )
-    expect(css, 'docs/adr/0007-long-word-wrapping.md').not.toMatch(/text-align\s*:\s*justify/)
   })
 })

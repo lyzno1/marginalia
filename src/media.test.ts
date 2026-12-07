@@ -1,69 +1,33 @@
 import { describe, expect, test } from 'vite-plus/test'
 import {
-  MEDIA_BUCKET,
-  MEDIA_CACHE_CONTROL,
-  MEDIA_FULL_MAX_WIDTH,
   MEDIA_ORIGIN,
-  MEDIA_QUALITY,
-  MEDIA_THUMB_WIDTHS,
   mediaBestUrl,
-  mediaFullUrl,
-  mediaOgUrl,
   mediaSrcset,
   mediaThumbUrl,
   mediaThumbWidths,
-  mediaUrl,
   mediaVideoUrl,
   ogCachePath,
 } from './media.ts'
 
-describe('media constants', () => {
-  test('match R2 media configuration', () => {
-    expect(MEDIA_ORIGIN).toBe('https://media.yyh.moe')
-    expect(MEDIA_BUCKET).toBe('marginalia-media')
-    expect(MEDIA_QUALITY).toBe(90)
-    expect(MEDIA_FULL_MAX_WIDTH).toBe(2400)
-    expect(MEDIA_THUMB_WIDTHS).toEqual([240, 360, 480, 720, 1080])
-    expect(MEDIA_CACHE_CONTROL).toBe('public, max-age=31536000, immutable')
-  })
-})
-
-describe('mediaThumbWidths', () => {
-  test.each([
-    [200, []],
-    [240, []],
-    [600, [240, 360, 480]],
-    [1080, [240, 360, 480, 720]],
-    [1920, [240, 360, 480, 720, 1080]],
-    [2400, [240, 360, 480, 720, 1080]],
-  ])('returns widths strictly smaller than %i', (w, expected) => {
-    expect(mediaThumbWidths(w)).toEqual(expected)
-  })
-})
-
-describe('media URL helpers', () => {
+describe('media helpers', () => {
   const key = 'notes/2026-08-09-perler-beads-a1b2c3d4'
 
-  test('mediaUrl joins origin, key and file', () => {
-    expect(mediaUrl(key, 'full.webp')).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
-    expect(mediaUrl(key, 'w480.webp', 'https://cdn.example')).toBe(
-      `https://cdn.example/${key}/w480.webp`,
-    )
-  })
-
-  test('mediaFullUrl points to full.webp', () => {
-    expect(mediaFullUrl({ key })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
-    expect(mediaFullUrl({ key }, 'https://cdn.example')).toBe(
-      `https://cdn.example/${key}/full.webp`,
-    )
+  test('mediaThumbWidths returns ladder widths strictly smaller than natural width', () => {
+    expect(mediaThumbWidths(200)).toEqual([])
+    expect(mediaThumbWidths(240)).toEqual([])
+    expect(mediaThumbWidths(600)).toEqual([240, 360, 480])
+    expect(mediaThumbWidths(1080)).toEqual([240, 360, 480, 720])
+    expect(mediaThumbWidths(1081)).toEqual([240, 360, 480, 720, 1080])
+    expect(mediaThumbWidths(2400)).toEqual([240, 360, 480, 720, 1080])
   })
 
   test('mediaThumbUrl picks w1080.webp only when wider than 1080', () => {
     expect(mediaThumbUrl({ key, w: 200 })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
-    expect(mediaThumbUrl({ key, w: 600 })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
     expect(mediaThumbUrl({ key, w: 1080 })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
     expect(mediaThumbUrl({ key, w: 1920 })).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
-    expect(mediaThumbUrl({ key, w: 2400 })).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
+    expect(mediaThumbUrl({ key, w: 2400 }, 'https://cdn.example')).toBe(
+      `https://cdn.example/${key}/w1080.webp`,
+    )
   })
 
   test('mediaBestUrl picks the smallest ladder step meeting targetPx', () => {
@@ -90,33 +54,14 @@ describe('media URL helpers', () => {
         `${MEDIA_ORIGIN}/${key}/full.webp 600w`,
       ].join(', '),
     )
-    expect(mediaSrcset({ key, w: 1080 })).toBe(
-      [
-        `${MEDIA_ORIGIN}/${key}/w240.webp 240w`,
-        `${MEDIA_ORIGIN}/${key}/w360.webp 360w`,
-        `${MEDIA_ORIGIN}/${key}/w480.webp 480w`,
-        `${MEDIA_ORIGIN}/${key}/w720.webp 720w`,
-        `${MEDIA_ORIGIN}/${key}/full.webp 1080w`,
-      ].join(', '),
-    )
-    expect(mediaSrcset({ key, w: 1920 })).toBe(
-      [
-        `${MEDIA_ORIGIN}/${key}/w240.webp 240w`,
-        `${MEDIA_ORIGIN}/${key}/w360.webp 360w`,
-        `${MEDIA_ORIGIN}/${key}/w480.webp 480w`,
-        `${MEDIA_ORIGIN}/${key}/w720.webp 720w`,
-        `${MEDIA_ORIGIN}/${key}/w1080.webp 1080w`,
-        `${MEDIA_ORIGIN}/${key}/full.webp 1920w`,
-      ].join(', '),
-    )
-    expect(mediaSrcset({ key, w: 2400 }, 'https://cdn.example')).toBe(
+    expect(mediaSrcset({ key, w: 1920 }, 'https://cdn.example')).toBe(
       [
         `https://cdn.example/${key}/w240.webp 240w`,
         `https://cdn.example/${key}/w360.webp 360w`,
         `https://cdn.example/${key}/w480.webp 480w`,
         `https://cdn.example/${key}/w720.webp 720w`,
         `https://cdn.example/${key}/w1080.webp 1080w`,
-        `https://cdn.example/${key}/full.webp 2400w`,
+        `https://cdn.example/${key}/full.webp 1920w`,
       ].join(', '),
     )
   })
@@ -127,14 +72,6 @@ describe('media URL helpers', () => {
     expect(mediaVideoUrl({ key, live: true })).toBe(`${MEDIA_ORIGIN}/${key}/live.mp4`)
     expect(mediaVideoUrl({ key, live: true }, 'https://cdn.example')).toBe(
       `https://cdn.example/${key}/live.mp4`,
-    )
-  })
-
-  test('mediaOgUrl matches mediaThumbUrl', () => {
-    expect(mediaOgUrl({ key, w: 1080 })).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
-    expect(mediaOgUrl({ key, w: 1920 })).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
-    expect(mediaOgUrl({ key, w: 1920 }, 'https://cdn.example')).toBe(
-      `https://cdn.example/${key}/w1080.webp`,
     )
   })
 

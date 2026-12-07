@@ -8,7 +8,7 @@ The RSS endpoint has to render collection entries, including `.mdx` posts with R
 
 ## Decision
 
-- A post goes into the feed in full, rendered the way its page renders it, demos included (which is why the React renderer is loaded), then cut down by `forFeed()`. The Astro Container API (`experimental_AstroContainer`) is how an endpoint renders an entry's `<Content />`.
+- A post goes into the feed in full, rendered the way its page renders it, demos included (which is why the React renderer is loaded), then cut down by `forFeed()`. The Astro Container API (`experimental_AstroContainer`) is how an endpoint renders an entry's `<Content />`. When a post grew from notes (`from`), the same "由这条碎念写成" / "由这几条碎念写成" list shown on the post page and in `postMarkdown` ([0029](0029-llms-markdown-endpoints.md)) is appended as an `<h2>` and `<ul>` of the source notes' bodies, links, images and timestamp links.
 - Items are newest first, so `lastBuildDate` is the first item's time.
 - An `atom:link rel="self"` is included because the W3C feed validator asks for it.
 - Notes get a `description` (an 80-character excerpt) ahead of `content:encoded`, because feed readers want one (W3C validator).
@@ -29,6 +29,6 @@ The Container API is experimental and may change between Astro versions. Droppin
 
 - `src/pages/rss.xml.ts`: `container`, `GET`
 - `src/media.ts`: `mediaFullUrl`
-- `src/exports/feed.ts`: `DROP`, `MARK`, `plainDiff`, `demoNote`, `forFeed`
+- `src/exports/feed.ts`, `src/exports/feed.test.ts`: `DROP`, `MARK`, `plainDiff`, `demoNote`, `forFeed`
 - `src/markdown/diff.mjs`, `src/markdown/code-block.mjs`
 - `src/site.ts`: `utcOffset`

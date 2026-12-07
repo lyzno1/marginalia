@@ -26,11 +26,11 @@ Small icon buttons and one-line text links must be easy to hit (WCAG 2.5.8 asks 
 
 Removing the touchstart listener makes every press state on iOS nearly invisible; making it non-passive delays scrolling. Removing the coarse-pointer pseudo-elements shrinks touch targets below 44px. Replacing `min-*-size` with fixed sizes lets content shrink the copy button below 24px.
 
-Guarded by `src/platform.test.ts`: "every page registers a touchstart listener on body". Guarded by `src/style.test.ts`: "every :hover is gated by (hover: hover) and (pointer: fine)" and "every rule with :hover also defines :active".
+Marked by an `ADR-0006` comment in `src/layouts/Base.astro`. Guarded by `src/style.test.ts`: "every :hover is gated by (hover: hover) and (pointer: fine)" and "every rule with :hover also defines :active".
 
 ## Where
 
 - `src/layouts/Base.astro`: `touch` in the frontmatter and its `<script is:inline>` at the top of `<body>`
 - `src/style.css`: `html`, `a, button`, `button`, `.card-links`, `.card-links a`, `.code-copy`, `.lightbox-btn`, `.back`
 - `src/demos/demo.module.css`: `.Button`, `.IconButton`, `.Item`
-- `src/style.test.ts`, `src/platform.test.ts`
+- `src/style.test.ts`

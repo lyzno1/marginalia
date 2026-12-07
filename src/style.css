@@ -509,6 +509,7 @@
     opacity: 0;
     transition-property: opacity, display, overlay;
     transition-duration: 200ms;
+    /* ADR-0018: plain ease because --ease cuts on WebKit */
     transition-timing-function: ease;
     transition-behavior: allow-discrete;
   }

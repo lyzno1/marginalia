@@ -11,22 +11,18 @@ import {
   slugify,
 } from './media.ts'
 
-describe('slugify', () => {
-  test.each([
-    ['2026-08-09-perler-beads', '2026-08-09-perler-beads'],
-    ['IMG_4821', 'img-4821'],
-    ['  Hello___World!!  ', 'hello-world'],
-    ['a--b---c', 'a-b-c'],
-    ['中文照片', 'photo'],
-    ['---', 'photo'],
-    ['', 'photo'],
-  ])('normalizes %j to %j', (input, expected) => {
-    expect(slugify(input)).toBe(expected)
+describe('slugify and buildKey', () => {
+  test('slugify normalizes ASCII names and falls back to photo', () => {
+    expect(slugify('2026-08-09-perler-beads')).toBe('2026-08-09-perler-beads')
+    expect(slugify('IMG_4821')).toBe('img-4821')
+    expect(slugify('  Hello___World!!  ')).toBe('hello-world')
+    expect(slugify('a--b---c')).toBe('a-b-c')
+    expect(slugify('中文照片')).toBe('photo')
+    expect(slugify('---')).toBe('photo')
+    expect(slugify('')).toBe('photo')
   })
-})
 
-describe('buildKey', () => {
-  test('hashes buffers into deterministic prefix/slug-hash8 key', () => {
+  test('buildKey hashes buffers into deterministic prefix/slug-hash8 key', () => {
     const bufA = new Uint8Array([1, 2, 3, 4])
     const bufB = new Uint8Array([5, 6, 7, 8])
     const key1 = buildKey('notes', 'IMG_0001', [bufA])
@@ -41,10 +37,18 @@ describe('buildKey', () => {
 })
 
 describe('parseArgs', () => {
-  test('parses single photo with defaults', () => {
+  test('parses single photo with defaults and multiple photos with --no-live', () => {
     expect(parseArgs(['photo.jpg'])).toEqual({
       photos: ['photo.jpg'],
       noLive: false,
+      alt: '',
+      dryRun: false,
+      prefix: 'notes',
+      help: false,
+    })
+    expect(parseArgs(['a.jpg', 'b.png', '--no-live'])).toEqual({
+      photos: ['a.jpg', 'b.png'],
+      noLive: true,
       alt: '',
       dryRun: false,
       prefix: 'notes',
@@ -76,7 +80,7 @@ describe('parseArgs', () => {
     })
   })
 
-  test('allows --help without photos and strips leading pnpm -- separator', () => {
+  test('handles --help, leading pnpm -- separator, and positional-only -- separator', () => {
     expect(parseArgs(['--help']).help).toBe(true)
     expect(parseArgs(['-h']).help).toBe(true)
     expect(parseArgs(['--', '--help']).help).toBe(true)
@@ -88,31 +92,37 @@ describe('parseArgs', () => {
       prefix: 'notes',
       help: false,
     })
-  })
-
-  test('allows multiple photos with --no-live', () => {
-    expect(parseArgs(['a.jpg', 'b.png', '--no-live'])).toEqual({
-      photos: ['a.jpg', 'b.png'],
-      noLive: true,
+    expect(parseArgs(['photo.jpg', '--', '--dry-run'])).toEqual({
+      photos: ['photo.jpg', '--dry-run'],
+      noLive: false,
       alt: '',
       dryRun: false,
       prefix: 'notes',
       help: false,
     })
+    expect(parseArgs(['--', '--', '-photo.jpg']).photos).toEqual(['-photo.jpg'])
   })
 
-  test.each([
-    [[], /At least one photo/],
-    [['a.jpg', 'b.jpg', '--live', 'a.mov'], /--live can only be used with a single photo/],
-    [['a.jpg', 'b.jpg', '--slug', 'dup'], /--slug can only be used with a single photo/],
-    [['a.jpg', '--live', 'a.mov', '--no-live'], /Cannot combine --live and --no-live/],
-    [['a.jpg', '--unknown'], /Unknown option/],
-    [['a.jpg', '--alt'], /Missing value/],
-    [['a.jpg', '--alt', '--dry-run'], /Missing value for --alt/],
-    [['a.jpg', '--slug', '--help'], /Missing value for --slug/],
-    [['a.jpg', '--prefix', 'Bad Prefix!'], /Invalid --prefix/],
-  ])('rejects invalid args %j', (argv, pattern) => {
-    expect(() => parseArgs(argv)).toThrow(pattern)
+  test('rejects missing photo paths, unknown options, and missing flag values', () => {
+    expect(() => parseArgs([])).toThrow(/At least one photo/)
+    expect(() => parseArgs(['a.jpg', '--unknown'])).toThrow(/Unknown option/)
+    expect(() => parseArgs(['a.jpg', '-x'])).toThrow(/Unknown option/)
+    expect(() => parseArgs(['a.jpg', '--alt'])).toThrow(/Missing value/)
+    expect(() => parseArgs(['a.jpg', '--alt', '--dry-run'])).toThrow(/Missing value for --alt/)
+    expect(() => parseArgs(['a.jpg', '--slug', '--help'])).toThrow(/Missing value for --slug/)
+  })
+
+  test('rejects conflicting option combos and invalid prefix', () => {
+    expect(() => parseArgs(['a.jpg', 'b.jpg', '--live', 'a.mov'])).toThrow(
+      /--live can only be used with a single photo/,
+    )
+    expect(() => parseArgs(['a.jpg', 'b.jpg', '--slug', 'dup'])).toThrow(
+      /--slug can only be used with a single photo/,
+    )
+    expect(() => parseArgs(['a.jpg', '--live', 'a.mov', '--no-live'])).toThrow(
+      /Cannot combine --live and --no-live/,
+    )
+    expect(() => parseArgs(['a.jpg', '--prefix', 'Bad Prefix!'])).toThrow(/Invalid --prefix/)
   })
 })
 
@@ -128,37 +138,43 @@ describe('findSiblingVideo', () => {
     while (dirs.length > 0) rmSync(dirs.pop()!, { recursive: true, force: true })
   })
 
-  test('finds sibling .MOV video matching photo stem', () => {
-    const dir = makeDir()
-    const photo = join(dir, 'IMG_1001.HEIC')
-    const video = join(dir, 'IMG_1001.MOV')
+  test('prefers .mov over .mp4 and falls back to .mp4', () => {
+    const bothDir = makeDir()
+    const photoA = join(bothDir, 'IMG_1001.HEIC')
+    const mov = join(bothDir, 'IMG_1001.MOV')
+    writeFileSync(photoA, '')
+    writeFileSync(mov, '')
+    writeFileSync(join(bothDir, 'IMG_1001.mp4'), '')
+    expect(findSiblingVideo(photoA)).toBe(mov)
+
+    const mp4Dir = makeDir()
+    const photoB = join(mp4Dir, 'clip.jpg')
+    const mp4 = join(mp4Dir, 'clip.mp4')
+    writeFileSync(photoB, '')
+    writeFileSync(mp4, '')
+    expect(findSiblingVideo(photoB)).toBe(mp4)
+  })
+
+  test('matches stems case-insensitively and returns undefined when absent', () => {
+    const ciDir = makeDir()
+    const photo = join(ciDir, 'Clip_01.jpg')
+    const video = join(ciDir, 'CLIP_01.mov')
     writeFileSync(photo, '')
     writeFileSync(video, '')
     expect(findSiblingVideo(photo)).toBe(video)
-  })
 
-  test('finds sibling .mp4 video when no .mov exists', () => {
-    const dir = makeDir()
-    const photo = join(dir, 'clip.jpg')
-    const video = join(dir, 'clip.mp4')
-    writeFileSync(photo, '')
-    writeFileSync(video, '')
-    expect(findSiblingVideo(photo)).toBe(video)
-  })
-
-  test('returns undefined when no sibling video exists', () => {
-    const dir = makeDir()
-    const photo = join(dir, 'still.png')
-    writeFileSync(photo, '')
-    writeFileSync(join(dir, 'other.mov'), '')
-    expect(findSiblingVideo(photo)).toBeUndefined()
+    const noneDir = makeDir()
+    const still = join(noneDir, 'still.png')
+    writeFileSync(still, '')
+    writeFileSync(join(noneDir, 'other.mov'), '')
+    expect(findSiblingVideo(still)).toBeUndefined()
   })
 })
 
 describe('formatYaml', () => {
-  test('formats static and live photo entries', () => {
+  test('formats static, live, and quote-containing alt entries', () => {
     const yaml = formatYaml([
-      { key: 'notes/perler-a1b2c3d4', w: 1920, h: 1440, alt: '拼豆作品' },
+      { key: 'notes/perler-a1b2c3d4', w: 1920, h: 1440, alt: '写着 "hello" 的拼豆' },
       { key: 'notes/sunset-deadbeef', w: 2400, h: 1800, alt: '', live: true },
     ])
     expect(yaml).toBe(
@@ -167,7 +183,7 @@ describe('formatYaml', () => {
         '  - key: notes/perler-a1b2c3d4',
         '    w: 1920',
         '    h: 1440',
-        '    alt: "拼豆作品"',
+        '    alt: "写着 \\"hello\\" 的拼豆"',
         '  - key: notes/sunset-deadbeef',
         '    w: 2400',
         '    h: 1800',

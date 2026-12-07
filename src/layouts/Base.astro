@@ -83,6 +83,7 @@ const speculation = JSON.stringify({
   prefetch: [{ where: pages, eagerness: 'eager' }],
   prerender: [{ where: pages, eagerness: 'moderate' }],
 })
+// ADR-0006: passive touchstart listener makes iOS Safari fire :active
 const touch = "document.body.addEventListener('touchstart', () => {}, { passive: true })"
 for (const script of [transitions, speculation, touch]) {
   Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(script).digest('base64')}`)

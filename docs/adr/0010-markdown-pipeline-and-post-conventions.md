@@ -27,8 +27,8 @@ Switching to Sätteri drops the conventions. Removing the explicit `rehypeHeadin
 ## Where
 
 - `astro.config.mjs`: `PLAIN`, `integrations`, `markdown.shikiConfig` (`marginalia-site-colours`), `markdown.processor`
-- `src/markdown/remark-blocks.mjs`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
-- `src/markdown/rehype-heading-links.mjs`: `rehypeHeadingLinks`
+- `src/markdown/remark-blocks.mjs`, `src/markdown/remark-blocks.test.ts`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
+- `src/markdown/rehype-heading-links.mjs`, `src/markdown/rehype-heading-links.test.ts`: `rehypeHeadingLinks`
 - `src/content.config.ts`: `posts`
 - `src/style.css`: `.astro-code span[style]`, `.code-pair`, `.links`, `.media`, the inline code, blockquote and list rules under `:is(.prose, .entry, .note, .sources li)`, `.sources` items
 - `CONTENT.md`
