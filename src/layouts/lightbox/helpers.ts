@@ -1,4 +1,4 @@
-import { MEDIA_TALL_RATIO } from '../media'
+import { MEDIA_TALL_RATIO } from '../../media'
 
 export interface ZoomState {
   tall: boolean

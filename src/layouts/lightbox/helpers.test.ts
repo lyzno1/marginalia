@@ -9,7 +9,7 @@ import {
   isImageReady,
   mediaUrlWidth,
   targetMediaPixels,
-} from './lightbox-helpers.ts'
+} from './helpers'
 
 describe('fitFrameWidth', () => {
   test('matches CSS min(w, photoW, photoMax * w / h)', () => {
@@ -26,6 +26,8 @@ describe('targetMediaPixels', () => {
     expect(targetMediaPixels(358, 2)).toBe(716)
     expect(targetMediaPixels(358, 4)).toBe(1074)
     expect(targetMediaPixels(358, 0.5)).toBe(358)
+    expect(targetMediaPixels(358, Number.NaN)).toBe(358)
+    expect(targetMediaPixels(358, -2)).toBe(358)
     expect(targetMediaPixels(0, 2)).toBe(0)
   })
 })
@@ -33,6 +35,7 @@ describe('targetMediaPixels', () => {
 describe('mediaUrlWidth', () => {
   test('extracts ladder width and falls back to naturalW for full.webp', () => {
     expect(mediaUrlWidth('https://media.yyh.moe/notes/a/w720.webp', 2400)).toBe(720)
+    expect(mediaUrlWidth('https://media.yyh.moe/notes/a/w720.webp?v=1', 2400)).toBe(720)
     expect(mediaUrlWidth('https://media.yyh.moe/notes/a/w1080.webp', 2400)).toBe(1080)
     expect(mediaUrlWidth('https://media.yyh.moe/notes/a/full.webp', 2400)).toBe(2400)
   })
