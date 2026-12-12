@@ -26,7 +26,7 @@ export default defineConfig({
       directives: [
         "default-src 'self'",
         "img-src 'self' data: https://media.yyh.moe",
-        "media-src 'self' https://media.yyh.moe",
+        "media-src 'self' https://media.yyh.moe https://audio-ssl.itunes.apple.com",
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",

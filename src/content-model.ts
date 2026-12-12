@@ -1,4 +1,5 @@
 import { plainText } from './markdown/plain-text'
+import { musicLabel, type MusicTrack } from './music/music.mjs'
 import { site } from './site'
 
 export type NoteLink = string | { url: string; title: string }
@@ -9,6 +10,7 @@ export interface NoteEntry {
   data: {
     reply_to?: string
     links?: NoteLink[]
+    music?: MusicTrack
   }
 }
 
@@ -88,7 +90,7 @@ export const RESERVED_NAMES = [
   'llms-full.txt',
 ]
 
-const FENCE = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm
+const FENCE = /^[ ]{0,3}(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)^[ ]{0,3}\1[ \t]*$/gm
 const DEMO = /^[ \t]*<[A-Z]\w*Demo\b[^>]*\/>[ \t]*$/gm
 const JSX_LINE = /^[ \t]*<\/?[A-Z][\w.]*\b[^>]*>[ \t]*$/gm
 const ESM_LINE = /^(import|export)\s.*$/gm
@@ -98,8 +100,9 @@ export function readingMinutes(markdown: string) {
   let codeLines = 0
   const prose = markdown
     .replace(/^---\n[\s\S]*?\n---\n/, '')
-    .replace(FENCE, (_, _fence, code: string) => {
-      codeLines += code.split('\n').filter((l) => l.trim()).length
+    .replace(FENCE, (_, _fence, info: string, code: string) => {
+      const lang = info.trim().split(/\s+/)[0]
+      if (lang !== 'music') codeLines += code.split('\n').filter((l) => l.trim()).length
       return ''
     })
     .replace(ESM_LINE, '')
@@ -111,9 +114,13 @@ export function readingMinutes(markdown: string) {
   return Math.max(1, Math.round(seconds / 60))
 }
 
-export function excerpt(markdown: string, length = 24) {
+export function excerpt(markdown: string, length = 24, fallback = '一张图') {
   const text = plainText(markdown)
-  return text.length > length ? `${text.slice(0, length)}…` : text || '一张图'
+  return text.length > length ? `${text.slice(0, length)}…` : text || fallback
+}
+
+export function noteExcerpt(note: Pick<NoteEntry, 'body' | 'data'>, length = 24) {
+  return excerpt(note.body ?? '', length, note.data.music ? musicLabel(note.data.music) : '一张图')
 }
 
 export function linkCard(link: NoteLink) {

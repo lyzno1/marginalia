@@ -2,6 +2,7 @@ import type { Element, ElementContent, Root, RootContent } from 'hast'
 import { fromHtml } from 'hast-util-from-html'
 import { toHtml } from 'hast-util-to-html'
 import { toText } from 'hast-util-to-text'
+import { musicLabel } from '../music/music.mjs'
 
 const h = (tagName: string, properties: Element['properties'], children: ElementContent[]) =>
   ({ type: 'element', tagName, properties, children }) satisfies Element
@@ -46,6 +47,36 @@ const demoNote = (href: string) =>
     text('。'),
   ])
 
+function plainMusic(card: Element): Element[] {
+  const title = String(card.properties.dataTitle ?? '')
+  const artist = String(card.properties.dataArtist ?? '')
+  const album = card.properties.dataAlbum ? String(card.properties.dataAlbum) : ''
+  const coverUrl = String(card.properties.dataCoverUrl ?? '')
+  const links: { label: string; href: string }[] = []
+  for (const el of elements(card)) {
+    if (el.tagName !== 'a' || el.properties.dataSearch !== undefined) continue
+    const href = typeof el.properties.href === 'string' ? el.properties.href : ''
+    const label = toText(el).trim()
+    if (href && label) links.push({ label, href })
+  }
+  const out: Element[] = []
+  if (coverUrl) {
+    out.push(h('p', {}, [h('img', { src: coverUrl, alt: `${album || title} 专辑封面` }, [])]))
+  }
+  const summary: ElementContent[] = [
+    text(`${musicLabel({ title, artist })}${album ? `（${album}）` : ''}`),
+  ]
+  if (links.length > 0) {
+    summary.push(text(' — '))
+    links.forEach((l, i) => {
+      if (i > 0) summary.push(text(' · '))
+      summary.push(h('a', { href: l.href }, [text(l.label)]))
+    })
+  }
+  out.push(h('p', {}, summary))
+  return out
+}
+
 export function forFeed(html: string, { site, page }: { site: string; page: string }) {
   const tree = fromHtml(html, { fragment: true })
   const absolute = (node: Element, name: 'src' | 'href') => {
@@ -86,6 +117,10 @@ export function forFeed(html: string, { site, page }: { site: string; page: stri
       }
       if (node.tagName === 'figure' && hasClass(node, 'diff')) {
         out.push(plainDiff(node))
+        continue
+      }
+      if (node.tagName === 'div' && hasClass(node, 'music-card')) {
+        out.push(...plainMusic(node))
         continue
       }
       if (node.tagName === 'pre') plainPre(node)

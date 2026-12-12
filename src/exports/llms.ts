@@ -1,10 +1,11 @@
 import { render } from 'astro:content'
 import { site } from '../site'
+import { renderMusicMarkdown } from '../music/music.mjs'
 import { cleanMarkdown } from './clean-markdown'
 import {
-  excerpt,
   fullDate,
   linkCard,
+  noteExcerpt,
   noteHref,
   noteStamp,
   postHref,
@@ -49,9 +50,9 @@ export async function postMarkdown(
       const s = noteStamp(source.id)
       const url = new URL(noteHref(source.id), origin).href
       const text = cleanMarkdown(source.body ?? '', { origin, pageUrl: url }).replace(/\n+/g, ' ')
-      const { links, images } = noteExtras(source)
+      const { music, links, images } = noteExtras(source)
       parts.push(
-        `- ${fullDate(s)} ${s.time}（${url}）：${[text, ...links, ...images].filter(Boolean).join(' ')}`,
+        `- ${fullDate(s)} ${s.time}（${url}）：${[text, ...(music ? [music] : []), ...links, ...images].filter(Boolean).join(' ')}`,
       )
     }
   }
@@ -59,8 +60,9 @@ export async function postMarkdown(
   return `${parts.join('\n')}\n`
 }
 
-function noteExtras(note: Note): { links: string[]; images: string[] } {
+function noteExtras(note: Note): { music?: string; links: string[]; images: string[] } {
   return {
+    music: note.data.music ? renderMusicMarkdown(note.data.music) : undefined,
     links: note.data.links.map((link) => {
       const card = linkCard(link)
       return `[${card.title}](${card.url})`
@@ -94,7 +96,8 @@ export function noteMarkdown(
   const body = cleanMarkdown(item.entry.body ?? '', { origin, pageUrl: url })
   if (body) lines.push('', body)
 
-  const { links, images } = noteExtras(item.entry)
+  const { music, links, images } = noteExtras(item.entry)
+  if (music) lines.push('', `- ${music}`)
   for (const link of links) lines.push('', `- ${link}`)
   for (const image of images) lines.push('', image)
 
@@ -129,7 +132,7 @@ export function llmsIndex(items: Item[], origin: URL): string {
     '## 站点资源',
     '',
     `- [全文合集 (llms-full.txt)](${abs('/llms-full.txt')}): 所有文章（${posts.length} 篇）和碎念（${notes.length} 条）的纯文本 Markdown 合集`,
-    `- [碎念](${abs('/notes/')}): 全部碎念，最近一条为「${notes[0] ? excerpt(notes[0].entry.body ?? '', 32) : ''}」`,
+    `- [碎念](${abs('/notes/')}): 全部碎念，最近一条为「${notes[0] ? noteExcerpt(notes[0].entry, 32) : ''}」`,
     `- [RSS 订阅](${abs('/rss.xml')}): 文章和碎念的全文订阅`,
   )
 

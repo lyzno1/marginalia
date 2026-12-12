@@ -26,6 +26,19 @@ images: # 可选，张数不限，用 vp run media 上传到 R2 后把输出的 
     h: 2400
     live: true #   实况图片（检测到同名 .mov/.mp4 或指定 --live 时自动带上）
     alt: 窗台上的猫
+music: # 可选，用 vp run music -- <歌曲链接> 生成 YAML 粘进来
+  title: 山海
+  artist: 草東沒有派對
+  album: 醜奴兒
+  cover:
+    key: music/a1b2c3d4
+    w: 600
+  source: spotify
+  apple_id: 1441234567
+  preview: https://audio-ssl.itunes.apple.com/...m4a
+  links:
+    spotify: https://open.spotify.com/track/...
+    apple: https://music.apple.com/tw/album/...
 ---
 
 决定了：不写正经文章，只记页边的东西。
@@ -35,6 +48,7 @@ images: # 可选，张数不限，用 vp run media 上传到 R2 后把输出的 
 - 正文就是 Markdown，一到三句为主，不设上限。
 - 不要标题、标签、分类、地点。
 - **配图与实况图片**：碎念的图存在 Cloudflare R2（`media.yyh.moe`），不放进仓库。用 `vp run media -- <图片路径>` 自动保留 Display P3 色彩、清掉 EXIF/GPS 并上传（同目录同名 `.mov`/`.mp4` 会自动识别为实况视频），把终端输出的 `images:` YAML 粘进来即可；其余参数见 `vp run media -- --help`。
+- **音乐卡片**：用 `vp run music -- <任意平台链接>` 解析元数据（支持 Spotify / YouTube Music / Apple Music / 网易云音乐 / QQ 音乐及短链）、匹配 Apple 30 秒试听并把封面上传到 R2，再把输出的 `music:` YAML 粘进来；文章里加 `--post` 输出 ` ```music ` 块。定期刷新失效试听地址用 `vp run music -- --refresh`。
 - `reply_to` 只写一条，而且只能是更早的。回的是哪条就写哪条，想接着上一条往下说就写上一条。比如 B 和 C 都写了 `reply_to: A`，B、C 是并排回复 A 的两条，不是 C 接着 B。
   - 碎念页（`/notes/`）和首页：回复的正文上方有一条可点击的引用条，显示被回复那条的原文摘录、日期（有图时附小缩略图），点进去跳到那一条。
   - 单条碎念的页：按时间从早到晚排列，上面依次是最早的那条一直到它回复的那条，用竖线连到最下面的当前条（前文里的图片和链接卡片以紧凑尺寸一并保留）。直接回复它的碎念在正文下方单独的“回复”区域展开一层（互不连线，有再下一层回复时附带条数链接）。当前条时间后面只写写成了哪篇文章。
@@ -69,6 +83,7 @@ from: [2026-11-18-2340, 2026-11-20-2205] # 只有由碎念写成的文章才写
 | 某一行末尾写 `// [!code highlight]`（CSS 里 `/* [!code highlight] */`） | 这一行铺一条浅底色，从框的左边到右边；注释本身不显示。单独一行写这句，高亮的是下一行；`[!code highlight:3]` 连下 3 行 |
 | 一段代码带 `id="…"`，后面同一段代码改过的版本带 `diff-from="…"`         | 前一段照常显示，后一段显示成 diff：删掉的行红底、加上的行绿底，没有行号，下面没有说明                                 |
 | 普通的 Markdown 表格                                                    | 和代码块一样的框，表头是框的标题栏；单元格不换行，表比正文栏宽时框里横向滚动；分隔行写 `--:` 的列靠右，数字列这样写   |
+| ` ```music ` 代码块                                                     | 音乐分享卡片，YAML 字段与碎念的 `music:` 相同，由 `vp run music -- <链接> --post` 生成                                |
 
 - 代码块用 Shiki 配 Pierre 的浅色、深色主题高亮，跟着系统深浅色切换；底色和边框还是网站的灰。彩色只出现在代码块里。
 - 代码块在手机上也留在正文这一栏里，有边框和圆角。字号 15px、行高 23px，手机上 13px、20px；diff 一样。

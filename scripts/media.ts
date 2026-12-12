@@ -225,7 +225,7 @@ function convertHeifToPng(inputPath: string, outPng: string): string {
   }
 }
 
-async function encodeWebp(source: string, width: number) {
+async function encodeWebp(source: string | Buffer, width: number) {
   return sharp(source)
     .rotate()
     .keepIccProfile()
@@ -351,6 +351,60 @@ interface ProcessedVariant {
   filename: string
   contentType: string
   data: Buffer
+}
+
+export async function uploadImageBuffer(
+  source: Buffer,
+  { key, dryRun = false, square = false }: { key: string; dryRun?: boolean; square?: boolean },
+): Promise<{ key: string; w: number; h: number }> {
+  const workDir = mkdtempSync(join(tmpdir(), 'marginalia-media-'))
+  try {
+    let input = source
+    if (square) {
+      const meta = await sharp(source).rotate().metadata()
+      if (meta.width && meta.height && meta.width !== meta.height) {
+        const side = Math.min(meta.width, meta.height)
+        input = await sharp(source)
+          .rotate()
+          .keepIccProfile()
+          .resize({ width: side, height: side, fit: 'cover', position: 'centre' })
+          .toBuffer()
+      }
+    }
+    const fullResult = await encodeWebp(input, MEDIA_FULL_MAX_WIDTH)
+    const w = fullResult.info.width
+    const h = fullResult.info.height
+    const fullMeta = await sharp(fullResult.data).metadata()
+    if (fullMeta.exif || fullMeta.xmp || fullMeta.iptc) {
+      throw new Error(`Refusing to upload ${key}: metadata was not stripped`)
+    }
+    const thumbWidths = mediaThumbWidths(w)
+    const thumbs = await Promise.all(
+      thumbWidths.map(async (tw) => {
+        const { data } = await encodeWebp(input, tw)
+        return { filename: `w${tw}.webp`, contentType: 'image/webp', data }
+      }),
+    )
+    const variants: ProcessedVariant[] = [
+      { filename: 'full.webp', contentType: 'image/webp', data: fullResult.data },
+      ...thumbs,
+    ]
+    if (!dryRun) {
+      for (const variant of variants) {
+        const outPath = join(workDir, variant.filename)
+        writeFileSync(outPath, variant.data)
+        uploadObject(key, variant.filename, outPath, variant.contentType)
+      }
+      const ogFile = w > 1080 ? 'w1080.webp' : 'full.webp'
+      const ogBuf = variants.find((v) => v.filename === ogFile)!.data
+      const cachePath = join(REPO_ROOT, ogCachePath(key))
+      mkdirSync(dirname(cachePath), { recursive: true })
+      writeFileSync(cachePath, ogBuf)
+    }
+    return { key, w, h }
+  } finally {
+    rmSync(workDir, { recursive: true, force: true })
+  }
 }
 
 async function processPhoto(photoArg: string, opts: CliOptions): Promise<NoteMedia> {

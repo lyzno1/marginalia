@@ -6,7 +6,7 @@ import Pager from '../../layouts/Pager.astro'
 import { site } from '../../site'
 import { ogUrl } from '../../og/url'
 import Relations from '../../notes/Relations.astro'
-import { excerpt, loadSite, noteHref, noteStamp, shortDate, type Item } from '../../content'
+import { loadSite, noteExcerpt, noteHref, noteStamp, shortDate, type Item } from '../../content'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -19,15 +19,31 @@ const { Content } = await render(item.entry)
 const ancestors = ancestorsOf(item.id).toReversed()
 const replies = childrenOf(item.id)
 const post = postOf(item.id)
-const hasMedia =
+const hasGallery =
   item.entry.data.images.length > 0 ||
   ancestors.some((id) => noteById.get(id)!.data.images.length > 0) ||
   replies.some((id) => noteById.get(id)!.data.images.length > 0)
+const hasMusic =
+  !!item.entry.data.music ||
+  ancestors.some((id) => !!noteById.get(id)!.data.music) ||
+  replies.some((id) => !!noteById.get(id)!.data.music)
+const hasMedia = hasGallery || hasMusic
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
-const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: excerpt(n.entry.body ?? '') }
+const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: noteExcerpt(n.entry) }
+const titleText = noteExcerpt(item.entry)
+const descText = noteExcerpt(item.entry, 80)
+const altText = noteExcerpt(item.entry, 60)
+const ogMusic = item.entry.data.music
+  ? {
+      title: item.entry.data.music.title,
+      artist: item.entry.data.music.artist,
+      album: item.entry.data.music.album,
+      cover: item.entry.data.music.cover,
+    }
+  : null
 ---
-<Base title={`${excerpt(item.entry.body ?? '')} · ${site.name}`} heading={excerpt(item.entry.body ?? '')} description={excerpt(item.entry.body ?? '', 80)} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images))} ogImageAlt={excerpt(item.entry.body ?? '', 60)} preconnectMedia={hasMedia} lightbox={hasMedia}>
+<Base title={`${titleText} · ${site.name}`} heading={titleText} description={descText} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images), JSON.stringify(ogMusic))} ogImageAlt={altText} preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
   <nav class="crumbs" aria-label="位置">
     <ol role="list">
       <li><a class="back" href="/">{site.name}</a></li>
@@ -37,7 +53,7 @@ const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id
 
   <main>
     <article class="article note-page">
-      <h1 class="sr">{excerpt(item.entry.body ?? '')}</h1>
+      <h1 class="sr">{titleText}</h1>
       {ancestors.length > 0 ? (
         <ol class="sources thread" role="list" aria-label="相关碎念">
           {ancestors.map((id) => {

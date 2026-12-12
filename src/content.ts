@@ -10,6 +10,7 @@ export {
   isoOffset,
   linkCard,
   monthDay,
+  noteExcerpt,
   noteHref,
   noteStamp,
   postHref,

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { parseMusicYaml, renderMusicHtml } from '../music/music.mjs'
 import { attr } from './code-block.mjs'
 import { renderDiff } from './diff.mjs'
 
@@ -148,22 +150,49 @@ async function diffs(tree, file) {
       after: plain(node.value),
       lang: node.lang,
     })
-    const replacement = mdx
-      ? {
-          type: 'mdxJsxFlowElement',
-          name: 'Fragment',
-          attributes: [{ type: 'mdxJsxAttribute', name: 'set:html', value: html }],
-          children: [],
-        }
-      : { type: 'html', value: html }
-    parent.children[parent.children.indexOf(node)] = replacement
+    parent.children[parent.children.indexOf(node)] = rawHtmlNode(html, mdx)
   }
+}
+
+function rawHtmlNode(html, mdx) {
+  return mdx
+    ? {
+        type: 'mdxJsxFlowElement',
+        name: 'Fragment',
+        attributes: [{ type: 'mdxJsxAttribute', name: 'set:html', value: html }],
+        children: [],
+      }
+    : { type: 'html', value: html }
+}
+
+function musicBlocks(tree, file) {
+  const mdx = String(file.path ?? '').endsWith('.mdx')
+  const fileTag = file.path
+    ? createHash('sha256').update(String(file.path)).digest('hex').slice(0, 6)
+    : undefined
+  let index = 0
+  const visit = (parent) => {
+    const kids = parent.children
+    if (!kids) return
+    for (let i = 0; i < kids.length; i++) {
+      const node = kids[i]
+      if (node.type === 'code' && node.lang === 'music') {
+        const track = parseMusicYaml(node.value, file.path || 'music')
+        const id = fileTag ? `p-${fileTag}-${++index}` : undefined
+        kids[i] = rawHtmlNode(renderMusicHtml(track, { id }), mdx)
+        continue
+      }
+      visit(node)
+    }
+  }
+  visit(tree)
 }
 
 export function remarkBlocks() {
   return async (tree, file) => {
     walk(tree)
     inlineCode(tree)
+    musicBlocks(tree, file)
     await diffs(tree, file)
   }
 }

@@ -1,4 +1,5 @@
-const FENCE_OPEN = /^(`{3,}|~{3,})([^\n]*)$/
+import { isFenceClose, isFenceOpen, parseMusicYaml, renderMusicMarkdown } from '../music/music.mjs'
+
 const ESM_LINE = /^(import|export)\s.*$/
 const DEMO_LINE = /^[ \t]*<[A-Z]\w*Demo\b[^>]*\/>[ \t]*$/
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*$/
@@ -56,16 +57,26 @@ export function cleanMarkdown(
   const out: string[] = []
   let fenceChar = ''
   let fenceLen = 0
+  let musicLines: string[] | undefined
   let anchor = ''
   let headingIndex = 0
 
   for (const line of lines) {
     if (fenceChar) {
-      const close = new RegExp(`^${fenceChar}{${fenceLen},}[ \\t]*$`)
-      if (close.test(line)) {
+      if (isFenceClose(line, fenceChar, fenceLen)) {
         fenceChar = ''
         fenceLen = 0
-        out.push(line)
+        if (musicLines) {
+          const track = parseMusicYaml(musicLines.join('\n'), pageUrl)
+          out.push(renderMusicMarkdown(track))
+          musicLines = undefined
+        } else {
+          out.push(line)
+        }
+        continue
+      }
+      if (musicLines) {
+        musicLines.push(line)
         continue
       }
       if (STANDALONE_NOTATION.test(line)) continue
@@ -73,13 +84,17 @@ export function cleanMarkdown(
       continue
     }
 
-    const open = FENCE_OPEN.exec(line)
+    const open = isFenceOpen(line)
     if (open) {
-      fenceChar = open[1][0]
-      fenceLen = open[1].length
-      const { lang, label } = parseFenceMeta(open[2])
+      fenceChar = open.char
+      fenceLen = open.len
+      const { lang, label } = parseFenceMeta(open.info)
+      if (lang === 'music') {
+        musicLines = []
+        continue
+      }
       if (label) out.push(`**${label}**`, '')
-      out.push(`${open[1]}${lang}`)
+      out.push(`${open.marker}${lang}`)
       continue
     }
 
@@ -100,6 +115,11 @@ export function cleanMarkdown(
     }
 
     out.push(rewriteUrls(line.replaceAll('&nbsp;', ' '), origin))
+  }
+
+  if (musicLines) {
+    const track = parseMusicYaml(musicLines.join('\n'), pageUrl)
+    out.push(renderMusicMarkdown(track))
   }
 
   return out

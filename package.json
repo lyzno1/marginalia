@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "prepare": "vp config",
     "media": "node scripts/media.ts",
+    "music": "node scripts/music.ts",
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
@@ -39,7 +40,8 @@
     "sharp": "0.35.5",
     "takumi-js": "2.22.1",
     "vite-plus": "catalog:",
-    "wrangler": "4.167.0"
+    "wrangler": "4.167.0",
+    "yaml": "2.9.1"
   },
   "packageManager": "pnpm@12.23.0"
 }

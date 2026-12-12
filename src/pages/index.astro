@@ -22,16 +22,17 @@ const latest = rows(notes.slice(0, 3))
 const hasGallery = latest.some(
   (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
 )
+const hasMusic = latest.some((r) => r.item.kind === 'note' && !!r.item.entry.data.music)
 const hasMedia =
   hasGallery ||
-  latest.some(
-    (r) =>
-      r.item.kind === 'note' &&
-      !!r.item.entry.data.reply_to &&
-      (noteById.get(r.item.entry.data.reply_to)?.data.images.length ?? 0) > 0,
-  )
+  hasMusic ||
+  latest.some((r) => {
+    if (r.item.kind !== 'note' || !r.item.entry.data.reply_to) return false
+    const parent = noteById.get(r.item.entry.data.reply_to)
+    return !!parent && (parent.data.images.length > 0 || !!parent.data.music)
+  })
 ---
-<Base title={site.name} preconnectMedia={hasMedia} lightbox={hasGallery}>
+<Base title={site.name} preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
   <header class="card">
     <div class="card-head">
       <Image class="avatar" src={avatar} alt={`${site.name} 的头像`} width={56} height={56} densities={[1, 2, 3]} format="webp" priority />

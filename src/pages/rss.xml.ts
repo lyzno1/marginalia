@@ -7,10 +7,10 @@ import { loadRenderers } from 'astro:container'
 import { render } from 'astro:content'
 import { site } from '../site'
 import {
-  excerpt,
   fullDate,
   linkCard,
   loadSite,
+  noteExcerpt,
   noteHref,
   noteStamp,
   postHref,
@@ -18,6 +18,7 @@ import {
 } from '../content'
 import { forFeed } from '../exports/feed'
 import { mediaFullUrl } from '../media'
+import { renderMusicFeedHtml } from '../music/music.mjs'
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
@@ -36,10 +37,11 @@ export async function GET(context: APIContext) {
     const links = note.data.links
       .map(linkCard)
       .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
+    const music = note.data.music ? [renderMusicFeedHtml(note.data.music)] : []
     const images = note.data.images.map(
       (i) => `<p><img src="${escape(mediaFullUrl(i))}" alt="${escape(i.alt)}"></p>`,
     )
-    return [feedHtml(note.rendered?.html ?? '', path), ...links, ...images]
+    return [feedHtml(note.rendered?.html ?? '', path), ...music, ...links, ...images]
   }
   const posts = new Map(
     await Promise.all(
@@ -98,8 +100,8 @@ export async function GET(context: APIContext) {
           `<p>写成了文章《<a href="${escape(abs(postHref(post.id)))}">${escape(post.data.title)}</a>》</p>`,
       ].filter(Boolean)
       return {
-        title: excerpt(item.entry.body ?? ''),
-        description: excerpt(item.entry.body ?? '', 80),
+        title: noteExcerpt(item.entry),
+        description: noteExcerpt(item.entry, 80),
         link: noteHref(item.id),
         pubDate: toDate(item.stamp),
         content: [...noteParts(item.entry), ...relations].join(''),

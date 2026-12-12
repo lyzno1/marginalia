@@ -5,6 +5,7 @@ import Relations from './Relations.astro'
 import { loadSite, shortDate, noteHref, noteStamp, postHref, readingMinutes, type Row, type Stamp } from '../content'
 import { plainText } from '../markdown/plain-text'
 import { MEDIA_TALL_RATIO, mediaSrcset, mediaThumbUrl } from '../media'
+import { musicCoverMedia, musicLabel } from '../music/music.mjs'
 
 interface Props {
   rows: Row[]
@@ -27,7 +28,11 @@ const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : 
     const parentId = !isPost ? item.entry.data.reply_to : undefined
     const parent = parentId ? noteById.get(parentId) : undefined
     const parentStamp = parentId ? noteStamp(parentId) : undefined
-    const parentThumb = parent?.data.images[0]
+    const parentThumb =
+      parent?.data.images[0] ?? (parent?.data.music ? musicCoverMedia(parent.data.music) : undefined)
+    const parentText = parent
+      ? plainText(parent.body ?? '') || (parent.data.music ? musicLabel(parent.data.music) : '一张图')
+      : ''
     return (
       <article class:list={compact ? undefined : ['row', { 'is-post': isPost, 'has-year': !!row.date?.year, 'has-reply': !!parent, 'day-continues': !!rows[i + 1] && !rows[i + 1].date }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
         {!compact && row.date && (
@@ -53,7 +58,7 @@ const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : 
                 <a class="reply-ref" href={noteHref(parent.id)}>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reply" /></svg>
                   <span class="sr">回复 </span>
-                  <span class="reply-ref-text">{plainText(parent.body ?? '') || '一张图'}</span>
+                  <span class="reply-ref-text">{parentText}</span>
                   <time class="reply-ref-date" datetime={parentStamp.iso}>{shortDate(parentStamp)}</time>
                   {parentThumb && (
                     <span class="reply-ref-thumb" data-tall={parentThumb.h / parentThumb.w > MEDIA_TALL_RATIO || undefined}>

@@ -9,16 +9,17 @@ const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.
 const hasGallery = feed.some(
   (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
 )
+const hasMusic = feed.some((r) => r.item.kind === 'note' && !!r.item.entry.data.music)
 const hasMedia =
   hasGallery ||
-  feed.some(
-    (r) =>
-      r.item.kind === 'note' &&
-      !!r.item.entry.data.reply_to &&
-      (noteById.get(r.item.entry.data.reply_to)?.data.images.length ?? 0) > 0,
-  )
+  hasMusic ||
+  feed.some((r) => {
+    if (r.item.kind !== 'note' || !r.item.entry.data.reply_to) return false
+    const parent = noteById.get(r.item.entry.data.reply_to)
+    return !!parent && (parent.data.images.length > 0 || !!parent.data.music)
+  })
 ---
-<Base title={`碎念 · ${site.name}`} heading="碎念" preconnectMedia={hasMedia} lightbox={hasGallery}>
+<Base title={`碎念 · ${site.name}`} heading="碎念" preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
   <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>

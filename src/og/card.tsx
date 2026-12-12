@@ -314,17 +314,20 @@ export async function noteOgImage({
     const { width, height } = await image.metadata()
     image.extract({ left: 0, top: 0, width, height: Math.min(height, Math.round(width * 1.5)) })
   }
+  const maxW = 640
+  const maxH = OG.height - INSET * 2
   const { data, info } = await image
     .resize({
-      width: 640 * OG.scale,
-      height: (OG.height - INSET * 2) * OG.scale,
+      width: maxW * OG.scale,
+      height: maxH * OG.scale,
       fit: 'inside',
       withoutEnlargement: true,
     })
     .withIccProfile('srgb', { attach: false })
     .png()
     .toBuffer({ resolveWithObject: true })
-  const shown = { width: info.width / OG.scale, height: info.height / OG.scale }
+  const fit = Math.min(1, maxW / info.width, maxH / info.height)
+  const shown = { width: Math.round(info.width * fit), height: Math.round(info.height * fit) }
   const textWidth = OG.width - INSET * 2 - GAP - shown.width - (PAD - INSET)
 
   return renderCard(

@@ -82,6 +82,7 @@ export function createLiveController({
     )
       return
     const run = ++liveRun
+    if (!muted) window.dispatchEvent(new Event('marginalia:live-audio'))
     cancelFrame()
     delete frame.dataset.livePlaying
     video.hidden = false
