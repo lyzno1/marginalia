@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", "schedule:weekly", "group:allNonMajor", "group:vitePlus"],
+  "timezone": "Asia/Shanghai",
+  "dependencyDashboard": false,
+  "commitMessagePrefix": "[Deps]",
+  "commitMessageAction": "Update",
+  "automergeType": "branch",
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest", "pin"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
+      "automerge": true
+    }
+  ]
+}
