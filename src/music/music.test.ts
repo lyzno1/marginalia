@@ -172,7 +172,8 @@ describe('music HTML, RSS, Markdown, readingMinutes & excerpt', () => {
 
     const customId = renderMusicHtml(validateMusic(SAMPLE), { id: 'n-2026-12-12-1200-f' })
     expect(customId).toContain('popovertarget="music-menu-n-2026-12-12-1200-f"')
-    expect(customId).toContain('style="anchor-name:--m-n-2026-12-12-1200-f"')
+    expect(customId).toContain('id="music-menu-n-2026-12-12-1200-f"')
+    expect(customId).not.toContain('anchor-name')
 
     const withLongMusic = `${md}\n`.repeat(5)
     expect(readingMinutes(withLongMusic)).toBe(1)

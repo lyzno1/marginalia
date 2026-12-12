@@ -194,7 +194,6 @@ export function resetMusicIds() {
 export function renderMusicHtml(track, { compact = false, eager = false, id } = {}) {
   const token = id ? String(id).replace(/[^a-zA-Z0-9_-]/g, '-') : nextMusicId()
   const menuId = `music-menu-${token}`
-  const anchor = `--m-${token}`
   const cover = musicCoverMedia(track)
   const src = mediaThumbUrl(cover)
   const srcset = mediaSrcset(cover)
@@ -235,7 +234,7 @@ export function renderMusicHtml(track, { compact = false, eager = false, id } = 
   const actionHtml =
     entries.length === 1
       ? `<a class="music-trigger" href="${esc(entries[0].url)}" title="${esc(entries[0].label)}" aria-label="${esc(`${listen}，${entries[0].label}`)}">去听</a>`
-      : `<button type="button" class="music-trigger" popovertarget="${menuId}" aria-label="${esc(listen)}" style="anchor-name:${anchor}">去听<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></button><div id="${menuId}" class="music-menu" popover="auto" style="position-anchor:${anchor}"><ul class="music-menu-list" role="list">${entries
+      : `<button type="button" class="music-trigger" popovertarget="${menuId}" aria-label="${esc(listen)}">去听<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></button><div id="${menuId}" class="music-menu" popover="auto"><ul class="music-menu-list" role="list">${entries
           .map((entry) => `<li><a href="${esc(entry.url)}">${esc(entry.label)}</a></li>`)
           .join('')}</ul></div>`
 

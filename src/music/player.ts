@@ -297,6 +297,14 @@ export function initMusicPlayer(): void {
 
     let cleanupFallback: AbortController | undefined
 
+    const closeOnFocusLeave = (event: FocusEvent) => {
+      const next = event.relatedTarget
+      if (!(next instanceof Node) || next === trigger || menu.contains(next)) return
+      if (menu.matches(':popover-open')) menu.hidePopover()
+    }
+    trigger.addEventListener('focusout', closeOnFocusLeave)
+    menu.addEventListener('focusout', closeOnFocusLeave)
+
     const estimatedHeight = () => (coarsePointer.matches ? 230 : 170)
 
     const positionFallback = () => {
