@@ -22,7 +22,6 @@ export interface MusicPlatformEntry {
   id: MusicPlatformId
   label: string
   url: string
-  isSearch: boolean
 }
 
 export const MEDIA_KEY_RE: RegExp
@@ -30,7 +29,6 @@ export const APPLE_PREVIEW_ORIGIN: string
 export const PLATFORMS: readonly {
   id: MusicPlatformId
   label: string
-  search: (q: string) => string
 }[]
 
 export function validateMusic(raw: unknown, label?: string): MusicTrack

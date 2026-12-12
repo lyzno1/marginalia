@@ -277,7 +277,7 @@ export function initMusicPlayer(): void {
       if (card) startCard(card)
       return
     }
-    if (target.closest('.music-menu-list a') && activeCard) {
+    if (target.closest('.music-menu-list a, a.music-trigger') && activeCard) {
       resetActive()
     }
   })

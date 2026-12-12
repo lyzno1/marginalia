@@ -15,11 +15,23 @@ interface MdNode {
   children?: MdNode[]
 }
 
-const run = async (children: MdNode[], path = 'posts/sample.md') => {
+const run = async (children: MdNode[], path = 'posts/sample.md', cwd?: string) => {
   const tree: MdNode = { type: 'root', children }
-  await remarkBlocks()(tree, { path })
+  await remarkBlocks()(tree, { path, cwd })
   return tree.children!
 }
+
+const MUSIC_YAML = [
+  'title: 山海',
+  'artist: 草東沒有派對',
+  'cover:',
+  '  key: music/a1b2c3d4',
+  '  w: 600',
+  'source: spotify',
+  'links:',
+  '  spotify: https://open.spotify.com/track/123456',
+].join('\n')
+const musicFence = (): MdNode => ({ type: 'code', lang: 'music', value: MUSIC_YAML })
 
 describe('remarkBlocks', () => {
   test('turns standalone HTTP(S) link paragraphs into link cards and leaves mixed or non-HTTP paragraphs alone', async () => {
@@ -240,5 +252,24 @@ describe('remarkBlocks', () => {
     await expect(
       run([{ type: 'code', lang: 'ts', meta: 'diff-from="missing"', value: 'x' }], 'posts/bad.md'),
     ).rejects.toThrow(/posts\/bad\.md: diff-from="missing" names no code block with id="missing"/)
+  })
+
+  test('music block ids hash the path inside the project, so every machine builds the same HTML', async () => {
+    const [mine] = await run([musicFence()], '/Users/a/site/posts/x.md', '/Users/a/site')
+    const [ci] = await run([musicFence()], '/opt/build/repo/posts/x.md', '/opt/build/repo')
+    expect(mine.value).toBe(ci.value)
+  })
+
+  test('rejects music blocks inside quotes or lists, and in notes', async () => {
+    await expect(
+      run([{ type: 'blockquote', children: [musicFence()] }], 'posts/x.md'),
+    ).rejects.toThrow(/inside a quote or list/)
+    await expect(
+      run(
+        [{ type: 'list', children: [{ type: 'listItem', children: [musicFence()] }] }],
+        'posts/x.md',
+      ),
+    ).rejects.toThrow(/inside a quote or list/)
+    await expect(run([musicFence()], 'notes/2026-12-11-2330.md')).rejects.toThrow(/frontmatter/)
   })
 })

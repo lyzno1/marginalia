@@ -574,6 +574,179 @@ async function matchItunes(meta: {
   return []
 }
 
+const VERSION_RE =
+  /伴奏|消音|纯音乐|純音樂|翻唱|现场|現場|加速|降调|降調|升调|升調|\b(ktv|live|remix|dj|cover|inst|instrumental|karaoke|demo|sped up|slowed)\b/i
+
+export interface StoreCandidate {
+  id: string
+  title: string
+  artists: string[]
+  artistIds?: string[]
+  album?: string
+  durationSec?: number
+}
+
+export function selectStoreMatch(
+  candidates: StoreCandidate[],
+  query: {
+    titles: string[]
+    artists: string[]
+    artistIds?: string[]
+    durationSec?: number
+    album?: string
+  },
+): StoreCandidate | undefined {
+  const titles = new Set(query.titles.map(norm).filter(Boolean))
+  const sourceIsVersion = query.titles.some((t) => VERSION_RE.test(t))
+  const ids = new Set(query.artistIds ?? [])
+  const normAlbum = query.album ? norm(query.album) : ''
+  const kept = candidates.filter((c) => {
+    if (!sourceIsVersion && VERSION_RE.test(c.title)) return false
+    if (!titles.has(norm(c.title))) return false
+    const byId = c.artistIds?.some((id) => ids.has(id)) ?? false
+    const byName = query.artists.some((a) => c.artists.some((ca) => artistsMatch(a, ca)))
+    if (!byId && !byName) return false
+    if (query.durationSec !== undefined) {
+      if (c.durationSec === undefined) return false
+      if (Math.abs(c.durationSec - query.durationSec) > 3) return false
+    }
+    return true
+  })
+  const score = (c: StoreCandidate) => {
+    let s = 0
+    if (normAlbum && c.album && norm(c.album) === normAlbum) s += 100
+    if (c.album) s += 10
+    if (query.durationSec !== undefined && c.durationSec !== undefined) {
+      s -= Math.abs(c.durationSec - query.durationSec)
+    }
+    return s
+  }
+  const ranked = kept.toSorted((a, b) => score(b) - score(a))
+  if (ranked.length > 1 && score(ranked[0]) === score(ranked[1])) return undefined
+  return ranked[0]
+}
+
+async function neteasePost(params: Record<string, string>): Promise<unknown> {
+  const res = await fetch('https://music.163.com/api/search/get/web', {
+    method: 'POST',
+    headers: {
+      'User-Agent': DESKTOP_UA,
+      Referer: 'https://music.163.com/',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams(params),
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!res.ok) throw new Error(`NetEase search ${res.status}`)
+  return res.json()
+}
+
+async function neteaseArtists(artist: string): Promise<{ ids: string[]; names: string[] }> {
+  const json = (await neteasePost({ s: artist, type: '100', limit: '10', offset: '0' })) as {
+    result?: { artists?: { id: number; name: string; alias?: string[]; trans?: string }[] }
+  }
+  const ids: string[] = []
+  const names: string[] = []
+  for (const a of json.result?.artists ?? []) {
+    const all = [a.name, ...(a.alias ?? []), ...(a.trans ? [a.trans] : [])]
+    if (all.some((n) => artistsMatch(artist, n))) {
+      ids.push(String(a.id))
+      names.push(...all)
+    }
+  }
+  return { ids, names }
+}
+
+async function neteaseSongs(term: string): Promise<StoreCandidate[]> {
+  const json = (await neteasePost({ s: term, type: '1', limit: '30', offset: '0' })) as {
+    result?: {
+      songs?: {
+        id: number
+        name: string
+        artists: { id: number; name: string }[]
+        album?: { name?: string }
+        duration?: number
+      }[]
+    }
+  }
+  return (json.result?.songs ?? []).map((s) => ({
+    id: String(s.id),
+    title: s.name,
+    artists: s.artists.map((a) => a.name),
+    artistIds: s.artists.map((a) => String(a.id)),
+    album: s.album?.name || undefined,
+    durationSec: s.duration ? s.duration / 1000 : undefined,
+  }))
+}
+
+async function qqSongs(term: string): Promise<StoreCandidate[]> {
+  const params = new URLSearchParams({ w: term, format: 'json', n: '30', p: '1', cr: '1' })
+  const res = await fetch(`https://c.y.qq.com/soso/fcgi-bin/client_search_cp?${params}`, {
+    headers: { 'User-Agent': DESKTOP_UA, Referer: 'https://y.qq.com/' },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!res.ok) throw new Error(`QQ Music search ${res.status}`)
+  const json = (await res.json()) as {
+    data?: {
+      song?: {
+        list?: {
+          songmid: string
+          songname: string
+          singer?: { name: string }[]
+          albumname?: string
+          interval?: number
+        }[]
+      }
+    }
+  }
+  return (json.data?.song?.list ?? []).map((s) => ({
+    id: s.songmid,
+    title: s.songname,
+    artists: (s.singer ?? []).map((a) => a.name),
+    album: s.albumname || undefined,
+    durationSec: s.interval || undefined,
+  }))
+}
+
+async function matchStores(meta: {
+  titles: string[]
+  artist: string
+  album?: string
+  durationSec?: number
+  want: { netease: boolean; qq: boolean }
+}): Promise<{ netease?: StoreCandidate; qq?: StoreCandidate }> {
+  const titles = [...new Set(meta.titles.filter(Boolean))].slice(0, 3)
+  const found: { netease?: StoreCandidate; qq?: StoreCandidate } = {}
+  let artists = [meta.artist]
+  let artistIds: string[] = []
+  try {
+    const aliases = await neteaseArtists(meta.artist)
+    artistIds = aliases.ids
+    artists = [...new Set([meta.artist, ...aliases.names])]
+  } catch (err) {
+    console.error(
+      `网易云歌手查询失败，跳过别名：${err instanceof Error ? err.message : String(err)}`,
+    )
+  }
+  const query = { titles, artists, artistIds, durationSec: meta.durationSec, album: meta.album }
+  const run = async (name: string, search: (term: string) => Promise<StoreCandidate[]>) => {
+    const pool = new Map<string, StoreCandidate>()
+    try {
+      for (const t of titles) {
+        for (const c of await search(`${t} ${meta.artist}`)) pool.set(c.id, c)
+        const hit = selectStoreMatch([...pool.values()], query)
+        if (hit) return hit
+      }
+    } catch (err) {
+      console.error(`${name}搜索失败，跳过：${err instanceof Error ? err.message : String(err)}`)
+    }
+    return undefined
+  }
+  if (meta.want.netease) found.netease = await run('网易云', neteaseSongs)
+  if (meta.want.qq) found.qq = await run('QQ 音乐', qqSongs)
+  return found
+}
+
 interface MusicBlockSpan {
   start: number
   end: number
@@ -855,6 +1028,7 @@ async function main() {
   const durationSec = parsedList.find((p) => p.durationSec !== undefined)?.durationSec
   const releaseYear = parsedList.find((p) => p.releaseYear !== undefined)?.releaseYear
   const keywords = parsedList.find((p) => p.keywords?.length)?.keywords
+  let appleDurationSec: number | undefined
 
   if (!title) title = await promptText('歌名 (title)')
   if (!artist) artist = await promptText('歌手 (artist)')
@@ -886,6 +1060,7 @@ async function main() {
       }
       if (chosen) {
         apple_id = chosen.trackId
+        if (chosen.trackTimeMillis) appleDurationSec = chosen.trackTimeMillis / 1000
         if (!links.apple && chosen.trackViewUrl) links.apple = chosen.trackViewUrl
         if (chosen.previewUrl?.startsWith(APPLE_PREVIEW_ORIGIN)) preview = chosen.previewUrl
         if (
@@ -908,6 +1083,26 @@ async function main() {
       const cjkKeyword = keywords.find((k) => CJK_RE.test(k) && norm(k) !== norm(artist))
       if (cjkKeyword) title = cjkKeyword
     }
+  }
+
+  if (title && artist && (!links.netease || !links.qq)) {
+    const stores = await matchStores({
+      titles: [title, ...(keywords ?? []).filter((k) => CJK_RE.test(k))],
+      artist,
+      album,
+      durationSec: durationSec ?? appleDurationSec,
+      want: { netease: !links.netease, qq: !links.qq },
+    })
+    const describe = (c: StoreCandidate) =>
+      `${c.title} — ${c.artists.join(' / ')}${c.album ? ` · ${c.album}` : ''}${c.durationSec ? ` (${Math.round(c.durationSec)}s)` : ''}`
+    if (stores.netease) {
+      links.netease = `https://music.163.com/song?id=${stores.netease.id}`
+      console.error(`网易云音乐：${describe(stores.netease)}`)
+    } else if (!links.netease) console.error('网易云音乐：没有对得上的，不加')
+    if (stores.qq) {
+      links.qq = `https://y.qq.com/n/ryqq/songDetail/${stores.qq.id}`
+      console.error(`QQ 音乐：${describe(stores.qq)}`)
+    } else if (!links.qq) console.error('QQ 音乐：没有对得上的，不加')
   }
 
   if (!coverUrl) coverUrl = await promptText('封面图片路径或 URL (cover)')

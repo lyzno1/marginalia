@@ -9,6 +9,7 @@ import {
   parseArgs,
   patchPreviewInText,
   selectItunesMatch,
+  selectStoreMatch,
 } from './music.ts'
 
 describe('scripts/music helpers', () => {
@@ -218,5 +219,77 @@ describe('scripts/music helpers', () => {
     }
     expect(formatMusicYaml(track, false)).toMatch(/^music:\n  title: Nude/)
     expect(formatMusicYaml(track, true)).toMatch(/^```music\ntitle: Nude[\s\S]*\n```$/)
+  })
+
+  test('selectStoreMatch skips karaoke and muted versions that share the duration (QQ Music, 2026-12-12)', () => {
+    const query = {
+      titles: ['最後的晚餐', '最后的晚餐'],
+      artists: ['A-Lin'],
+      durationSec: 396,
+      album: '罪惡感',
+    }
+    const hit = selectStoreMatch(
+      [
+        {
+          id: '002ibSHJ2VPOwf',
+          title: '最后的晚餐 (KTV版伴奏)',
+          artists: ['A-Lin'],
+          durationSec: 393,
+        },
+        {
+          id: '002u2E3R0jVSzO',
+          title: '最后的晚餐 (消音版)',
+          artists: ['A-Lin'],
+          durationSec: 396,
+        },
+        {
+          id: '003QFbgr2iAeN0',
+          title: '最后的晚餐',
+          artists: ['A-Lin'],
+          album: '罪恶感',
+          durationSec: 394,
+        },
+        { id: '002mN1ff03mQO8', title: '爱，请问怎么走', artists: ['A-Lin'], durationSec: 268 },
+      ],
+      query,
+    )
+    expect(hit?.id).toBe('003QFbgr2iAeN0')
+  })
+
+  test('selectStoreMatch accepts an artist found by NetEase alias (A-Lin is 黄丽玲) and rejects others', () => {
+    const candidates = [
+      {
+        id: '29897550',
+        title: '最后的晚餐',
+        artists: ['黄丽玲'],
+        artistIds: ['7063'],
+        album: '罪恶感',
+        durationSec: 395,
+      },
+      {
+        id: '103833',
+        title: '最后的晚餐',
+        artists: ['纪佳松'],
+        artistIds: ['1'],
+        album: 'Blue J',
+        durationSec: 243.5,
+      },
+    ]
+    const base = { titles: ['最後的晚餐'], durationSec: 396, album: '罪惡感' }
+    expect(selectStoreMatch(candidates, { ...base, artists: ['A-Lin'] })).toBeUndefined()
+    expect(
+      selectStoreMatch(candidates, { ...base, artists: ['A-Lin', '黄丽玲'], artistIds: ['7063'] })
+        ?.id,
+    ).toBe('29897550')
+  })
+
+  test('selectStoreMatch gives up when it cannot tell two candidates apart', () => {
+    const tie = [
+      { id: 'a', title: '山海', artists: ['草東沒有派對'], album: '醜奴兒', durationSec: 300 },
+      { id: 'b', title: '山海', artists: ['草東沒有派對'], album: '醜奴兒', durationSec: 300 },
+    ]
+    expect(
+      selectStoreMatch(tie, { titles: ['山海'], artists: ['草東沒有派對'], durationSec: 300 }),
+    ).toBeUndefined()
   })
 })

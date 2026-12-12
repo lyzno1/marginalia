@@ -5,31 +5,11 @@ export const MEDIA_KEY_RE = /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/
 export const APPLE_PREVIEW_ORIGIN = 'https://audio-ssl.itunes.apple.com'
 
 export const PLATFORMS = [
-  {
-    id: 'spotify',
-    label: 'Spotify',
-    search: (q) => `https://open.spotify.com/search/${encodeURIComponent(q)}`,
-  },
-  {
-    id: 'ytm',
-    label: 'YouTube Music',
-    search: (q) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}`,
-  },
-  {
-    id: 'apple',
-    label: 'Apple Music',
-    search: (q) => `https://music.apple.com/search?term=${encodeURIComponent(q)}`,
-  },
-  {
-    id: 'netease',
-    label: '网易云音乐',
-    search: (q) => `https://music.163.com/#/search/m/?s=${encodeURIComponent(q)}&type=1`,
-  },
-  {
-    id: 'qq',
-    label: 'QQ 音乐',
-    search: (q) => `https://y.qq.com/n/ryqq/search?w=${encodeURIComponent(q)}&t=song`,
-  },
+  { id: 'spotify', label: 'Spotify' },
+  { id: 'ytm', label: 'YouTube Music' },
+  { id: 'apple', label: 'Apple Music' },
+  { id: 'netease', label: '网易云音乐' },
+  { id: 'qq', label: 'QQ 音乐' },
 ]
 
 const PLATFORM_IDS = new Set(PLATFORMS.map((p) => p.id))
@@ -153,20 +133,13 @@ export function musicCoverMedia(track) {
 }
 
 export function platformEntries(track) {
-  const query = `${track.title} ${track.artist}`
   const ordered = [
     PLATFORM_MAP.get(track.source),
     ...PLATFORMS.filter((p) => p.id !== track.source),
   ]
-  return ordered.map((p) => {
-    const direct = track.links[p.id]
-    return {
-      id: p.id,
-      label: p.label,
-      url: direct ?? p.search(query),
-      isSearch: !direct,
-    }
-  })
+  return ordered
+    .filter((p) => track.links[p.id])
+    .map((p) => ({ id: p.id, label: p.label, url: track.links[p.id] }))
 }
 
 const FENCE_OPEN = /^[ ]{0,3}(`{3,}|~{3,})([^\n]*)$/
@@ -256,12 +229,14 @@ export function renderMusicHtml(track, { compact = false, eager = false, id } = 
           : '',
       ].join('')
 
-  const itemsHtml = platformEntries(track)
-    .map(
-      (entry) =>
-        `<li><a href="${esc(entry.url)}"${entry.isSearch ? ' data-search=""' : ''}><span>${esc(entry.label)}</span>${entry.isSearch ? '<span class="music-hint">搜索</span>' : ''}</a></li>`,
-    )
-    .join('')
+  const entries = platformEntries(track)
+  const listen = `去听《${track.title}》`
+  const actionHtml =
+    entries.length === 1
+      ? `<a class="music-trigger" href="${esc(entries[0].url)}" title="${esc(entries[0].label)}" aria-label="${esc(`${listen}，${entries[0].label}`)}">去听</a>`
+      : `<button type="button" class="music-trigger" popovertarget="${menuId}" aria-label="${esc(listen)}" style="anchor-name:${anchor}">去听<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></button><div id="${menuId}" class="music-menu" popover="auto" style="position-anchor:${anchor}"><ul class="music-menu-list" role="list">${entries
+          .map((entry) => `<li><a href="${esc(entry.url)}">${esc(entry.label)}</a></li>`)
+          .join('')}</ul></div>`
 
   const cardAttrs = [
     `class="${compact ? 'music-card compact' : 'music-card'}"`,
@@ -275,12 +250,12 @@ export function renderMusicHtml(track, { compact = false, eager = false, id } = 
     .filter(Boolean)
     .join(' ')
 
-  return `<div ${cardAttrs}><div class="music-main">${coverHtml}<div class="music-info"><div class="music-title" title="${esc(track.title)}">${esc(track.title)}</div><div class="music-sub">${subHtml}</div></div><button type="button" class="music-trigger" popovertarget="${menuId}" aria-label="${esc(`去听《${track.title}》`)}" style="anchor-name:${anchor}">去听<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron"></use></svg></button><div id="${menuId}" class="music-menu" popover="auto" style="position-anchor:${anchor}"><ul class="music-menu-list" role="list">${itemsHtml}</ul></div></div></div>`
+  return `<div ${cardAttrs}><div class="music-main">${coverHtml}<div class="music-info"><div class="music-title" title="${esc(track.title)}">${esc(track.title)}</div><div class="music-sub">${subHtml}</div></div>${actionHtml}</div></div>`
 }
 
 export function renderMusicFeedHtml(track) {
   const cover = musicCoverMedia(track)
-  const direct = platformEntries(track).filter((e) => !e.isSearch)
+  const direct = platformEntries(track)
   const linksHtml = direct.map((e) => `<a href="${esc(e.url)}">${esc(e.label)}</a>`).join(' · ')
   const albumPart = track.album ? `（${esc(track.album)}）` : ''
   return `<p><img src="${esc(mediaFullUrl(cover))}" alt="${esc(cover.alt)}"></p><p>${esc(musicLabel(track))}${albumPart} — ${linksHtml}</p>`
@@ -289,7 +264,7 @@ export function renderMusicFeedHtml(track) {
 const escMdText = (s) => String(s).replace(/([[\]])/g, '\\$1')
 
 export function renderMusicMarkdown(track) {
-  const direct = platformEntries(track).filter((e) => !e.isSearch)
+  const direct = platformEntries(track)
   const primary = direct[0]
   const others = direct
     .slice(1)

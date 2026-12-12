@@ -67,22 +67,19 @@ describe('music validation & normalization', () => {
     ).toThrow(/cover\.key/)
   })
 
-  test('orders source platform first and generates search fallbacks for missing platforms', () => {
+  test('lists only direct links, source platform first', () => {
     const t = validateMusic({
       ...SAMPLE,
       source: 'netease',
       links: {
-        netease: 'https://music.163.com/song?id=186016',
         apple: 'https://music.apple.com/tw/album/1441234567',
+        qq: 'https://y.qq.com/n/ryqq/songDetail/003QFbgr2iAeN0',
+        netease: 'https://music.163.com/song?id=186016',
       },
     })
     const entries = platformEntries(t)
-    expect(entries.map((e) => e.id)).toEqual(['netease', 'spotify', 'ytm', 'apple', 'qq'])
-    expect(entries[0].isSearch).toBe(false)
-    expect(entries[1].isSearch).toBe(true)
-    expect(entries[1].url).toContain('open.spotify.com/search/')
-    expect(entries[3].isSearch).toBe(false)
-    expect(entries[4].isSearch).toBe(true)
+    expect(entries.map((e) => e.id)).toEqual(['netease', 'apple', 'qq'])
+    expect(entries.every((e) => !e.url.includes('search'))).toBe(true)
   })
 })
 
@@ -99,6 +96,8 @@ describe('music HTML, RSS, Markdown, readingMinutes & excerpt', () => {
     expect(html).toContain('data-icon="pause"')
     expect(html).not.toContain('target="_blank"')
     expect(html).not.toContain('直达')
+    expect(html).not.toContain('搜索')
+    expect(html).not.toContain('open.spotify.com/search')
 
     const rss = forFeed(html, { site: 'https://yyh.moe/', page: 'https://yyh.moe/test/' })
     expect(rss).not.toContain('<button')
@@ -110,6 +109,20 @@ describe('music HTML, RSS, Markdown, readingMinutes & excerpt', () => {
     expect(rss).not.toContain('open.spotify.com/search')
 
     expect(renderMusicFeedHtml(track)).toBe(rss)
+  })
+
+  test('renders a plain link instead of a menu when there is only one platform', () => {
+    const track = validateMusic({
+      ...SAMPLE,
+      source: 'ytm',
+      preview: undefined,
+      links: { ytm: 'https://music.youtube.com/watch?v=_-FeTfnlJoE' },
+    })
+    const html = renderMusicHtml(track)
+    expect(html).not.toContain('popover')
+    expect(html).toContain(
+      '<a class="music-trigger" href="https://music.youtube.com/watch?v=_-FeTfnlJoE" title="YouTube Music" aria-label="去听《山海》，YouTube Music">去听</a>',
+    )
   })
 
   test('renders compact mode without timer and no-preview mode without play button', () => {

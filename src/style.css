@@ -163,19 +163,12 @@
     background: var(--tx);
     color: var(--bg);
     outline: none;
-    --music-hint: var(--bg);
-  }
-  @media (forced-colors: none) {
-    .music-menu-list a:focus-visible .music-hint {
-      opacity: 0.8;
-    }
   }
   @media (forced-colors: active) {
     .music-menu-list a:focus-visible {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
-      --music-hint: HighlightText;
     }
   }
 
@@ -513,6 +506,7 @@
     font: inherit;
     font-size: var(--fs-small);
     line-height: 1;
+    text-decoration: none;
     white-space: nowrap;
     cursor: default;
     transition:
@@ -632,32 +626,15 @@
       &:hover {
         background: var(--tx);
         color: var(--bg);
-        --music-hint: var(--bg);
-      }
-      @media (forced-colors: none) {
-        &:hover .music-hint {
-          opacity: 0.8;
-        }
       }
     }
     &:active {
       background: var(--tx);
       color: var(--bg);
-      --music-hint: var(--bg);
       @media (forced-colors: none) {
         opacity: 0.86;
       }
     }
-    @media (forced-colors: none) {
-      &:active .music-hint {
-        opacity: 0.8;
-      }
-    }
-  }
-  .music-hint {
-    flex: none;
-    font-size: 0.75rem;
-    color: var(--music-hint, var(--tx-3));
   }
   @media (forced-colors: active) {
     .music-badge,
@@ -677,14 +654,12 @@
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
-      --music-hint: HighlightText;
     }
     @media (hover: hover) and (pointer: fine) {
       .music-menu-list a:hover {
         forced-color-adjust: none;
         background: Highlight;
         color: HighlightText;
-        --music-hint: HighlightText;
       }
     }
   }
