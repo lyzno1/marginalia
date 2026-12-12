@@ -61,7 +61,6 @@ const inline = (s) => esc(s)
 async function render(variant) {
   let title = ''
   const out = []
-  let list = null
   for (const raw of body.split(/\n{2,}/)) {
     const chunk = raw.trim()
     if (!chunk) continue
@@ -79,7 +78,6 @@ async function render(variant) {
     }
     out.push(`<p>${inline(chunk.replace(/\n/g, ''))}</p>`)
   }
-  void list
   const label = { a: 'A · 正文 40rem，代码外扩到 48rem', b: 'B · 整体加宽到 46rem', c: 'C · 同 A，改前改后用 diff' }
   const nav = ['a', 'b', 'c'].map((v) => v === variant
     ? `<span aria-current="page">${label[v]}</span>`

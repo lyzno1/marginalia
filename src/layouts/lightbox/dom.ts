@@ -137,9 +137,9 @@ export function fadesOut(): boolean {
     probe.style.cssText = 'transition: display 1s allow-discrete; display: block;'
     document.body.append(probe)
     // ADR-0018: a forced style pass, so the display change below can transition
-    void getComputedStyle(probe).display
+    const shown = getComputedStyle(probe).display
     probe.style.display = 'none'
-    displayFades = getComputedStyle(probe).display === 'block'
+    displayFades = getComputedStyle(probe).display === shown
     probe.remove()
   }
   return CSS.supports('overlay', 'auto') && displayFades
