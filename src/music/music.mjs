@@ -217,13 +217,14 @@ export function renderMusicHtml(track, { compact = false, eager = false, id } = 
     ? `<button type="button" class="music-cover" aria-label="${esc(`试听《${track.title}》`)}" aria-pressed="false"><img ${imgAttrs}><span class="music-badge" aria-hidden="true"><svg class="music-ring" viewBox="0 0 32 32"><circle class="music-ring-track" cx="16" cy="16" r="14"></circle><circle class="music-ring-fill" cx="16" cy="16" r="14" stroke-dasharray="87.965" stroke-dashoffset="87.965" style="visibility:hidden"></circle></svg><svg class="icon music-ctrl" data-icon="play"><use href="#i-play"></use></svg><svg class="icon music-ctrl" data-icon="pause"><use href="#i-pause"></use></svg></span></button>`
     : `<span class="music-cover"><img ${imgAttrs}></span>`
 
+  const albumHtml = track.album
+    ? `<span class="music-dot music-album-dot" aria-hidden="true">·</span><span class="music-album">${esc(track.album)}</span>`
+    : ''
   const subHtml = compact
-    ? `<span class="music-artist">${esc(track.artist)}</span>`
+    ? `<span class="music-artist">${esc(track.artist)}</span>${albumHtml}`
     : [
         `<span class="music-artist">${esc(track.artist)}</span>`,
-        track.album
-          ? `<span class="music-dot music-album-dot" aria-hidden="true">·</span><span class="music-album">${esc(track.album)}</span>`
-          : '',
+        albumHtml,
         track.preview
           ? `<span class="music-dot music-time-dot" aria-hidden="true" hidden>·</span><span class="music-time" hidden>0:00 / 0:30</span>`
           : '',
