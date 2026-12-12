@@ -892,7 +892,7 @@
     min-width: 0;
     padding-bottom: 2.25rem;
   }
-  .row:has(+ .row:not(:has(> .day-date))) .body {
+  .row.day-continues .body {
     padding-bottom: 1.5rem;
   }
   .row:last-child .body {

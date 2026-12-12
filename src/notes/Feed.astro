@@ -21,7 +21,7 @@ const rendered = await Promise.all(
 const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : stamp.time)
 ---
 <div class:list={['t', extra, { compact }]} id={id}>
-  {rendered.map(({ row, Content }) => {
+  {rendered.map(({ row, Content }, i) => {
     const { item } = row
     const isPost = item.kind === 'post'
     const parentId = !isPost ? item.entry.data.reply_to : undefined
@@ -29,7 +29,7 @@ const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : 
     const parentStamp = parentId ? noteStamp(parentId) : undefined
     const parentThumb = parent?.data.images[0]
     return (
-      <article class:list={compact ? undefined : ['row', { 'is-post': isPost, 'has-year': !!row.date?.year, 'has-reply': !!parent }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
+      <article class:list={compact ? undefined : ['row', { 'is-post': isPost, 'has-year': !!row.date?.year, 'has-reply': !!parent, 'day-continues': !!rows[i + 1] && !rows[i + 1].date }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
         {!compact && row.date && (
           <h2 class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</h2>
         )}
