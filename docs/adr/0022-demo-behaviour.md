@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](0019-reduced-motion-in-the-motion-layer.md). Layout and counts: `prototype/grid.md`, `prototype/popover.md`, `prototype/demo-count.md`.
+Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](0019-reduced-motion-in-the-motion-layer.md).
 
 ## Shared
 
@@ -42,4 +42,3 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 - `src/demos/PopoverDemo.tsx`: `triggerProps`, `DetailPortal`, `PerCardList`, `SharedList`, `ITEMS`
 - `src/demos/NavigationDemo.tsx`: `DELAY`, `settled`, `request`, `NavigationDemo`, `PageView`, `Skeleton`
 - `src/demos/demo.module.css`: `.Positioner`, `.Popover`, `.Viewport` rules, `.Detail`, `.Console*`, `.SkeletonBar`
-- `prototype/grid.md`, `prototype/popover.md`, `prototype/demo-count.md`

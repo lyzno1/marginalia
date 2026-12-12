@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-Every fenced code block needs a frame, and a labelled block needs a header with a copy button. The site renders no markup from script on the page. Base UI's docs (`prototype/codeblock.md`) give a header only to a block that has a title, and put the copy button in that header. Shiki makes every `<pre>` a Tab stop, but only a `<pre>` whose lines overflow should be one. The copy result must reach screen-reader users as well as sighted readers, and two screen-reader facts shape how:
+Every fenced code block needs a frame, and a labelled block needs a header with a copy button. The site renders no markup from script on the page. Base UI's docs give a header only to a block that has a title, and put the copy button in that header. Shiki makes every `<pre>` a Tab stop, but only a `<pre>` whose lines overflow should be one. The copy result must reach screen-reader users as well as sighted readers, and two screen-reader facts shape how:
 
 - VoiceOver skips a live-region message identical to the previous one.
 - A live region only reads as changed if its text changes after it has been emptied, not in the same frame.
@@ -32,4 +32,3 @@ Moving the status span into the button, or hiding it with `display: none`, break
 - `astro.config.mjs`: `markdown.shikiConfig.transformers`
 - `src/layouts/Base.astro`: the second `<script>` (the click listener on `button.code-copy`, `reset`)
 - `src/style.css`: `figure.code-block`, `figure.code-block > figcaption`, `.code-block > pre`, `.code-block .line`, `.code-block .line.highlighted`, `.code-copy`, `.code-copy .icon`, `.code-status`
-- `prototype/codeblock.md`

@@ -23,7 +23,7 @@ test('every docs/adr link in tracked files points at an ADR', () => {
     encoding: 'utf8',
   })
     .split('\n')
-    .filter((file) => file && !file.startsWith('prototype/') && TEXT_FILE.test(file))
+    .filter((file) => file && TEXT_FILE.test(file))
     .filter((file) => existsSync(file))
 
   const broken = files.flatMap((file) =>

@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-Post demos are built from Base UI parts and must look like the rest of the site: one type size, the site's colour tokens, no accent. Base UI popups are portalled to `<body>`, so an `.astro` scoped style cannot reach them. Demo controls must meet WCAG 2.2 and work in forced-colours mode. iOS 26+ Safari draws the page under its toolbars, which a `position: fixed` backdrop leaves uncovered. The grid's design and measurements are in `prototype/grid.md`. Body text is 17px (`--fs`). On phones the page gutter is 16px a side, the frame border 1px and `--pad` 1rem, so the stage's content box is the viewport minus 66px (254px at 320, 274px at 340, 309px at 375).
+Post demos are built from Base UI parts and must look like the rest of the site: one type size, the site's colour tokens, no accent. Base UI popups are portalled to `<body>`, so an `.astro` scoped style cannot reach them. Demo controls must meet WCAG 2.2 and work in forced-colours mode. iOS 26+ Safari draws the page under its toolbars, which a `position: fixed` backdrop leaves uncovered. Body text is 17px (`--fs`). On phones the page gutter is 16px a side, the frame border 1px and `--pad` 1rem, so the stage's content box is the viewport minus 66px (254px at 320, 274px at 340, 309px at 375).
 
 ## Decision
 
@@ -47,4 +47,3 @@ Guarded by `src/style.test.ts`: "highlighted menu item clears 3:1 on popup (WCAG
 - `src/demos/demo.module.css`: the `@layer` statement, `.Frame`, `.Stage`, `.Top`, `.Bar`, `.Button`, `.Item`, `.Input`, `.IconButton` (and its `::before`), `.TabList`, `.Tab`, `.TabIndicator`, `.Grid`, `.Grid:empty`, `.Card`, `.CardName`, `.CardTrigger`, `.MenuPopup`, `.Dialog`, `.Backdrop`, `.Popover`, `.Viewport`, the `outline: none` rule, the `forced-colors` block, the `@container stage` and `@container frame` blocks
 - `src/style.css`: `[data-demo-frame]`, `body`, `@layer motion`
 - `src/layouts/Base.astro`: the `demo.module.css` import
-- `prototype/grid.md`

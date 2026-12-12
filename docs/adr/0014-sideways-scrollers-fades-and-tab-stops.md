@@ -8,7 +8,7 @@ Code blocks, diffs and tables can be wider than the column. They must scroll sid
 
 ## Decision
 
-- Tables (`prototype/table.md`) are a box like a labelled code block: `.table-box` holds the border and `--inline` background, `.table-scroll` scrolls. The header row is the header bar, grey text over a border, and rows are split by the same line. Cells stay on one line like code, the box scrolls sideways, and the `<table>` keeps its semantics. The first and last columns are `--pad` in from the border so they line up with a code block's text. Markdown's `|--:|` and `|:-:|` arrive as inline `text-align`, which beats `text-align: start`, so no extra rule is needed.
+- Tables are a box like a labelled code block: `.table-box` holds the border and `--inline` background, `.table-scroll` scrolls. The header row is the header bar, grey text over a border, and rows are split by the same line. Cells stay on one line like code, the box scrolls sideways, and the `<table>` keeps its semantics. The first and last columns are `--pad` in from the border so they line up with a code block's text. Markdown's `|--:|` and `|:-:|` arrive as inline `text-align`, which beats `text-align: start`, so no extra rule is needed.
 - `overscroll-behavior-x: contain` on every scroller (`.code-block > pre`, `.table-scroll`, the diff's `[data-code]`), so a sideways swipe at the end does not become the browser's back gesture.
 - Scroll fades are pure CSS inside `@supports (animation-timeline: scroll(self inline))`, driven by the scroller's own inline scroll position. Each fade is 0 when content fits or rests at that edge, and grows up to `--fade-size` (1.5rem) when content is hidden past it.
   - The mask is on the inner scroller, so the outer box's border and `--inline` background are untouched; `no-clip subtract` keeps any outline unclipped.
@@ -30,4 +30,3 @@ Moving the mask to the outer box clips its border and focus ring. Unregistering 
 - `src/layouts/Base.astro`: the second `<script>` (`labels`, `sync`, `scrollers`, the `keydown` listener)
 - `src/markdown/remark-blocks.mjs`: `walk` (table wrappers)
 - `src/markdown/diff.mjs`: `CSS`
-- `prototype/table.md`

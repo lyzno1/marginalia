@@ -5,7 +5,7 @@ export default defineConfig({
     '*': ['vp check --fix', 'node lint/comments.js'],
   },
   fmt: {
-    ignorePatterns: ['prototype/**', 'notes/**', 'posts/**', '.claude/**'],
+    ignorePatterns: ['notes/**', 'posts/**', '.claude/**'],
     singleQuote: true,
     semi: false,
   },

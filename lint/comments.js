@@ -10,7 +10,7 @@ const ADRS = readdirSync(new URL('docs/adr/', ROOT))
 
 export const SOURCE =
   /\.(?:[cm]?js|tsx?|astro|css|jsonc|ya?ml)$|^public\/_(?:headers|redirects)$|^\.vite-hooks\/[\w-]+$/
-export const SKIP = /^(?:prototype|posts|notes|\.claude)\//
+export const SKIP = /^(?:posts|notes|\.claude)\//
 
 const DIRECTIVE =
   /^\s*(?:@ts-(?:ignore|expect-error|nocheck|check)\b|(?:oxlint|eslint)-(?:disable|enable)|\/ ?<reference |[#@]__PURE__|@vite-ignore)/
