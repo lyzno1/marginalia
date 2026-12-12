@@ -230,12 +230,19 @@
       color: var(--tx);
     }
   }
+  .meta .replied {
+    flex: 1 1 0;
+    min-width: 8em;
+    max-width: max-content;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .meta .sep::before {
     content: '·';
   }
 
   .link,
-  .reply-ref,
   .music-card,
   .post-block,
   .code-block,
@@ -718,64 +725,6 @@
     .music-card:not(.compact)[data-state] .music-time-dot {
       display: none;
     }
-  }
-
-  .reply-ref {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    padding: 0.4375rem 0.75rem;
-    border-radius: var(--radius-sm);
-    color: var(--tx-2);
-    font-size: var(--fs-small);
-    line-height: 1.5;
-    text-decoration: none;
-    @media (pointer: coarse) {
-      padding-block: 0.5625rem;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        background: var(--hover);
-        color: var(--tx);
-      }
-    }
-    &:active {
-      background: var(--line);
-      color: var(--tx);
-    }
-  }
-  .reply-ref .icon {
-    color: var(--tx-faint);
-  }
-  .reply-ref-text {
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .reply-ref-date {
-    flex: none;
-    color: var(--tx-3);
-    font-variant-numeric: tabular-nums;
-  }
-  .reply-ref-thumb {
-    flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: var(--border);
-    border-radius: var(--radius-link);
-    overflow: hidden;
-    background: var(--bg);
-  }
-  .reply-ref-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .reply-ref-thumb[data-tall] img {
-    object-position: 50% 0;
   }
 
   .gallery {
@@ -1330,8 +1279,7 @@
     .day-date .year::after {
       content: '年';
     }
-    .row.is-post .day-date,
-    .row.has-reply .day-date {
+    .row.is-post .day-date {
       margin-bottom: 0.25rem;
     }
   }
@@ -1389,9 +1337,6 @@
     }
     .row.is-post .day-date {
       padding-top: calc(1px + 0.75rem);
-    }
-    .row.has-reply .day-date {
-      padding-top: calc(1px + 0.1875rem);
     }
   }
   @media (width >= 64rem) {

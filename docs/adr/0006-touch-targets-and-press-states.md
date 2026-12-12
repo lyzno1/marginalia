@@ -19,7 +19,7 @@ Small icon buttons and one-line text links must be easy to hit (WCAG 2.5.8 asks 
   - `.code-copy`: at least 1.5rem (24px) through `min-inline-size` / `min-block-size`, so content can grow the target but never shrink it. Under `pointer: coarse` a `::before` gives a 44 x 44 (2.75rem) hit area round the same button, ending at the box's inner edge.
   - `.lightbox-btn` (close, zoom, previous and next): 2.25rem; under `pointer: coarse` a `::before` with `inset: -0.25rem` makes each 44 x 44.
   - `.back`: under `pointer: coarse`, a `::before` gives a 44px-tall (2 x 1.375rem) hit area round its one line of text.
-  - `.meta` links (a note's time, "回复 …", the replies, "写成了文章《…》"): small text in one line, each relation after a `.sep`. They get no 44px pseudo hit area: a link's neighbour is only a separator ("·" or "、") away, so the areas would overlap and a tap would land on the wrong one. One line of `--fs-small` text at line-height 1.6 is 23.8px tall, about WCAG 2.5.8's 24px, and each date link is several characters wide.
+  - `.meta` links (a note's time, "回复「…」", the replies, "写成了文章《…》"): small text in one line, each relation after a `.sep`. They get no 44px pseudo hit area: a link's neighbour is only a separator ("·" or "、") away, so the areas would overlap and a tap would land on the wrong one. One line of `--fs-small` text at line-height 1.6 is 23.8px tall, about WCAG 2.5.8's 24px, and each date link is several characters wide.
   - Demo controls follow the same rules ([0021](0021-demo-styling.md)).
 
 ## Consequences

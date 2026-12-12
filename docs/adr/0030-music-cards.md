@@ -33,7 +33,7 @@ Card UI, native popover, and playback:
 Exports, pages, and OG:
 
 - `forFeed()` (`src/exports/feed.ts`) and `noteParts()` (`src/pages/rss.xml.ts`) downgrade music cards to plain cover + track links without buttons, SVGs, or popovers ([0017](0017-rss-feed-full-posts.md)). `cleanMarkdown()` and `noteExtras()` (`src/exports/llms.ts`) emit clean Markdown track links instead of raw YAML ([0029](0029-llms-markdown-endpoints.md)). `readingMinutes()` skips ` ```music ` fences ([0011](0011-reading-time.md)).
-- Empty-body music notes fall back to `《title》— artist` in `excerpt()`, `.reply-ref-text`, and OG cards; `.reply-ref-thumb` and note OG images reuse `music.cover` when a note has no photos, and `ogUrl()` hashes `music` so edits bust social caches ([0012](0012-icons-from-avatar.md)).
+- Empty-body music notes fall back to `《title》— artist` in `excerpt()` (so in `回复「…」` links) and OG cards; note OG images reuse `music.cover` when a note has no photos, and `ogUrl()` hashes `music` so edits bust social caches ([0012](0012-icons-from-avatar.md)).
 - Page templates separate `lightbox` (gallery images only) from `preconnectMedia` (images or music covers) and `music` (mounts `src/music/player.ts` only on pages containing a music card).
 
 ## Consequences

@@ -6,7 +6,7 @@ import { site } from '../site'
 import avatar from '../assets/avatar.png'
 import { loadSite, monthDay, postHref, thisYear, type Item } from '../content'
 
-const { items, noteById, rows } = await loadSite()
+const { items, rows } = await loadSite()
 
 type PostItem = Extract<Item, { kind: 'post' }>
 const years: { y: number; posts: PostItem[] }[] = []
@@ -23,14 +23,7 @@ const hasGallery = latest.some(
   (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
 )
 const hasMusic = latest.some((r) => r.item.kind === 'note' && !!r.item.entry.data.music)
-const hasMedia =
-  hasGallery ||
-  hasMusic ||
-  latest.some((r) => {
-    if (r.item.kind !== 'note' || !r.item.entry.data.reply_to) return false
-    const parent = noteById.get(r.item.entry.data.reply_to)
-    return !!parent && (parent.data.images.length > 0 || !!parent.data.music)
-  })
+const hasMedia = hasGallery || hasMusic
 ---
 <Base title={site.name} preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
   <header class="card">
