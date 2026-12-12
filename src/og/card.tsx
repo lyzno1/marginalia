@@ -118,7 +118,7 @@ function getRenderer(): Promise<Renderer> {
         // ADR-0012: limit Inter to Latin so CJK quotes and punctuation use Noto Sans SC
         fontsourceFaces('@fontsource-variable/inter/opsz.css', 'Inter', ([, end]) => end <= 0x02ff),
         fontsourceFaces('@fontsource-variable/noto-sans-sc/index.css', 'Noto Sans SC'),
-        readFile(require.resolve('twemoji-colr-font/twemoji.woff2')),
+        readFile(require.resolve('@sableclient/twemoji-font/files/twemoji.woff2')),
       ])
       for (const face of [
         ...inter,

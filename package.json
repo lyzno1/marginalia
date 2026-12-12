@@ -26,6 +26,7 @@
     "@fontsource-variable/noto-sans-sc": "5.3.1",
     "@pierre/diffs": "1.7.1",
     "@pierre/theme": "2.1.0",
+    "@sableclient/twemoji-font": "1.1.2",
     "@shikijs/transformers": "4.6.0",
     "@types/hast": "3.0.5",
     "@types/node": "26.6.6",
@@ -37,7 +38,6 @@
     "hast-util-to-text": "4.0.5",
     "sharp": "0.35.5",
     "takumi-js": "2.22.1",
-    "twemoji-colr-font": "15.0.3",
     "vite-plus": "catalog:",
     "wrangler": "4.167.0"
   },
