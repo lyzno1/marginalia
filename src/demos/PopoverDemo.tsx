@@ -6,35 +6,25 @@ import { VersionTabs } from './VersionTabs'
 import styles from './demo.module.css'
 import type { Lang } from '../lang'
 
-interface Item {
-  id: string
-  name: string
-  text: string
+const zh = {
+  items: [
+    { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
+    {
+      id: 'b',
+      name: '读书笔记',
+      text: '第四章讲怎么把一个看起来很小的问题拆成几层，每层配一个例子。',
+    },
+    { id: 'c', name: '旅行清单', text: '证件、充电器、雨伞。' },
+  ],
+  tabs: { 'per-card': '每张卡片一个 Root', shared: '共用一个 Root' },
 }
 
-type Version = 'per-card' | 'shared'
-
-interface Copy {
-  items: Item[]
-  versions: readonly (readonly [Version, string])[]
-}
+type Copy = typeof zh
+type Item = Copy['items'][number]
+type Version = keyof Copy['tabs']
 
 const COPY: Record<Lang, Copy> = {
-  zh: {
-    items: [
-      { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
-      {
-        id: 'b',
-        name: '读书笔记',
-        text: '第四章讲怎么把一个看起来很小的问题拆成几层，每层配一个例子。',
-      },
-      { id: 'c', name: '旅行清单', text: '证件、充电器、雨伞。' },
-    ],
-    versions: [
-      ['per-card', '每张卡片一个 Root'],
-      ['shared', '共用一个 Root'],
-    ],
-  },
+  zh,
   en: {
     items: [
       { id: 'a', name: 'Report', text: 'Three things this week. The last one is not done yet.' },
@@ -45,21 +35,18 @@ const COPY: Record<Lang, Copy> = {
       },
       { id: 'c', name: 'Packing', text: 'ID, charger, umbrella.' },
     ],
-    versions: [
-      ['per-card', 'A Root per card'],
-      ['shared', 'One shared Root'],
-    ],
+    tabs: { 'per-card': 'A Root per card', shared: 'One shared Root' },
   },
 }
 
 export function PopoverDemo({ lang = 'zh' }: { lang?: Lang }) {
-  const { items, versions } = COPY[lang]
+  const { items, tabs } = COPY[lang]
   const [version, setVersion] = useState<Version>('per-card')
 
   return (
     <Tabs.Root value={version} onValueChange={(value) => setVersion(value as Version)}>
       <Frame
-        top={<VersionTabs versions={versions} lang={lang} />}
+        top={<VersionTabs versions={Object.entries(tabs)} lang={lang} />}
         stage={
           <>
             <Tabs.Panel value="per-card" tabIndex={-1}>

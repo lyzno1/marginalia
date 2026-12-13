@@ -37,7 +37,7 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 
 - `src/demos/Frame.tsx`: `Frame`
 - `src/demos/VersionTabs.tsx`: `VersionTabs`
-- `src/demos/DeleteDemo.tsx`: `DeleteDemo`, `COPY`, `MoreMenu`, `EditPopup`, `DeletePopup`, `InlineList`, `InlineCard`, `HandleList`
+- `src/demos/DeleteDemo.tsx`: `DeleteDemo`, `COPY`, `CopyContext`, `MoreMenu`, `EditPopup`, `DeletePopup`, `InlineList`, `InlineCard`, `HandleList`
 - `src/demos/useFocusLabel.ts`: `useFocusLabel`
 - `src/demos/PopoverDemo.tsx`: `triggerProps`, `DetailPortal`, `PerCardList`, `SharedList`, `COPY`
 - `src/demos/NavigationDemo.tsx`: `DELAY`, `settled`, `request`, `NavigationDemo`, `PageView`, `Skeleton`
