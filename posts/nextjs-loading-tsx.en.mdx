@@ -1,0 +1,88 @@
+---
+title: Why Next.js loading.tsx shows up even when the request is fast
+summary: 'I added loading.tsx to the Dify home page, and the skeleton showed up every time, however fast the request was. A Suspense written in the page never does. The reason is React transitions and where Next puts that boundary.'
+---
+import { NavigationDemo } from '../src/demos/NavigationDemo.tsx'
+
+The home page of the Dify console prefetches a few requests on the server, with the skeleton in a `<Suspense>` inside the page.
+
+The home page waits for the data of the whole route, so I thought the boundary belonged at the route level. Next's `loading.tsx` is exactly a route-level Suspense, so in [#40135](https://github.com/langgenius/dify/pull/40135) I moved the skeleton into `loading.tsx`.
+
+After the change, every navigation to the home page from another page showed the skeleton first, then the content. Before it, a click stayed on the current page and switched over once the home page was ready, with no skeleton.
+
+The home page's requests aren't slow. The skeleton only covered the wait for the RSC response, and that's not what I wanted, so I reverted it in [#40167](https://github.com/langgenius/dify/pull/40167).
+
+My first guess was that the `loading.tsx` Suspense wraps the page fairly high up, so the whole page suspends on it while the RSC request is in flight. After reading the source of Next 16.3 and React 19.2, I found that guess was only half right.
+
+## Two ways to write it
+
+Same skeleton, same requests. Only the Suspense moves:
+
+```tsx
+// app/loading.tsx
+export default function Loading() {
+  return <HomeSkeleton />
+}
+
+// app/page.tsx
+export default function Page() {
+  return <Apps />
+}
+```
+
+```tsx
+// app/page.tsx
+import { Suspense } from 'react'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <Apps />
+    </Suspense>
+  )
+}
+```
+
+## How Next wraps loading.tsx
+
+In [`layout-router.tsx`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx), each route segment renders roughly this:
+
+```tsx
+<TemplateContext.Provider key={stateKey}>
+  <ErrorBoundary>
+    <LoadingBoundary>       {/* the loading.tsx Suspense */}
+      <InnerLayoutRouter /> {/* use(rsc) */}
+    </LoadingBoundary>
+  </ErrorBoundary>
+</TemplateContext.Provider>
+```
+
+`InnerLayoutRouter` reads the RSC payload with [`use(rsc)`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx#L549) and suspends until it arrives. `LoadingBoundary` catches that, just as I guessed.
+
+The problem is the [`key`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/layout-router.tsx#L926) on the outermost element. When the route changes, the whole subtree remounts, so the `loading.tsx` Suspense is a new one every time. Next navigates inside [`startTransition`](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/app-router-instance.ts#L168), and in a transition only a Suspense that [has already shown content](https://react.dev/reference/react/useTransition#preventing-unwanted-loading-indicators) keeps the current screen. A newly mounted one shows its fallback right away.
+
+On top of that, for a route without PPR (`cacheComponents`), the [prefetch](https://github.com/vercel/next.js/blob/v16.3.0/packages/next/src/client/components/segment-cache/scheduler.ts#L1651-L1720) only goes as far as `loading.tsx`. By the time you click, the skeleton is already on the client and can show at once.
+
+A `<Suspense>` written in the page is different. It is part of the RSC payload itself, so it doesn't exist until that payload arrives. With no new Suspense to catch the suspension, React stays on the current page. Once the payload arrives, the skeleton only shows if the `Apps` data still isn't ready, and only over the part it wraps.
+
+In the demo below, every page's data arrives after 100ms. The two versions are the two ways of writing it above:
+
+<NavigationDemo lang="en" client:visible={{ rootMargin: '250px' }} />
+
+## How long the skeleton stays
+
+In the demo the data arrives in 100ms, yet the `loading.tsx` version shows the skeleton for about 300ms. That's React's [`FALLBACK_THROTTLE_MS`](https://github.com/facebook/react/blob/v19.2.8/packages/react-reconciler/src/ReactFiberWorkLoop.js#L514): once a fallback is on screen, the content replaces it no sooner than about 300ms later.
+
+## When to use loading.tsx
+
+For most routes I don't think you need it. On a page with fast requests, adding it means about 300ms of skeleton on every visit. Without it, you stay on the current page for a hundred-odd milliseconds.
+
+If a page really is slow, say a server request that takes a few seconds, `loading.tsx` at least makes the navigation respond right away. But I'd rather move the slow part into the prefetch first, or show a global indicator. With PPR on, the prefetch covers a different range. I haven't tried that yet.
+
+## Waiting in place
+
+I'd rather stay on the current page until the new one is ready than land on a page and look at a skeleton. That's really how an MPA feels: click a link, the browser stays on the old page while it loads, and you never see a page that isn't ready. [Jenna](https://x.com/jjenzz)'s [post](https://jjenzz.com/best-loading-states-are-no-loading-states/) lays out the idea more fully. Roughly:
+
+1. When the route changes, load the data in the background and commit the new page once it's ready.
+1. Start preloading on hover, or when a link scrolls into view. The hundred or two milliseconds before the click are usually enough.
+1. When you do have to wait, show one global loading bar in a fixed place, after a short delay, so a fast navigation shows nothing at all.

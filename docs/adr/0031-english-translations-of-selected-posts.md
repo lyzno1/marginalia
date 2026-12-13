@@ -28,4 +28,4 @@ A translated post is two files to keep in step. `en` is a reserved name. New tex
 - `src/pages/[id].astro`, `src/pages/en/[id].astro`, `src/pages/og/en/[id].jpg.ts`
 - `src/layouts/Base.astro`: `lang`, `alternates`, the script's `text`
 - `src/markdown/code-block.mjs`: `rehypeCodeCopyLabel`
-- `src/demos/DeleteDemo.tsx`, `src/demos/PopoverDemo.tsx`, `src/demos/VersionTabs.tsx`: `COPY`, `LABEL`
+- `src/demos/DeleteDemo.tsx`, `src/demos/PopoverDemo.tsx`, `src/demos/NavigationDemo.tsx`, `src/demos/VersionTabs.tsx`: `COPY`, `LABEL`

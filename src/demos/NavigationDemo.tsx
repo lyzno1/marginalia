@@ -4,20 +4,36 @@ import { Suspense, use, useState, startTransition } from 'react'
 import { Frame } from './Frame'
 import { VersionTabs } from './VersionTabs'
 import styles from './demo.module.css'
+import type { Lang } from '../lang'
 
-type Route = 'home' | 'apps' | 'docs'
-
-interface Page {
-  title: string
-  text: string
+const zh = {
+  pages: {
+    home: { title: '首页', text: '最近打开的三个应用。' },
+    apps: { title: '应用', text: '一共 12 个应用，按更新时间排列。' },
+    docs: { title: '知识库', text: '4 个知识库，昨天同步过一次。' },
+  },
+  tabs: { loading: 'loading.tsx', page: '页面里的 Suspense' },
+  navLabel: '页面',
 }
 
-const PAGES: Record<Route, Page> = {
-  home: { title: '首页', text: '最近打开的三个应用。' },
-  apps: { title: '应用', text: '一共 12 个应用，按更新时间排列。' },
-  docs: { title: '知识库', text: '4 个知识库，昨天同步过一次。' },
+type Copy = typeof zh
+type Route = keyof Copy['pages']
+type Page = Copy['pages'][Route]
+type Version = keyof Copy['tabs']
+
+const COPY: Record<Lang, Copy> = {
+  zh,
+  en: {
+    pages: {
+      home: { title: 'Home', text: 'The three apps you opened last.' },
+      apps: { title: 'Apps', text: '12 apps, most recently updated first.' },
+      docs: { title: 'Knowledge', text: '4 knowledge bases, synced yesterday.' },
+    },
+    tabs: { loading: 'loading.tsx', page: 'Suspense in the page' },
+    navLabel: 'Pages',
+  },
 }
-const ROUTES = Object.keys(PAGES) as Route[]
+const ROUTES = Object.keys(zh.pages) as Route[]
 
 const DELAY = 100
 
@@ -28,8 +44,8 @@ function settled<T>(value: T): Promise<T> {
   return promise
 }
 
-function request(route: Route): Promise<Page> {
-  return new Promise((resolve) => setTimeout(() => resolve(PAGES[route]), DELAY))
+function request(page: Page): Promise<Page> {
+  return new Promise((resolve) => setTimeout(() => resolve(page), DELAY))
 }
 
 interface Navigation {
@@ -37,39 +53,34 @@ interface Navigation {
   page: Promise<Page>
 }
 
-const start = (): Navigation => ({ route: 'home', page: settled(PAGES.home) })
+const start = (pages: Copy['pages']): Navigation => ({ route: 'home', page: settled(pages.home) })
 
-type Version = 'loading' | 'page'
-
-const VERSIONS = [
-  ['loading', 'loading.tsx'],
-  ['page', '页面里的 Suspense'],
-] as const satisfies readonly (readonly [Version, string])[]
-
-export function NavigationDemo() {
+export function NavigationDemo({ lang = 'zh' }: { lang?: Lang }) {
+  const { pages, tabs, navLabel } = COPY[lang]
+  const versions = Object.entries(tabs)
   const [version, setVersion] = useState<Version>('loading')
-  const [nav, setNav] = useState(start)
+  const [nav, setNav] = useState(() => start(pages))
 
   const changeVersion = (next: Version) => {
     setVersion(next)
-    setNav(start())
+    setNav(start(pages))
   }
 
   const go = (route: Route) => {
     if (route === nav.route) return
-    const page = request(route)
+    const page = request(pages[route])
     startTransition(() => setNav({ route, page }))
   }
 
   return (
     <Tabs.Root value={version} onValueChange={(value) => changeVersion(value as Version)}>
       <Frame
-        top={<VersionTabs versions={VERSIONS} />}
-        stage={VERSIONS.map(([value]) => (
+        top={<VersionTabs versions={versions} lang={lang} />}
+        stage={versions.map(([value]) => (
           <Tabs.Panel key={value} value={value} tabIndex={-1}>
             {version === value && (
               <div className={styles.Console}>
-                <nav aria-label="页面" className={styles.ConsoleNav}>
+                <nav aria-label={navLabel} className={styles.ConsoleNav}>
                   {ROUTES.map((route) => (
                     <Button
                       key={route}
@@ -77,7 +88,7 @@ export function NavigationDemo() {
                       aria-current={route === nav.route ? 'page' : undefined}
                       onClick={() => go(route)}
                     >
-                      {PAGES[route].title}
+                      {pages[route].title}
                     </Button>
                   ))}
                 </nav>
