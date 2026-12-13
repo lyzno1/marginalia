@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vite-plus/test'
+import { hasMusicFence } from './music/music.mjs'
 import {
   buildSite,
   excerpt,
@@ -201,5 +202,9 @@ describe('translations', () => {
     expect(outline(readFileSync(`posts/${file}`, 'utf8'))).toEqual(
       outline(readFileSync(`posts/${original}`, 'utf8')),
     )
+  })
+
+  test.each(files)('%s has no music card, whose text is Chinese only', (file) => {
+    expect(hasMusicFence(readFileSync(`posts/${file}`, 'utf8'))).toBe(false)
   })
 })
