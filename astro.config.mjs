@@ -7,7 +7,7 @@ import pierreLight from '@pierre/theme/themes/pierre-light.json' with { type: 'j
 import { transformerNotationHighlight } from '@shikijs/transformers'
 import { defineConfig } from 'astro/config'
 import { sameStylesheets } from './src/layouts/stylesheets.mjs'
-import { transformerCodeBlock } from './src/markdown/code-block.mjs'
+import { rehypeCodeCopyLabel, transformerCodeBlock } from './src/markdown/code-block.mjs'
 import { diffStyleHashes } from './src/markdown/diff.mjs'
 import { rehypeHeadingLinks } from './src/markdown/rehype-heading-links.mjs'
 import { remarkBlocks } from './src/markdown/remark-blocks.mjs'
@@ -69,7 +69,7 @@ export default defineConfig({
     },
     processor: unified({
       remarkPlugins: [remarkBlocks],
-      rehypePlugins: [rehypeHeadingIds, rehypeHeadingLinks],
+      rehypePlugins: [rehypeHeadingIds, rehypeHeadingLinks, rehypeCodeCopyLabel],
     }),
   },
 })

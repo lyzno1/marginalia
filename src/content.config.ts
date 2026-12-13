@@ -90,7 +90,7 @@ const notes = defineCollection({
 })
 
 const posts = defineCollection({
-  loader: glob({ pattern: '*.{md,mdx}', base: './posts' }),
+  loader: glob({ pattern: ['*.{md,mdx}', '!*.en.{md,mdx}'], base: './posts' }),
   schema: z.object({
     title: z.string().min(1),
     summary: z.string().min(1),
@@ -99,4 +99,18 @@ const posts = defineCollection({
   }),
 })
 
-export const collections = { notes, posts }
+const translations = defineCollection({
+  loader: glob({
+    pattern: '*.en.{md,mdx}',
+    base: './posts',
+    generateId: ({ entry }) => entry.replace(/\.en\.mdx?$/, ''),
+  }),
+  schema: z
+    .object({
+      title: z.string().min(1),
+      summary: z.string().min(1),
+    })
+    .strict(),
+})
+
+export const collections = { notes, posts, translations }

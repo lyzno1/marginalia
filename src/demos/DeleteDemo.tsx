@@ -8,51 +8,126 @@ import { Frame } from './Frame'
 import { VersionTabs } from './VersionTabs'
 import { useFocusLabel } from './useFocusLabel'
 import styles from './demo.module.css'
+import type { Lang } from '../lang'
 
 interface Item {
   id: string
   name: string
 }
 
-const ITEMS: Item[] = [
-  { id: 'a', name: '周报草稿' },
-  { id: 'b', name: '读书笔记' },
-  { id: 'c', name: '旅行清单' },
-]
-
 type Version = 'inline' | 'handle'
 
-const VERSIONS = [
-  ['inline', '弹窗写在卡片里'],
-  ['handle', 'Root 挂在列表上'],
-] as const satisfies readonly (readonly [Version, string])[]
+interface Copy {
+  items: Item[]
+  versions: readonly (readonly [Version, string])[]
+  focus: string
+  reset: string
+  more: (name: string) => string
+  moreFocus: (name: string) => string
+  menuFocus: string
+  edit: string
+  editFocus: string
+  delete: string
+  deleteFocus: string
+  name: string
+  inputFocus: string
+  done: string
+  doneFocus: string
+  deleteTitle: (name: string) => string
+  cancel: string
+  cancelFocus: string
+  confirmFocus: string
+  list: string
+}
 
-export function DeleteDemo() {
+const COPY: Record<Lang, Copy> = {
+  zh: {
+    items: [
+      { id: 'a', name: '周报草稿' },
+      { id: 'b', name: '读书笔记' },
+      { id: 'c', name: '旅行清单' },
+    ],
+    versions: [
+      ['inline', '弹窗写在卡片里'],
+      ['handle', 'Root 挂在列表上'],
+    ],
+    focus: '焦点：',
+    reset: '重来',
+    more: (name: string) => `${name}：更多`,
+    moreFocus: (name: string) => `「${name}」的“更多”`,
+    menuFocus: '打开的菜单',
+    edit: '编辑',
+    editFocus: '菜单里的“编辑”',
+    delete: '删除',
+    deleteFocus: '菜单里的“删除”',
+    name: '名字',
+    inputFocus: '编辑弹窗里的输入框',
+    done: '完成',
+    doneFocus: '编辑弹窗里的“完成”',
+    deleteTitle: (name: string) => `删除「${name}」？`,
+    cancel: '取消',
+    cancelFocus: '确认弹窗里的“取消”',
+    confirmFocus: '确认弹窗里的“删除”',
+    list: '列表',
+  },
+  en: {
+    items: [
+      { id: 'a', name: 'Report' },
+      { id: 'b', name: 'Notes' },
+      { id: 'c', name: 'Packing' },
+    ],
+    versions: [
+      ['inline', 'In the card'],
+      ['handle', 'On the list'],
+    ],
+    focus: 'Focus: ',
+    reset: 'Reset',
+    more: (name: string) => `${name}: more`,
+    moreFocus: (name: string) => `"More" on ${name}`,
+    menuFocus: 'the open menu',
+    edit: 'Edit',
+    editFocus: '"Edit" in the menu',
+    delete: 'Delete',
+    deleteFocus: '"Delete" in the menu',
+    name: 'Name',
+    inputFocus: 'the input in the edit dialog',
+    done: 'Done',
+    doneFocus: '"Done" in the edit dialog',
+    deleteTitle: (name: string) => `Delete "${name}"?`,
+    cancel: 'Cancel',
+    cancelFocus: '"Cancel" in the confirmation',
+    confirmFocus: '"Delete" in the confirmation',
+    list: 'the list',
+  },
+}
+
+export function DeleteDemo({ lang = 'zh' }: { lang?: Lang }) {
+  const copy = COPY[lang]
   const [version, setVersion] = useState<Version>('inline')
-  const [items, setItems] = useState(ITEMS)
+  const [items, setItems] = useState(copy.items)
   const [round, setRound] = useState(0)
   const root = useRef<HTMLDivElement>(null)
   const focus = useFocusLabel(useCallback(() => root.current, []))
 
   const reset = (next: Version = version) => {
     setVersion(next)
-    setItems(ITEMS)
+    setItems(copy.items)
     setRound((r) => r + 1)
   }
   const remove = (id: string) => setItems((list) => list.filter((i) => i.id !== id))
 
   const list = (v: Version) =>
     v === 'inline' ? (
-      <InlineList key={round} items={items} onRemove={remove} />
+      <InlineList key={round} items={items} onRemove={remove} copy={copy} />
     ) : (
-      <HandleList key={round} items={items} onRemove={remove} />
+      <HandleList key={round} items={items} onRemove={remove} copy={copy} />
     )
 
   return (
     <div ref={root}>
       <Tabs.Root value={version} onValueChange={(value) => reset(value as Version)}>
         <Frame
-          top={<VersionTabs versions={VERSIONS} />}
+          top={<VersionTabs versions={copy.versions} lang={lang} />}
           stage={
             <>
               <Tabs.Panel value="inline" tabIndex={-1}>
@@ -65,9 +140,12 @@ export function DeleteDemo() {
           }
           bar={
             <>
-              <p className={styles.Status}>焦点：{focus ?? '—'}</p>
+              <p className={styles.Status}>
+                {copy.focus}
+                {focus ?? '—'}
+              </p>
               <Button className={styles.TextButton} onClick={() => reset()}>
-                重来
+                {copy.reset}
               </Button>
             </>
           }
@@ -82,27 +160,36 @@ interface MoreMenuProps {
   onEdit: () => void
   onDelete: () => void
   triggerRef?: Ref<HTMLButtonElement>
+  copy: Copy
 }
 
-function MoreMenu({ item, onEdit, onDelete, triggerRef }: MoreMenuProps) {
+function MoreMenu({ item, onEdit, onDelete, triggerRef, copy }: MoreMenuProps) {
   return (
     <Menu.Root>
       <Menu.Trigger
         ref={triggerRef}
         className={styles.IconButton}
-        aria-label={`${item.name}：更多`}
-        data-focus-label={`「${item.name}」的“更多”`}
+        aria-label={copy.more(item.name)}
+        data-focus-label={copy.moreFocus(item.name)}
       >
         <MoreIcon />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="end">
-          <Menu.Popup className={styles.MenuPopup} data-demo-popup="" data-focus-label="打开的菜单">
-            <Menu.Item className={styles.Item} onClick={onEdit} data-focus-label="菜单里的“编辑”">
-              编辑
+          <Menu.Popup
+            className={styles.MenuPopup}
+            data-demo-popup=""
+            data-focus-label={copy.menuFocus}
+          >
+            <Menu.Item className={styles.Item} onClick={onEdit} data-focus-label={copy.editFocus}>
+              {copy.edit}
             </Menu.Item>
-            <Menu.Item className={styles.Item} onClick={onDelete} data-focus-label="菜单里的“删除”">
-              删除
+            <Menu.Item
+              className={styles.Item}
+              onClick={onDelete}
+              data-focus-label={copy.deleteFocus}
+            >
+              {copy.delete}
             </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
@@ -121,29 +208,29 @@ function MoreIcon() {
   )
 }
 
-function EditPopup({ item }: { item: Item }) {
+function EditPopup({ item, copy }: { item: Item; copy: Copy }) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop className={styles.Backdrop} />
       <Dialog.Popup className={styles.Dialog} data-demo-popup="">
-        <Dialog.Title className={styles.DialogTitle}>编辑</Dialog.Title>
+        <Dialog.Title className={styles.DialogTitle}>{copy.edit}</Dialog.Title>
         <form onSubmit={(event) => event.preventDefault()}>
           <input
             className={styles.Input}
             name="name"
             defaultValue={item.name}
-            aria-label="名字"
+            aria-label={copy.name}
             autoComplete="off"
             enterKeyHint="done"
-            data-focus-label="编辑弹窗里的输入框"
+            data-focus-label={copy.inputFocus}
           />
           <div className={styles.Actions}>
             <Dialog.Close
               type="submit"
               className={`${styles.Button} ${styles.Primary}`}
-              data-focus-label="编辑弹窗里的“完成”"
+              data-focus-label={copy.doneFocus}
             >
-              完成
+              {copy.done}
             </Dialog.Close>
           </div>
         </form>
@@ -156,9 +243,10 @@ interface DeletePopupProps {
   item: Item
   onConfirm: () => void
   finalFocus?: ComponentProps<typeof AlertDialog.Popup>['finalFocus']
+  copy: Copy
 }
 
-function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
+function DeletePopup({ item, onConfirm, finalFocus, copy }: DeletePopupProps) {
   const confirm = useRef<HTMLButtonElement>(null)
   return (
     <AlertDialog.Portal>
@@ -169,18 +257,20 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
         initialFocus={confirm}
         finalFocus={finalFocus}
       >
-        <AlertDialog.Title className={styles.DialogTitle}>删除「{item.name}」？</AlertDialog.Title>
+        <AlertDialog.Title className={styles.DialogTitle}>
+          {copy.deleteTitle(item.name)}
+        </AlertDialog.Title>
         <div className={styles.Actions}>
-          <AlertDialog.Close className={styles.Button} data-focus-label="确认弹窗里的“取消”">
-            取消
+          <AlertDialog.Close className={styles.Button} data-focus-label={copy.cancelFocus}>
+            {copy.cancel}
           </AlertDialog.Close>
           <AlertDialog.Close
             ref={confirm}
             className={`${styles.Button} ${styles.Primary}`}
             onClick={onConfirm}
-            data-focus-label="确认弹窗里的“删除”"
+            data-focus-label={copy.confirmFocus}
           >
-            删除
+            {copy.delete}
           </AlertDialog.Close>
         </div>
       </AlertDialog.Popup>
@@ -188,34 +278,45 @@ function DeletePopup({ item, onConfirm, finalFocus }: DeletePopupProps) {
   )
 }
 
-function InlineList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
+interface ListProps {
+  items: Item[]
+  onRemove: (id: string) => void
+  copy: Copy
+}
+
+function InlineList({ items, onRemove, copy }: ListProps) {
   return (
     <ul role="list" className={styles.Grid}>
       {items.map((item) => (
-        <InlineCard key={item.id} item={item} onRemove={onRemove} />
+        <InlineCard key={item.id} item={item} onRemove={onRemove} copy={copy} />
       ))}
     </ul>
   )
 }
 
-function InlineCard({ item, onRemove }: { item: Item; onRemove: (id: string) => void }) {
+function InlineCard({ item, onRemove, copy }: Omit<ListProps, 'items'> & { item: Item }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   return (
     <li className={styles.Card}>
       <span className={styles.CardName}>{item.name}</span>
-      <MoreMenu item={item} onEdit={() => setDialog('edit')} onDelete={() => setDialog('delete')} />
+      <MoreMenu
+        item={item}
+        onEdit={() => setDialog('edit')}
+        onDelete={() => setDialog('delete')}
+        copy={copy}
+      />
 
       <Dialog.Root open={dialog === 'edit'} onOpenChange={() => setDialog(null)}>
-        <EditPopup item={item} />
+        <EditPopup item={item} copy={copy} />
       </Dialog.Root>
       <AlertDialog.Root open={dialog === 'delete'} onOpenChange={() => setDialog(null)}>
-        <DeletePopup item={item} onConfirm={() => onRemove(item.id)} />
+        <DeletePopup item={item} onConfirm={() => onRemove(item.id)} copy={copy} />
       </AlertDialog.Root>
     </li>
   )
 }
 
-function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string) => void }) {
+function HandleList({ items, onRemove, copy }: ListProps) {
   const [editDialog] = useState(() => Dialog.createHandle<Item>())
   const [deleteDialog] = useState(() => AlertDialog.createHandle<Item>())
   const list = useRef<HTMLUListElement>(null)
@@ -231,7 +332,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
 
   return (
     <>
-      <ul role="list" className={styles.Grid} ref={list} tabIndex={-1} data-focus-label="列表">
+      <ul role="list" className={styles.Grid} ref={list} tabIndex={-1} data-focus-label={copy.list}>
         {items.map((item) => (
           <li key={item.id} className={styles.Card}>
             <span className={styles.CardName}>{item.name}</span>
@@ -239,6 +340,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
               item={item}
               onEdit={() => editDialog.openWithPayload(item)}
               onDelete={() => deleteDialog.openWithPayload(item)}
+              copy={copy}
               triggerRef={(el) => {
                 if (el) moreButtons.current.set(item.id, el)
                 else moreButtons.current.delete(item.id)
@@ -249,7 +351,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
       </ul>
 
       <Dialog.Root handle={editDialog}>
-        {({ payload }) => payload && <EditPopup item={payload} />}
+        {({ payload }) => payload && <EditPopup item={payload} copy={copy} />}
       </Dialog.Root>
 
       <AlertDialog.Root handle={deleteDialog}>
@@ -257,6 +359,7 @@ function HandleList({ items, onRemove }: { items: Item[]; onRemove: (id: string)
           payload && (
             <DeletePopup
               item={payload}
+              copy={copy}
               onConfirm={() => confirmDelete(payload)}
               finalFocus={() => {
                 const target = focusAfterDelete.current

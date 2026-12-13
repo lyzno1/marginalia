@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vite-plus/test'
 import {
   buildSite,
@@ -9,6 +10,7 @@ import {
   postStamp,
   readingMinutes,
   shortDate,
+  shortDateEn,
   type NoteEntry,
   type PostEntry,
 } from './content-model'
@@ -38,6 +40,8 @@ describe('stamps and dates', () => {
     })
     expect(isoOffset(ns)).toBe('2026-11-24T23:40:00+08:00')
     expect(shortDate(ns, 2026)).toBe('11月24日')
+    expect(shortDateEn(ns, 2026)).toBe('Nov 24')
+    expect(shortDateEn(ns, 2027)).toBe('Nov 24, 2026')
     expect(shortDate(ns, 2027)).toBe('2026年11月24日')
     expect(postStamp(post('hello', '2025-01-05 09:05'))).toEqual({
       key: '2025-01-05 09:05',
@@ -111,7 +115,7 @@ describe('buildSite and feedRows', () => {
     const n4 = note('2026-01-02-1100', { reply_to: n1.id })
     const p1 = post('grown', '2026-01-02 12:00', [n1.id])
 
-    const built = buildSite([n1, n3, n4, n2], [p1], 2026)
+    const built = buildSite([n1, n3, n4, n2], [p1], [], 2026)
 
     expect(built.items.map((i) => `${i.kind}:${i.id}`)).toEqual([
       'post:grown',
@@ -169,6 +173,33 @@ describe('buildSite and feedRows', () => {
     )
     expect(() => buildSite([src], [post('a', '2025-12-31 10:00', [src.id])])).toThrow(
       /must be later than/,
+    )
+  })
+
+  test('pairs a translation with its post and rejects one without an original', () => {
+    const t = { id: 'a', data: { title: 'A', summary: 'S' } }
+    expect(buildSite([], [post('a', '2026-01-02 10:00')], [t]).translationOf('a')).toBe(t)
+    expect(() => buildSite([], [post('b', '2026-01-02 10:00')], [t])).toThrow(/needs posts\/a/)
+    expect(() => buildSite([], [post('en', '2026-01-02 10:00')])).toThrow(/reserved/)
+  })
+})
+
+describe('translations', () => {
+  const outline = (markdown: string) => {
+    const text = markdown.replace(/^[ ]{0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ ]{0,3}\1[ \t]*$/gm, '')
+    return {
+      headings: [...text.matchAll(/^(#{1,6})[ \t]/gm)].map((m) => m[1].length),
+      demos: [...text.matchAll(/<([A-Z]\w*Demo)\b/g)].map((m) => m[1]),
+    }
+  }
+  const files = readdirSync('posts').filter((f) => /\.en\.mdx?$/.test(f))
+
+  test.each(files)("%s keeps its original's headings and demos in order", (file) => {
+    const slug = file.replace(/\.en\.mdx?$/, '')
+    const original = readdirSync('posts').find((f) => f === `${slug}.md` || f === `${slug}.mdx`)
+    expect(original, `posts/${file} has no original`).toBeDefined()
+    expect(outline(readFileSync(`posts/${file}`, 'utf8'))).toEqual(
+      outline(readFileSync(`posts/${original}`, 'utf8')),
     )
   })
 })

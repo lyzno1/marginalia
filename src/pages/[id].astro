@@ -5,7 +5,8 @@ import NoteExtras from '../notes/NoteExtras.astro'
 import Pager from '../layouts/Pager.astro'
 import { site } from '../site'
 import { ogUrl } from '../og/url'
-import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, type Item } from '../content'
+import { HTML_LANG } from '../lang'
+import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, translationHref, type Item } from '../content'
 import { hasMusicFence } from '../music/music.mjs'
 
 export async function getStaticPaths() {
@@ -14,9 +15,11 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props as { item: Extract<Item, { kind: 'post' }> }
-const { items, noteById } = await loadSite()
+const { items, noteById, translationOf } = await loadSite()
 const { data } = item.entry
 const { Content } = await render(item.entry)
+const translation = translationOf(item.id)
+const alternates = translation && { zh: postHref(item.id), en: translationHref(item.id) }
 const sources = (data.from ?? [])
   .map((id) => noteById.get(id)!)
   .sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -31,14 +34,14 @@ const label = (id: string) => {
   return `${shortDate(s)} ${s.time}`
 }
 ---
-<Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title} preconnectMedia={hasMedia} lightbox={hasSourceGallery} music={hasMusic}>
+<Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title} alternates={alternates} preconnectMedia={hasMedia} lightbox={hasSourceGallery} music={hasMusic}>
   <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
 
   <main>
     <article class="article">
       <h1>{data.title}</h1>
       <p class="date" id="fold">
-        <time datetime={item.stamp.iso}>{shortDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
+        <time datetime={item.stamp.iso}>{shortDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}{translation && <> · <a href={translationHref(item.id)} hreflang={HTML_LANG.en} lang={HTML_LANG.en}>English</a></>}
       </p>
       <div class="prose"><Content /></div>
     </article>

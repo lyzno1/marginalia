@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test'
-import { attr, transformerCodeBlock } from './code-block.mjs'
+import { attr, rehypeCodeCopyLabel, transformerCodeBlock } from './code-block.mjs'
 
 interface HastEl {
   type: string
@@ -80,5 +80,36 @@ describe('transformerCodeBlock', () => {
     expect(button.children?.some((c) => c.properties?.role === 'status')).toBe(false)
     expect(pre.tagName).toBe('pre')
     expect(pre.properties).toEqual({})
+  })
+})
+
+describe('rehypeCodeCopyLabel', () => {
+  const tree = () => ({
+    type: 'root',
+    children: [
+      {
+        type: 'element',
+        tagName: 'figure',
+        properties: {},
+        children: [
+          {
+            type: 'element',
+            tagName: 'button',
+            properties: { className: ['code-copy'], ariaLabel: '复制代码' },
+            children: [],
+          },
+        ],
+      },
+    ],
+  })
+  const label = (path: string) => {
+    const t = tree()
+    rehypeCodeCopyLabel()(t, { history: [path] })
+    return t.children[0].children[0].properties.ariaLabel
+  }
+
+  test('names the copy button in English only in a translation', () => {
+    expect(label('/repo/posts/a.en.mdx')).toBe('Copy code')
+    expect(label('/repo/posts/a.mdx')).toBe('复制代码')
   })
 })

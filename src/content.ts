@@ -17,16 +17,24 @@ export {
   postStamp,
   readingMinutes,
   shortDate,
+  shortDateEn,
+  fullDateEn,
   thisYear,
   toDate,
+  translationHref,
   type Stamp,
 } from './content-model'
 
 export type Note = CollectionEntry<'notes'>
 export type Post = CollectionEntry<'posts'>
+export type Translation = CollectionEntry<'translations'>
 export type Item = ModelItem<Note, Post>
 export type Row = ModelRow<Note, Post>
 
 export async function loadSite() {
-  return buildSite(await getCollection('notes'), await getCollection('posts'))
+  return buildSite(
+    await getCollection('notes'),
+    await getCollection('posts'),
+    await getCollection('translations'),
+  )
 }

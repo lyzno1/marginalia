@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Frame } from './Frame'
 import { VersionTabs } from './VersionTabs'
 import styles from './demo.module.css'
+import type { Lang } from '../lang'
 
 interface Item {
   id: string
@@ -11,37 +12,61 @@ interface Item {
   text: string
 }
 
-const ITEMS: Item[] = [
-  { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
-  {
-    id: 'b',
-    name: '读书笔记',
-    text: '第四章讲怎么把一个看起来很小的问题拆成几层，每层配一个例子。',
-  },
-  { id: 'c', name: '旅行清单', text: '证件、充电器、雨伞。' },
-]
-
 type Version = 'per-card' | 'shared'
 
-const VERSIONS = [
-  ['per-card', '每张卡片一个 Root'],
-  ['shared', '共用一个 Root'],
-] as const satisfies readonly (readonly [Version, string])[]
+interface Copy {
+  items: Item[]
+  versions: readonly (readonly [Version, string])[]
+}
 
-export function PopoverDemo() {
+const COPY: Record<Lang, Copy> = {
+  zh: {
+    items: [
+      { id: 'a', name: '周报草稿', text: '这周三件事，最后一件还没收尾。' },
+      {
+        id: 'b',
+        name: '读书笔记',
+        text: '第四章讲怎么把一个看起来很小的问题拆成几层，每层配一个例子。',
+      },
+      { id: 'c', name: '旅行清单', text: '证件、充电器、雨伞。' },
+    ],
+    versions: [
+      ['per-card', '每张卡片一个 Root'],
+      ['shared', '共用一个 Root'],
+    ],
+  },
+  en: {
+    items: [
+      { id: 'a', name: 'Report', text: 'Three things this week. The last one is not done yet.' },
+      {
+        id: 'b',
+        name: 'Notes',
+        text: 'Chapter four splits a problem that looks small into layers, with an example for each.',
+      },
+      { id: 'c', name: 'Packing', text: 'ID, charger, umbrella.' },
+    ],
+    versions: [
+      ['per-card', 'A Root per card'],
+      ['shared', 'One shared Root'],
+    ],
+  },
+}
+
+export function PopoverDemo({ lang = 'zh' }: { lang?: Lang }) {
+  const { items, versions } = COPY[lang]
   const [version, setVersion] = useState<Version>('per-card')
 
   return (
     <Tabs.Root value={version} onValueChange={(value) => setVersion(value as Version)}>
       <Frame
-        top={<VersionTabs versions={VERSIONS} />}
+        top={<VersionTabs versions={versions} lang={lang} />}
         stage={
           <>
             <Tabs.Panel value="per-card" tabIndex={-1}>
-              {version === 'per-card' && <PerCardList />}
+              {version === 'per-card' && <PerCardList items={items} />}
             </Tabs.Panel>
             <Tabs.Panel value="shared" tabIndex={-1}>
-              {version === 'shared' && <SharedList />}
+              {version === 'shared' && <SharedList items={items} />}
             </Tabs.Panel>
           </>
         }
@@ -71,10 +96,10 @@ function DetailPortal({ item }: { item?: Item }) {
   )
 }
 
-function PerCardList() {
+function PerCardList({ items }: { items: Item[] }) {
   return (
     <ul role="list" className={styles.Grid}>
-      {ITEMS.map((item) => (
+      {items.map((item) => (
         <li key={item.id}>
           <Popover.Root>
             <Popover.Trigger {...triggerProps}>{item.name}</Popover.Trigger>
@@ -86,13 +111,13 @@ function PerCardList() {
   )
 }
 
-function SharedList() {
+function SharedList({ items }: { items: Item[] }) {
   const [detail] = useState(() => Popover.createHandle<Item>())
 
   return (
     <>
       <ul role="list" className={styles.Grid}>
-        {ITEMS.map((item) => (
+        {items.map((item) => (
           <li key={item.id}>
             <Popover.Trigger handle={detail} payload={item} {...triggerProps}>
               {item.name}

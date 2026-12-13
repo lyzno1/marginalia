@@ -8,6 +8,7 @@ import { Renderer, type FontDetails } from 'takumi-js/node'
 import { MEDIA_TALL_RATIO, mediaOgUrl, ogCachePath, type NoteMedia } from '../media'
 import { pageColor, site } from '../site'
 import { OG } from './icons'
+import { HTML_LANG, type Lang } from '../lang'
 
 const require = createRequire(import.meta.url)
 
@@ -146,7 +147,7 @@ function getAvatar(): Promise<Uint8Array> {
 }
 
 const TEXT_OPTIONS: RenderOptions = {
-  lang: 'zh-CN',
+  lang: HTML_LANG.zh,
   fontFamilies: ['Inter', 'Noto Sans SC', 'Twemoji'],
   emoji: 'from-font',
 }
@@ -154,10 +155,12 @@ const TEXT_OPTIONS: RenderOptions = {
 async function renderCard(
   element: Parameters<typeof render>[0],
   extraImages: { src: string; data: Uint8Array }[] = [],
+  lang = TEXT_OPTIONS.lang,
 ): Promise<Uint8Array> {
   const [renderer, avatar] = await Promise.all([getRenderer(), getAvatar()])
   return render(element, {
     ...TEXT_OPTIONS,
+    lang,
     renderer,
     width: OG.width * OG.scale,
     height: OG.height * OG.scale,
@@ -226,7 +229,15 @@ function Card({ padding = PAD, children }: { padding?: number; children: ReactNo
   )
 }
 
-export function postOgImage({ title, date }: { title: string; date: string }) {
+export function postOgImage({
+  title,
+  date,
+  lang = 'zh',
+}: {
+  title: string
+  date: string
+  lang?: Lang
+}) {
   return renderCard(
     <Card>
       <Column
@@ -246,6 +257,8 @@ export function postOgImage({ title, date }: { title: string; date: string }) {
         }
       />
     </Card>,
+    [],
+    HTML_LANG[lang],
   )
 }
 

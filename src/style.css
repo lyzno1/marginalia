@@ -218,7 +218,8 @@
     line-height: 1.6;
     font-variant-numeric: tabular-nums;
   }
-  .meta a {
+  .meta a,
+  .date a {
     color: var(--tx-3);
     text-decoration: none;
     @media (hover: hover) and (pointer: fine) {

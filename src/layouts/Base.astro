@@ -7,6 +7,7 @@ import MusicScript from '../music/MusicScript.astro'
 import { MEDIA_ORIGIN } from '../media'
 import { OG } from '../og/icons'
 import { pageColor, site } from '../site'
+import { HTML_LANG, OG_LOCALE, type Lang } from '../lang'
 import transitions from './view-transitions.js?raw'
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   preconnectMedia?: boolean
   lightbox?: boolean
   music?: boolean
+  lang?: Lang
+  alternates?: Record<Lang, string>
 }
 const {
   title,
@@ -32,6 +35,8 @@ const {
   preconnectMedia = false,
   lightbox = false,
   music = false,
+  lang = 'zh',
+  alternates,
 } = Astro.props
 const url = new URL(Astro.url.pathname, Astro.site).href
 const home = new URL('/', Astro.site).href
@@ -52,7 +57,7 @@ const structured = published
       datePublished: published,
       url,
       author: person,
-      inLanguage: 'zh-CN',
+      inLanguage: HTML_LANG[lang],
     }
   : Astro.url.pathname === '/'
     ? {
@@ -64,7 +69,7 @@ const structured = published
             name: site.name,
             url: home,
             description,
-            inLanguage: 'zh-CN',
+            inLanguage: HTML_LANG.zh,
             publisher: { '@id': person['@id'] },
           },
         ],
@@ -93,7 +98,7 @@ for (const script of [transitions, speculation, touch]) {
 }
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang={HTML_LANG[lang]}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -108,7 +113,8 @@ for (const script of [transitions, speculation, touch]) {
 <meta property="og:description" content={description}>
 {!noindex && <meta property="og:url" content={url}>}
 <meta property="og:type" content={published ? 'article' : 'website'}>
-<meta property="og:locale" content="zh_CN">
+<meta property="og:locale" content={OG_LOCALE[lang]}>
+{alternates && <meta property="og:locale:alternate" content={OG_LOCALE[lang === 'en' ? 'zh' : 'en']}>}
 <meta property="og:image" content={ogImage}>
 <meta property="og:image:width" content={String(OG.width * OG.scale)}>
 <meta property="og:image:height" content={String(OG.height * OG.scale)}>
@@ -117,6 +123,13 @@ for (const script of [transitions, speculation, touch]) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+{alternates && (
+  <>
+    <link rel="alternate" hreflang={HTML_LANG.zh} href={new URL(alternates.zh, Astro.site).href}>
+    <link rel="alternate" hreflang={HTML_LANG.en} href={new URL(alternates.en, Astro.site).href}>
+    <link rel="alternate" hreflang="x-default" href={new URL(alternates.zh, Astro.site).href}>
+  </>
+)}
 <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml">
 {preconnectMedia && <link rel="preconnect" href={MEDIA_ORIGIN}>}
 {jsonLd && <script type="application/ld+json" set:html={jsonLd} />}
@@ -155,6 +168,10 @@ for (const script of [transitions, speculation, touch]) {
 {lightbox && <Lightbox />}
 {music && <MusicScript />}
 <script>
+  const text =
+    document.documentElement.lang === 'en'
+      ? { copied: 'Copied', failed: 'Copy failed', table: 'Table', code: 'Code' }
+      : { copied: '已复制', failed: '复制失败', table: '表格', code: '代码' }
   let timer: ReturnType<typeof setTimeout> | undefined
   let shown: HTMLElement | undefined
   let last = ''
@@ -177,7 +194,7 @@ for (const script of [transitions, speculation, touch]) {
     reset()
     shown = button
     button.dataset.copied = ok ? 'done' : 'failed'
-    let message = ok ? '已复制' : '复制失败'
+    let message = ok ? text.copied : text.failed
     // ADR-0013: VoiceOver skips a repeated message, so make it differ
     if (message === last) message += '\u00a0'
     last = message
@@ -202,7 +219,7 @@ for (const script of [transitions, speculation, touch]) {
       el.setAttribute('role', 'region')
       const label = labels.get(el)
       if (label) el.setAttribute('aria-labelledby', label)
-      else el.setAttribute('aria-label', el.matches('.table-scroll') ? '表格' : '代码')
+      else el.setAttribute('aria-label', el.matches('.table-scroll') ? text.table : text.code)
     } else if (el.hasAttribute('tabindex')) {
       if ((el.getRootNode() as Document | ShadowRoot).activeElement === el) {
         el.addEventListener('blur', () => sync(el), { once: true })

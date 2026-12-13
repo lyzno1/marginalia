@@ -30,3 +30,4 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0028. Repo tooling: Vite+ checks, formatter scope and commit-message rules](0028-repo-tooling-and-checks.md)
 - [0029. Machine-readable llms.txt, llms-full.txt and per-post Markdown endpoints](0029-llms-markdown-endpoints.md)
 - [0030. Music cards: R2 covers, native popover links, and on-demand Apple 30s previews](0030-music-cards.md)
+- [0031. Selected posts get an English translation at /en/<slug>/](0031-english-translations-of-selected-posts.md)

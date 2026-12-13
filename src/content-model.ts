@@ -23,6 +23,15 @@ export interface PostEntry {
   }
 }
 
+export interface TranslationEntry {
+  id: string
+  body?: string
+  data: {
+    title: string
+    summary: string
+  }
+}
+
 export interface Stamp {
   key: string
   y: number
@@ -63,11 +72,29 @@ export const thisYear = new Date(
 ).getUTCFullYear()
 export const shortDate = (s: Stamp, currentYear = thisYear) =>
   s.y === currentYear ? monthDay(s) : fullDate(s)
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+export const fullDateEn = (s: Stamp) => `${MONTHS[s.mo - 1]} ${s.d}, ${s.y}`
+export const shortDateEn = (s: Stamp, currentYear = thisYear) =>
+  `${MONTHS[s.mo - 1].slice(0, 3)} ${s.d}${s.y === currentYear ? '' : `, ${s.y}`}`
 export const isoOffset = (s: Stamp) => `${s.iso}:00${site.utcOffset}`
 export const toDate = (s: Stamp) => new Date(isoOffset(s))
 
 export const noteHref = (id: string) => `/notes/${id}/`
 export const postHref = (id: string) => `/${id}/`
+export const translationHref = (id: string) => `/en/${id}/`
 
 export const RESERVED_NAMES = [
   'notes',
@@ -88,6 +115,7 @@ export const RESERVED_NAMES = [
   'robots.txt',
   'llms.txt',
   'llms-full.txt',
+  'en',
 ]
 
 const FENCE = /^[ ]{0,3}(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)^[ ]{0,3}\1[ \t]*$/gm
@@ -164,11 +192,11 @@ export function feedRows<N extends NoteEntry, P extends PostEntry>(
   })
 }
 
-export function buildSite<N extends NoteEntry, P extends PostEntry>(
-  notes: N[],
-  posts: P[],
-  currentYear = thisYear,
-) {
+export function buildSite<
+  N extends NoteEntry,
+  P extends PostEntry,
+  T extends TranslationEntry = TranslationEntry,
+>(notes: N[], posts: P[], translations: T[] = [], currentYear = thisYear) {
   const items: Item<N, P>[] = [
     ...notes.map((entry) => ({
       kind: 'note' as const,
@@ -223,6 +251,14 @@ export function buildSite<N extends NoteEntry, P extends PostEntry>(
     }
   }
 
+  const postIds = new Set(posts.map((p) => p.id))
+  const translationById = new Map<string, T>()
+  for (const t of translations) {
+    if (!postIds.has(t.id))
+      throw new Error(`posts/${t.id}.en: a translation needs posts/${t.id}.md or .mdx beside it`)
+    translationById.set(t.id, t)
+  }
+
   const parentOf = (id: string) => noteById.get(id)?.data.reply_to
   const ancestorsOf = (id: string) => {
     const chain: string[] = []
@@ -231,6 +267,12 @@ export function buildSite<N extends NoteEntry, P extends PostEntry>(
   }
   const childrenOf = (id: string) => children.get(id) ?? []
   const postOf = (id: string) => grownFrom.get(id)
+  const translationOf = (id: string) => translationById.get(id)
+  const translated = items.flatMap((item) => {
+    if (item.kind !== 'post') return []
+    const translation = translationById.get(item.id)
+    return translation ? [{ item, translation }] : []
+  })
 
   return {
     items,
@@ -241,6 +283,8 @@ export function buildSite<N extends NoteEntry, P extends PostEntry>(
     ancestorsOf,
     childrenOf,
     postOf,
+    translationOf,
+    translated,
     rows: (list: Item<N, P>[], year = currentYear) => feedRows(list, year),
   }
 }

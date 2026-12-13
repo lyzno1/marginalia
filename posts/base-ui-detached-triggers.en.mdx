@@ -1,0 +1,290 @@
+---
+title: Detached triggers in Base UI
+summary: 'Detached triggers take "which dialog is open, and with what data" out of your state: the trigger and the Root are written apart, joined by one handle, and the dialog can be opened from anywhere.'
+---
+import { DeleteDemo } from '../src/demos/DeleteDemo.tsx'
+import { PopoverDemo } from '../src/demos/PopoverDemo.tsx'
+
+Plenty of React projects now build on Base UI, but few use some of the mechanisms it ships with. Detached triggers are one of them. Once a screen gets a little complicated, they save you a pile of state.
+
+## Background
+
+Detached triggers started with long lists. In July 2025, Base UI maintainer [Michał&nbsp;Dudak](https://x.com/michaldudak) opened a proof of concept ([mui/base-ui#2283](https://github.com/mui/base-ui/pull/2283)): every row in a list has a button that opens the same kind of popup, each with different data. Written the usual way, every row carries a whole Root of its own. The POC lets all rows share one, and each button only hands over its row's data. The final version ([#2336](https://github.com/mui/base-ui/pull/2336)) became [`createHandle()`](https://base-ui.com/react/components/dialog#createhandle), which Dialog, AlertDialog, Drawer, Menu, Popover, Tooltip and PreviewCard all have now.
+
+## Start with one card
+
+A row of cards. Each card has an "Edit" button that opens an edit dialog.
+
+```tsx
+function ItemCard({ item }) {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger>Edit</Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Popup>
+          <EditForm item={item} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+```
+
+Clean. There's no state at all: the Root keeps track of whether the dialog is open.
+
+## Add a menu
+
+Later the card gets more actions. "Edit" moves into a "More" menu on the right, next to a new "Delete".
+
+A menu item can't be a Trigger. Once you click it, the menu closes and the item unmounts with it. Force it into a Trigger anyway and its role changes from `menuitem` to `button`. So state it is:
+
+```tsx
+type DialogName = 'edit' | 'delete'
+
+function ItemCard({ item }) {
+  const [dialog, setDialog] = useState<DialogName | null>(null) // [!code highlight]
+
+  return (
+    <>
+      <Menu.Root>
+        <Menu.Trigger>More</Menu.Trigger>
+        {/* ... */}
+        <Menu.Item onClick={() => setDialog('edit')}>
+          Edit
+        </Menu.Item>
+        <Menu.Item onClick={() => setDialog('delete')}>
+          Delete
+        </Menu.Item>
+      </Menu.Root>
+
+      <Dialog.Root
+        open={dialog === 'edit'}
+        onOpenChange={() => setDialog(null)}
+      >
+        …
+      </Dialog.Root>
+      <AlertDialog.Root
+        open={dialog === 'delete'}
+        onOpenChange={() => setDialog(null)}
+      >
+        …
+      </AlertDialog.Root>
+    </>
+  )
+}
+```
+
+Still fine. It works.
+
+## Try deleting one
+
+Click Delete and confirm. The data refreshes and the card is gone from the list.
+
+Then you notice the confirmation dialog just vanishes: its exit animation never plays. Press Tab, and focus starts again from the top of the page.
+
+The reason is simple. The dialog lives inside the card, so when the card unmounts, the dialog unmounts too. Focus should go back to the "More" button, but that button is gone as well, so focus falls to `body`.
+
+<DeleteDemo lang="en" client:visible={{ rootMargin: '250px' }} />
+
+## Move the dialog up to the list
+
+Cards disappear, the list doesn't. So the delete dialog moves up to the list, and each card tells the list which item to delete through a callback:
+
+```tsx id="itemlist-state"
+function ItemList({ items }) {
+  const [deleteOpen, setDeleteOpen] = useState(false) // [!code highlight:2]
+  const [target, setTarget] = useState<Item | null>(null)
+
+  return (
+    <>
+      {items.map(item => (
+        <ItemCard
+          key={item.id}
+          item={item}
+          onDelete={() => {
+            // [!code highlight:2]
+            setTarget(item)
+            setDeleteOpen(true)
+          }}
+        />
+      ))}
+      <AlertDialog.Root
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      >
+        {/* render with target */}
+      </AlertDialog.Root>
+    </>
+  )
+}
+```
+
+The animation is back, but the list now holds two pieces of state that have to stay in step.
+
+Do you clear `target` on close? Clear it right away and the dialog goes blank before its exit animation finishes. Don't clear it and you have to remember to overwrite it before the next open.
+
+The edit dialog runs into the same thing. One dialog in the card, another on the list, two ways of doing it in the same menu: it just looks wrong. Move it up too, and that's another `editOpen` and `editTarget`.
+
+All this, for one delete confirmation.
+
+## Try detached triggers
+
+Back to that POC. What a handle does is take "which dialog is open, and with what data" out of your state:
+
+```tsx diff-from="itemlist-state"
+function ItemList({ items }) {
+  const [editDialog] = useState(() =>
+    Dialog.createHandle<Item>(),
+  )
+  const [deleteDialog] = useState(() =>
+    AlertDialog.createHandle<Item>(),
+  )
+
+  return (
+    <>
+      {items.map(item => (
+        <ItemCard
+          key={item.id}
+          item={item}
+          editDialog={editDialog}
+          deleteDialog={deleteDialog}
+        />
+      ))}
+
+      <AlertDialog.Root handle={deleteDialog}>
+        {({ payload }) => (
+          <AlertDialog.Portal>
+            <AlertDialog.Popup>
+              {payload && <DeleteConfirm item={payload} />}
+            </AlertDialog.Popup>
+          </AlertDialog.Portal>
+        )}
+      </AlertDialog.Root>
+      {/* the edit dialog works the same way */}
+    </>
+  )
+}
+```
+
+The card is down to one line:
+
+```tsx
+<Menu.Item onClick={() => deleteDialog.openWithPayload(item)}>
+  Delete
+</Menu.Item>
+```
+
+Neither `open` nor `target` is needed anymore:
+
+- The Root remembers whether the dialog is open, so the list doesn't keep that state.
+- Which card was clicked is handed to the Root when it opens. That data stays until the dialog has closed and its exit animation has finished, so the content never goes blank early.
+
+If the trigger is a plain button, you can write `<Dialog.Trigger handle={editDialog} payload={item}>` and skip the `onClick` too.
+
+A handle belongs to exactly one Root, so create it in a `useState` [initializer](https://tkdodo.eu/blog/use-state-for-one-time-initializations), once per list instance.
+
+## What about focus?
+
+Close the edit dialog and focus goes back to the "More" button on its own.
+
+Base UI's [`FloatingFocusManager`](https://github.com/mui/base-ui/blob/v1.9.0/packages/react/src/floating-ui-react/components/FloatingFocusManager.tsx#L79-L100) keeps a stack. Every time a popup opens, it records the element that had focus with a `WeakRef`. On close it walks back from the top of the stack and skips anything no longer in the DOM. When a dialog opens from a menu, the stack holds the "More" button and then the menu item. The menu item unmounted long ago, so it's skipped and focus lands on "More".
+
+Delete is different. The "More" button left with its card, and nothing in the stack can take focus back. That's the one case where you need [`finalFocus`](https://base-ui.com/react/components/dialog#custom-focus-management) to say where focus goes:
+
+```tsx
+<AlertDialog.Popup finalFocus={nextItemRef}>
+```
+
+The next card, for example, or the list itself.
+
+## Popups that need an anchor
+
+Popover, Tooltip and PreviewCard have handles too, and work much the same way.
+
+Same row of cards. Now clicking a card shows its details in a popover below it, and on desktop hovering opens it too. Again there's only one Root:
+
+```tsx
+// [!code highlight:3]
+const [detail] = useState(() =>
+  Popover.createHandle<Item>(),
+)
+
+// [!code highlight]
+<Popover.Trigger handle={detail} payload={item} openOnHover>
+  {item.name}
+</Popover.Trigger>
+
+// on the list
+<Popover.Root handle={detail}>
+  {({ payload }) => (
+    <Popover.Portal>
+      {/* [!code highlight] */}
+      <Popover.Positioner side="bottom" sideOffset={8}>
+        <Popover.Popup>
+          <Popover.Viewport>
+            {payload && <ItemDetail item={payload} />}
+          </Popover.Viewport>
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  )}
+</Popover.Root>
+```
+
+There's only one popup. Moving from one card to the next doesn't close it and open it again: it just switches anchors. That means you can [make it glide over](https://base-ui.com/react/components/popover#animating-the-popover):
+
+- The Positioner changes position. Put a transition on its `top` and `left`, and the popup moves under the new card. On the first open the Positioner has `data-instant`, and that's when you skip the transition.
+- The Popup changes size. Set its width and height from `--popup-width` and `--popup-height` and transition `width` and `height`, so taller or shorter content resizes smoothly.
+- The Viewport handles the content. During a switch, the old content is wrapped in `data-previous` and the new content in `data-current`. `data-activation-direction` tells you which side of the old Trigger the new one is on, such as `right`, so you can slide left or right.
+
+<PopoverDemo lang="en" client:visible={{ rootMargin: '250px' }} />
+
+The CSS looks roughly like this:
+
+```css
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+.Positioner {
+  transition: top 200ms var(--ease), left 200ms var(--ease);
+}
+.Positioner[data-instant] { transition: none; } /* [!code highlight] */
+
+.Popup {
+  width: var(--popup-width, auto);
+  height: var(--popup-height, auto);
+  transition:
+    width 200ms var(--ease),
+    height 200ms var(--ease);
+}
+
+[data-current],
+[data-previous] {
+  transition:
+    opacity 200ms ease,
+    translate 200ms var(--ease),
+    filter 200ms ease;
+}
+[data-previous] { transition-duration: 120ms, 200ms, 120ms; }
+[data-activation-direction~='right'] /* [!code highlight] */
+  [data-current][data-starting-style] {
+  translate: 0.75rem 0;
+  opacity: 0;
+  filter: blur(2px);
+}
+[data-activation-direction~='right'] /* [!code highlight] */
+  [data-previous][data-ending-style] {
+  translate: -0.75rem 0;
+  opacity: 0;
+  filter: blur(2px);
+}
+```
+
+One more difference from Dialog: a popover has to sit next to some element, so its handle has no `openWithPayload`, and `open()` must be given the id of a Trigger that is mounted. Without a Trigger, it doesn't know where to appear.
+
+PreviewCard can be written the same way, with almost the same API. But its content only shows on hover, which phones, keyboards and screen readers can't use, so this post uses Popover.
+
+## Looking back
+
+Every problem along the way came from the same place: the dialog was written inside a component that doesn't live as long as it does. Delete the card and the dialog goes with it.
+
+So the Root belongs somewhere that lives longer. Once it's up there, something has to pass along which item to open and with what data. That's what detached triggers do, and the list no longer has to hold a pile of state.
