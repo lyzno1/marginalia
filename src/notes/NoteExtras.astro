@@ -3,7 +3,11 @@ import { linkCard, type Note } from '../content'
 import { MEDIA_TALL_RATIO, mediaFullUrl, mediaSrcset, mediaThumbUrl, mediaVideoUrl } from '../media'
 import { renderMusicHtml } from '../music/music.mjs'
 
-const { note, eager = false, compact = false } = Astro.props as {
+const {
+  note,
+  eager = false,
+  compact = false,
+} = Astro.props as {
   note: Note
   eager?: boolean
   compact?: boolean
@@ -88,23 +92,70 @@ const [width, height] = single
   ? [Math.min(single.w, 1080), Math.round(Math.min(single.w, 1080) / singleRatio)]
   : [1080, 1080]
 ---
+
 {musicHtml && <Fragment set:html={musicHtml} />}
 {links.length > 0 && (
   <div class="links">
     {links.map((l) => (
-      <a class="link" href={l.url}><svg class="icon" aria-hidden="true"><use href="#i-link" /></svg><span class="link-title" title={l.title}>{l.title}</span><span class="link-host">{l.host}</span></a>
+      <a class="link" href={l.url}>
+        <svg class="icon" aria-hidden="true">
+          <use href="#i-link" />
+        </svg>
+        <span class="link-title" title={l.title}>
+          {l.title}
+        </span>
+        <span class="link-host">{l.host}</span>
+      </a>
     ))}
   </div>
 )}
 {n > 0 && (
-  <div class:list={['gallery', `n${n}`, { compact }]} data-layout={layout} style={n === 1 ? `--n1-w: ${singleMaxW}rem; --n1-ratio: ${singleRatio}${layout === 'single-tall' ? `; --n1-natural: ${singleNaturalW}rem` : ''}` : undefined}>
+  <div
+    class:list={['gallery', `n${n}`, { compact }]}
+    data-layout={layout}
+    style={
+      n === 1
+        ? `--n1-w: ${singleMaxW}rem; --n1-ratio: ${singleRatio}${layout === 'single-tall' ? `; --n1-natural: ${singleNaturalW}rem` : ''}`
+        : undefined
+    }
+  >
     {images.map((img, i) => {
       const live = mediaVideoUrl(img)
       const srcset = mediaSrcset(img) || undefined
       const firstEager = eager && i === 0
       const label = img.live ? '看实况大图' : '看大图'
       return (
-        <button type="button" command="show-modal" commandfor="lightbox" aria-label={img.alt ? `${label}：${img.alt}` : label} data-key={img.key} data-full={mediaFullUrl(img)} data-width={img.w} data-height={img.h} data-live={live} data-tall={img.h / img.w > MEDIA_TALL_RATIO || undefined}><img src={mediaThumbUrl(img)} srcset={srcset} sizes={sizesFor(i)} alt={img.alt} width={n === 1 ? width : img.w} height={n === 1 ? height : img.h} loading={firstEager ? undefined : 'lazy'} fetchpriority={firstEager ? 'high' : undefined} decoding="async" />{live && <span class="live-badge" aria-hidden="true"><svg class="icon"><use href="#i-live" /></svg></span>}</button>
+        <button
+          type="button"
+          command="show-modal"
+          commandfor="lightbox"
+          aria-label={img.alt ? `${label}：${img.alt}` : label}
+          data-key={img.key}
+          data-full={mediaFullUrl(img)}
+          data-width={img.w}
+          data-height={img.h}
+          data-live={live}
+          data-tall={img.h / img.w > MEDIA_TALL_RATIO || undefined}
+        >
+          <img
+            src={mediaThumbUrl(img)}
+            srcset={srcset}
+            sizes={sizesFor(i)}
+            alt={img.alt}
+            width={n === 1 ? width : img.w}
+            height={n === 1 ? height : img.h}
+            loading={firstEager ? undefined : 'lazy'}
+            fetchpriority={firstEager ? 'high' : undefined}
+            decoding="async"
+          />
+          {live && (
+            <span class="live-badge" aria-hidden="true">
+              <svg class="icon">
+                <use href="#i-live" />
+              </svg>
+            </span>
+          )}
+        </button>
       )
     })}
   </div>

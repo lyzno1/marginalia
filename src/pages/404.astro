@@ -2,8 +2,14 @@
 import Base from '../layouts/Base.astro'
 import { site } from '../site'
 ---
+
 <Base title={`找不到这一页 · ${site.name}`} noindex>
-  <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
+  <a class="back" href="/">
+    <svg class="icon" aria-hidden="true" focusable="false">
+      <use href="#i-arrow-left" />
+    </svg>
+    {site.name}
+  </a>
 
   <main class="article" id="fold">
     <h1>这里什么也没有。</h1>

@@ -16,11 +16,15 @@ const sides = [
   next && { ...next, rel: 'next', word: words[1] },
 ].filter((s) => !!s)
 ---
+
 {sides.length > 0 && (
   <nav class:list={['pager', { 'pager-bold': bold }]} aria-label={label}>
     {sides.map((s) => (
       <a class:list={['pager-link', `pager-${s.rel}`]} href={s.href} rel={s.rel}>
-        <span class="pager-word">{s.word}<span class="sr">：</span></span>
+        <span class="pager-word">
+          {s.word}
+          <span class="sr">：</span>
+        </span>
         <span class="pager-title">{s.title}</span>
       </a>
     ))}

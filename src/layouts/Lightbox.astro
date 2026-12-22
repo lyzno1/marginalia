@@ -1,14 +1,69 @@
 <dialog class="lightbox" id="lightbox" aria-label="大图" tabindex="-1">
-  <button type="button" class="lightbox-btn lightbox-live" aria-label="LIVE 实况" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-live" /></svg><span>LIVE</span></button>
+  <button
+    type="button"
+    class="lightbox-btn lightbox-live"
+    aria-label="LIVE 实况"
+    aria-pressed="false"
+    hidden
+  >
+    <svg class="icon" aria-hidden="true">
+      <use href="#i-live" />
+    </svg>
+    <span>LIVE</span>
+  </button>
   <div class="lightbox-actions">
-    <button type="button" class="lightbox-btn lightbox-zoom" aria-label="放大查看" aria-pressed="false" hidden><svg class="icon" data-zoom="in" aria-hidden="true"><use href="#i-zoom-in" /></svg><svg class="icon" data-zoom="out" aria-hidden="true"><use href="#i-zoom-out" /></svg></button>
-    <button type="button" class="lightbox-btn lightbox-close" command="close" commandfor="lightbox" aria-label="关闭" autofocus><svg class="icon" aria-hidden="true"><use href="#i-x" /></svg></button>
+    <button
+      type="button"
+      class="lightbox-btn lightbox-zoom"
+      aria-label="放大查看"
+      aria-pressed="false"
+      hidden
+    >
+      <svg class="icon" data-zoom="in" aria-hidden="true">
+        <use href="#i-zoom-in" />
+      </svg>
+      <svg class="icon" data-zoom="out" aria-hidden="true">
+        <use href="#i-zoom-out" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="lightbox-btn lightbox-close"
+      command="close"
+      commandfor="lightbox"
+      aria-label="关闭"
+      autofocus
+    >
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-x" />
+      </svg>
+    </button>
   </div>
-  <div class="lightbox-frame"><img class="lightbox-thumb" alt="" aria-hidden="true" hidden><img class="lightbox-img" alt=""><video class="lightbox-video" playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" hidden></video></div>
+  <div class="lightbox-frame">
+    <img class="lightbox-thumb" alt="" aria-hidden="true" hidden />
+    <img class="lightbox-img" alt="" />
+    <video
+      class="lightbox-video"
+      playsinline
+      preload="none"
+      disablepictureinpicture
+      disableremoteplayback
+      aria-hidden="true"
+      hidden
+    ></video>
+  </div>
   <div class="lightbox-nav" hidden>
-    <button type="button" class="lightbox-btn lightbox-prev" aria-label="上一张"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left" /></svg></button>
+    <button type="button" class="lightbox-btn lightbox-prev" aria-label="上一张">
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-arrow-left" />
+      </svg>
+    </button>
     <span class="lightbox-count" aria-hidden="true"></span>
-    <button type="button" class="lightbox-btn lightbox-next" aria-label="下一张"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right" /></svg></button>
+    <button type="button" class="lightbox-btn lightbox-next" aria-label="下一张">
+      <svg class="icon" aria-hidden="true">
+        <use href="#i-arrow-right" />
+      </svg>
+    </button>
   </div>
   <p class="sr" aria-live="polite" aria-atomic="true"></p>
 </dialog>

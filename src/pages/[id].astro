@@ -6,12 +6,24 @@ import Pager from '../layouts/Pager.astro'
 import { site } from '../site'
 import { ogUrl } from '../og/url'
 import { HTML_LANG } from '../lang'
-import { isoOffset, loadSite, noteHref, noteStamp, postHref, readingMinutes, shortDate, translationHref, type Item } from '../content'
+import {
+  isoOffset,
+  loadSite,
+  noteHref,
+  noteStamp,
+  postHref,
+  readingMinutes,
+  shortDate,
+  translationHref,
+  type Item,
+} from '../content'
 import { hasMusicFence } from '../music/music.mjs'
 
 export async function getStaticPaths() {
   const s = await loadSite()
-  return s.items.filter((i) => i.kind === 'post').map((item) => ({ params: { id: item.id }, props: { item } }))
+  return s.items
+    .filter((i) => i.kind === 'post')
+    .map((item) => ({ params: { id: item.id }, props: { item } }))
 }
 
 const { item } = Astro.props as { item: Extract<Item, { kind: 'post' }> }
@@ -28,22 +40,52 @@ const hasMusic = hasMusicFence(item.entry.body ?? '') || sources.some((n) => !!n
 const hasMedia = hasSourceGallery || hasMusic
 const posts = items.filter((i) => i.kind === 'post')
 const at = posts.findIndex((p) => p.id === item.id)
-const side = (p?: Extract<Item, { kind: 'post' }>) => p && { href: postHref(p.id), title: p.entry.data.title }
+const side = (p?: Extract<Item, { kind: 'post' }>) =>
+  p && { href: postHref(p.id), title: p.entry.data.title }
 const label = (id: string) => {
   const s = noteStamp(id)
   return `${shortDate(s)} ${s.time}`
 }
 ---
-<Base title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)} ogImageAlt={data.title} alternates={alternates} preconnectMedia={hasMedia} lightbox={hasSourceGallery} music={hasMusic}>
-  <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
+
+<Base
+  title={`${data.title} · ${site.name}`}
+  heading={data.title}
+  description={data.summary}
+  published={isoOffset(item.stamp)}
+  ogImage={ogUrl(`/og/${item.id}.jpg`, data.title, data.date)}
+  ogImageAlt={data.title}
+  alternates={alternates}
+  preconnectMedia={hasMedia}
+  lightbox={hasSourceGallery}
+  music={hasMusic}
+>
+  <a class="back" href="/">
+    <svg class="icon" aria-hidden="true" focusable="false">
+      <use href="#i-arrow-left" />
+    </svg>
+    {site.name}
+  </a>
 
   <main>
     <article class="article">
       <h1>{data.title}</h1>
       <p class="date" id="fold">
-        <time datetime={item.stamp.iso}>{shortDate(item.stamp)}</time>{!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}{translation && <> · <a href={translationHref(item.id)} hreflang={HTML_LANG.en} lang={HTML_LANG.en}>English</a></>}
+        <time datetime={item.stamp.iso}>{shortDate(item.stamp)}</time>
+        {!data.from && <> · 约 {readingMinutes(item.entry.body ?? '')} 分钟</>}
+        {translation && (
+          <>
+            {' '}
+            ·{' '}
+            <a href={translationHref(item.id)} hreflang={HTML_LANG.en} lang={HTML_LANG.en}>
+              English
+            </a>
+          </>
+        )}
       </p>
-      <div class="prose"><Content /></div>
+      <div class="prose">
+        <Content />
+      </div>
     </article>
 
     {sources.length > 0 && (
@@ -54,7 +96,9 @@ const label = (id: string) => {
             <li>
               <Fragment set:html={n.rendered?.html} />
               <NoteExtras note={n} compact />
-              <p class="meta"><a href={noteHref(n.id)}>{label(n.id)}</a></p>
+              <p class="meta">
+                <a href={noteHref(n.id)}>{label(n.id)}</a>
+              </p>
             </li>
           ))}
         </ul>
@@ -62,5 +106,11 @@ const label = (id: string) => {
     )}
   </main>
 
-  <Pager label="相邻文章" words={['上一篇', '下一篇']} prev={side(posts[at + 1])} next={side(posts[at - 1])} bold />
+  <Pager
+    label="相邻文章"
+    words={['上一篇', '下一篇']}
+    prev={side(posts[at + 1])}
+    next={side(posts[at - 1])}
+    bold
+  />
 </Base>

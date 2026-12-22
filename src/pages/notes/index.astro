@@ -6,9 +6,7 @@ import { loadSite } from '../../content'
 
 const { items, noteById, rows } = await loadSite()
 const feed = rows(items.filter((i) => i.kind === 'note' || !!i.entry.data.from?.length))
-const hasGallery = feed.some(
-  (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
-)
+const hasGallery = feed.some((r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0)
 const hasMusic = feed.some((r) => r.item.kind === 'note' && !!r.item.entry.data.music)
 const hasMedia =
   hasGallery ||
@@ -19,8 +17,20 @@ const hasMedia =
     return !!parent && (parent.data.images.length > 0 || !!parent.data.music)
   })
 ---
-<Base title={`碎念 · ${site.name}`} heading="碎念" preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
-  <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
+
+<Base
+  title={`碎念 · ${site.name}`}
+  heading="碎念"
+  preconnectMedia={hasMedia}
+  lightbox={hasGallery}
+  music={hasMusic}
+>
+  <a class="back" href="/">
+    <svg class="icon" aria-hidden="true" focusable="false">
+      <use href="#i-arrow-left" />
+    </svg>
+    {site.name}
+  </a>
 
   <main>
     <header class="article">

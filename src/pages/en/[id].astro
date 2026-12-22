@@ -4,7 +4,14 @@ import Base from '../../layouts/Base.astro'
 import { site } from '../../site'
 import { ogUrl } from '../../og/url'
 import { HTML_LANG } from '../../lang'
-import { isoOffset, loadSite, postHref, readingMinutes, shortDateEn, translationHref } from '../../content'
+import {
+  isoOffset,
+  loadSite,
+  postHref,
+  readingMinutes,
+  shortDateEn,
+  translationHref,
+} from '../../content'
 
 type Pair = Awaited<ReturnType<typeof loadSite>>['translated'][number]
 
@@ -18,16 +25,37 @@ const { data } = translation
 const { Content } = await render(translation)
 const alternates = { zh: postHref(item.id), en: translationHref(item.id) }
 ---
-<Base lang="en" title={`${data.title} · ${site.name}`} heading={data.title} description={data.summary} published={isoOffset(item.stamp)} ogImage={ogUrl(`/og/en/${item.id}.jpg`, data.title, item.entry.data.date)} ogImageAlt={data.title} alternates={alternates}>
-  <a class="back" href="/"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left" /></svg>{site.name}</a>
+
+<Base
+  lang="en"
+  title={`${data.title} · ${site.name}`}
+  heading={data.title}
+  description={data.summary}
+  published={isoOffset(item.stamp)}
+  ogImage={ogUrl(`/og/en/${item.id}.jpg`, data.title, item.entry.data.date)}
+  ogImageAlt={data.title}
+  alternates={alternates}
+>
+  <a class="back" href="/">
+    <svg class="icon" aria-hidden="true" focusable="false">
+      <use href="#i-arrow-left" />
+    </svg>
+    {site.name}
+  </a>
 
   <main>
     <article class="article">
       <h1>{data.title}</h1>
       <p class="date" id="fold">
-        <time datetime={item.stamp.iso}>{shortDateEn(item.stamp)}</time> · {readingMinutes(translation.body ?? '')} min read · <a href={postHref(item.id)} hreflang={HTML_LANG.zh} lang={HTML_LANG.zh}>中文</a>
+        <time datetime={item.stamp.iso}>{shortDateEn(item.stamp)}</time> ·{' '}
+        {readingMinutes(translation.body ?? '')} min read ·{' '}
+        <a href={postHref(item.id)} hreflang={HTML_LANG.zh} lang={HTML_LANG.zh}>
+          中文
+        </a>
       </p>
-      <div class="prose"><Content /></div>
+      <div class="prose">
+        <Content />
+      </div>
     </article>
   </main>
 </Base>

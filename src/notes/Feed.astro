@@ -2,7 +2,15 @@
 import { render } from 'astro:content'
 import NoteExtras from './NoteExtras.astro'
 import Relations from './Relations.astro'
-import { loadSite, shortDate, noteHref, postHref, readingMinutes, type Row, type Stamp } from '../content'
+import {
+  loadSite,
+  shortDate,
+  noteHref,
+  postHref,
+  readingMinutes,
+  type Row,
+  type Stamp,
+} from '../content'
 
 interface Props {
   rows: Row[]
@@ -13,11 +21,15 @@ interface Props {
 const { rows, compact = false, class: extra, id } = Astro.props
 const { noteById, postOf } = await loadSite()
 const rendered = await Promise.all(
-  rows.map(async (row) => ({ row, Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined })),
+  rows.map(async (row) => ({
+    row,
+    Content: row.item.kind === 'note' ? (await render(row.item.entry)).Content : undefined,
+  })),
 )
 
 const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : stamp.time)
 ---
+
 <div class:list={['t', extra, { compact }]} id={id}>
   {rendered.map(({ row, Content }, i) => {
     const { item } = row
@@ -25,35 +37,61 @@ const when = (stamp: Stamp) => (compact ? `${shortDate(stamp)} ${stamp.time}` : 
     const parentId = !isPost ? item.entry.data.reply_to : undefined
     const parent = parentId ? noteById.get(parentId) : undefined
     return (
-      <article class:list={compact ? undefined : ['row', { 'is-post': isPost, 'has-year': !!row.date?.year, 'day-continues': !!rows[i + 1] && !rows[i + 1].date }]} id={`${isPost ? 'p' : 'n'}-${item.id}`}>
+      <article
+        class:list={
+          compact
+            ? undefined
+            : [
+                'row',
+                {
+                  'is-post': isPost,
+                  'has-year': !!row.date?.year,
+                  'day-continues': !!rows[i + 1] && !rows[i + 1].date,
+                },
+              ]
+        }
+        id={`${isPost ? 'p' : 'n'}-${item.id}`}
+      >
         {!compact && row.date && (
-          <h2 class="day-date">{row.date.year && <span class="year">{row.date.year}</span>}{row.date.text}</h2>
+          <h2 class="day-date">
+            {row.date.year && <span class="year">{row.date.year}</span>}
+            {row.date.text}
+          </h2>
         )}
-        <div class="body"><div class="entry">
-          {item.kind === 'post' ? (
-            <>
-              <a class="post-block" href={postHref(item.id)}>
-                <span class="post-title">{item.entry.data.title}</span>
-                <span class="post-excerpt">{item.entry.data.summary}</span>
-              </a>
-              <p class="meta">
-                <span>文章</span><span class="sep" /><span>约 {readingMinutes(item.entry.body ?? '')} 分钟</span>
-                {item.entry.data.from && (
-                  <><span class="sep" /><a href={`${postHref(item.id)}#sources`}>由碎念写成</a></>
-                )}
-              </p>
-            </>
-          ) : (
-            <>
-              {Content && <Content />}
-              <NoteExtras note={item.entry} compact={compact} />
-              <p class="meta">
-                <a href={noteHref(item.id)}><time datetime={item.stamp.iso}>{when(item.stamp)}</time></a>
-                <Relations parent={parent} post={postOf(item.id)} />
-              </p>
-            </>
-          )}
-        </div></div>
+        <div class="body">
+          <div class="entry">
+            {item.kind === 'post' ? (
+              <>
+                <a class="post-block" href={postHref(item.id)}>
+                  <span class="post-title">{item.entry.data.title}</span>
+                  <span class="post-excerpt">{item.entry.data.summary}</span>
+                </a>
+                <p class="meta">
+                  <span>文章</span>
+                  <span class="sep" />
+                  <span>约 {readingMinutes(item.entry.body ?? '')} 分钟</span>
+                  {item.entry.data.from && (
+                    <>
+                      <span class="sep" />
+                      <a href={`${postHref(item.id)}#sources`}>由碎念写成</a>
+                    </>
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                {Content && <Content />}
+                <NoteExtras note={item.entry} compact={compact} />
+                <p class="meta">
+                  <a href={noteHref(item.id)}>
+                    <time datetime={item.stamp.iso}>{when(item.stamp)}</time>
+                  </a>
+                  <Relations parent={parent} post={postOf(item.id)} />
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       </article>
     )
   })}

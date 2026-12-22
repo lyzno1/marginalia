@@ -10,7 +10,9 @@ import { loadSite, noteExcerpt, noteHref, noteStamp, shortDate, type Item } from
 
 export async function getStaticPaths() {
   const s = await loadSite()
-  return s.items.filter((i) => i.kind === 'note').map((item) => ({ params: { id: item.id }, props: { item } }))
+  return s.items
+    .filter((i) => i.kind === 'note')
+    .map((item) => ({ params: { id: item.id }, props: { item } }))
 }
 
 const { item } = Astro.props as { item: Extract<Item, { kind: 'note' }> }
@@ -30,7 +32,8 @@ const hasMusic =
 const hasMedia = hasGallery || hasMusic
 const notes = items.filter((i) => i.kind === 'note')
 const at = notes.findIndex((n) => n.id === item.id)
-const side = (n?: Extract<Item, { kind: 'note' }>) => n && { href: noteHref(n.id), title: noteExcerpt(n.entry) }
+const side = (n?: Extract<Item, { kind: 'note' }>) =>
+  n && { href: noteHref(n.id), title: noteExcerpt(n.entry) }
 const titleText = noteExcerpt(item.entry)
 const descText = noteExcerpt(item.entry, 80)
 const altText = noteExcerpt(item.entry, 60)
@@ -43,11 +46,34 @@ const ogMusic = item.entry.data.music
     }
   : null
 ---
-<Base title={`${titleText} · ${site.name}`} heading={titleText} description={descText} ogImage={ogUrl(`/og/notes/${item.id}.jpg`, item.entry.body ?? '', JSON.stringify(item.entry.data.images), JSON.stringify(ogMusic))} ogImageAlt={altText} preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
+
+<Base
+  title={`${titleText} · ${site.name}`}
+  heading={titleText}
+  description={descText}
+  ogImage={ogUrl(
+    `/og/notes/${item.id}.jpg`,
+    item.entry.body ?? '',
+    JSON.stringify(item.entry.data.images),
+    JSON.stringify(ogMusic),
+  )}
+  ogImageAlt={altText}
+  preconnectMedia={hasMedia}
+  lightbox={hasGallery}
+  music={hasMusic}
+>
   <nav class="crumbs" aria-label="位置">
     <ol role="list">
-      <li><a class="back" href="/">{site.name}</a></li>
-      <li><a class="back" href="/notes/">碎念</a></li>
+      <li>
+        <a class="back" href="/">
+          {site.name}
+        </a>
+      </li>
+      <li>
+        <a class="back" href="/notes/">
+          碎念
+        </a>
+      </li>
     </ol>
   </nav>
 
@@ -63,7 +89,11 @@ const ogMusic = item.entry.data.music
               <li>
                 <Fragment set:html={a.rendered?.html} />
                 <NoteExtras note={a} compact />
-                <p class="meta"><a href={noteHref(id)}>{shortDate(s)} {s.time}</a></p>
+                <p class="meta">
+                  <a href={noteHref(id)}>
+                    {shortDate(s)} {s.time}
+                  </a>
+                </p>
               </li>
             )
           })}
@@ -71,7 +101,12 @@ const ogMusic = item.entry.data.music
             <div class="note" id="fold">
               <Content />
               <NoteExtras note={item.entry} eager />
-              <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations post={post} /></p>
+              <p class="meta">
+                <time datetime={item.stamp.iso}>
+                  {shortDate(item.stamp)} {item.stamp.time}
+                </time>
+                <Relations post={post} />
+              </p>
             </div>
           </li>
         </ol>
@@ -79,7 +114,12 @@ const ogMusic = item.entry.data.music
         <div class="note" id="fold">
           <Content />
           <NoteExtras note={item.entry} eager />
-          <p class="meta"><time datetime={item.stamp.iso}>{shortDate(item.stamp)} {item.stamp.time}</time><Relations post={post} /></p>
+          <p class="meta">
+            <time datetime={item.stamp.iso}>
+              {shortDate(item.stamp)} {item.stamp.time}
+            </time>
+            <Relations post={post} />
+          </p>
         </div>
       )}
     </article>
@@ -98,7 +138,9 @@ const ogMusic = item.entry.data.music
                 <NoteExtras note={r} compact />
                 <p class="meta">
                   <a href={noteHref(id)}>
-                    <time datetime={s.iso}>{shortDate(s)} {s.time}</time>
+                    <time datetime={s.iso}>
+                      {shortDate(s)} {s.time}
+                    </time>
                     {grand.length > 0 && ` · ${grand.length} 条后续回复`}
                   </a>
                 </p>
@@ -110,5 +152,10 @@ const ogMusic = item.entry.data.music
     )}
   </main>
 
-  <Pager label="相邻碎念" words={['上一条', '下一条']} prev={side(notes[at + 1])} next={side(notes[at - 1])} />
+  <Pager
+    label="相邻碎念"
+    words={['上一条', '下一条']}
+    prev={side(notes[at + 1])}
+    next={side(notes[at - 1])}
+  />
 </Base>

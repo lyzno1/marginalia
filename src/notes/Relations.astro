@@ -7,9 +7,20 @@ interface Props {
 }
 const { parent, post } = Astro.props
 ---
+
 {parent && (
-  <><span class="sep" /><a class="replied" href={noteHref(parent.id)}>回复「{noteExcerpt(parent, 18)}」</a></>
+  <>
+    <span class="sep" />
+    <a class="replied" href={noteHref(parent.id)}>
+      回复「{noteExcerpt(parent, 18)}」
+    </a>
+  </>
 )}
 {post && (
-  <><span class="sep" /><span class="grown">写成了文章《<a href={postHref(post.id)}>{post.data.title}</a>》</span></>
+  <>
+    <span class="sep" />
+    <span class="grown">
+      写成了文章《<a href={postHref(post.id)}>{post.data.title}</a>》
+    </span>
+  </>
 )}

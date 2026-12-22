@@ -8,3 +8,4 @@ dist/
 .claude/settings.local.json
 # git worktrees Claude Code makes for side tasks: each is a whole checkout of its own branch
 .claude/worktrees/
+.vitest/

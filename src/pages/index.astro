@@ -19,16 +19,24 @@ for (const item of items) {
 
 const notes = items.filter((i) => i.kind === 'note')
 const latest = rows(notes.slice(0, 3))
-const hasGallery = latest.some(
-  (r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0,
-)
+const hasGallery = latest.some((r) => r.item.kind === 'note' && r.item.entry.data.images.length > 0)
 const hasMusic = latest.some((r) => r.item.kind === 'note' && !!r.item.entry.data.music)
 const hasMedia = hasGallery || hasMusic
 ---
+
 <Base title={site.name} preconnectMedia={hasMedia} lightbox={hasGallery} music={hasMusic}>
   <header class="card">
     <div class="card-head">
-      <Image class="avatar" src={avatar} alt={`${site.name} 的头像`} width={56} height={56} densities={[1, 2, 3]} format="webp" priority />
+      <Image
+        class="avatar"
+        src={avatar}
+        alt={`${site.name} 的头像`}
+        width={56}
+        height={56}
+        densities={[1, 2, 3]}
+        format="webp"
+        priority
+      />
       <div>
         <h1 class="name">{site.name}</h1>
         <p class="bio">{site.bio}</p>
@@ -37,7 +45,9 @@ const hasMedia = hasGallery || hasMusic
     <nav class="card-links" aria-label="联系">
       {site.links.map((link) => (
         <a href={link.href} rel={link.me ? 'me' : undefined} title={link.label}>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href={`#i-${link.icon}`} /></svg>
+          <svg class="icon" aria-hidden="true" focusable="false">
+            <use href={`#i-${link.icon}`} />
+          </svg>
           <span class="sr">{link.label}</span>
         </a>
       ))}
@@ -47,7 +57,9 @@ const hasMedia = hasGallery || hasMusic
   <main>
     {years.length > 0 && (
       <section class="home-sec" aria-labelledby="h-posts" id="fold">
-        <h2 class="sec-h" id="h-posts">文章</h2>
+        <h2 class="sec-h" id="h-posts">
+          文章
+        </h2>
         <div class="post-years">
           {years.map((group) => (
             <div class="post-year">
@@ -55,8 +67,12 @@ const hasMedia = hasGallery || hasMusic
               <ul class="post-list" role="list">
                 {group.posts.map((post) => (
                   <li>
-                    <a class="post-list-title" href={postHref(post.id)}>{post.entry.data.title}</a>
-                    <time class="post-date" datetime={post.stamp.iso}>{monthDay(post.stamp)}</time>
+                    <a class="post-list-title" href={postHref(post.id)}>
+                      {post.entry.data.title}
+                    </a>
+                    <time class="post-date" datetime={post.stamp.iso}>
+                      {monthDay(post.stamp)}
+                    </time>
                   </li>
                 ))}
               </ul>
@@ -68,10 +84,17 @@ const hasMedia = hasGallery || hasMusic
 
     {latest.length > 0 && (
       <section class="home-sec" aria-labelledby="h-notes">
-        <h2 class="sec-h" id="h-notes">碎念</h2>
+        <h2 class="sec-h" id="h-notes">
+          碎念
+        </h2>
         <Feed rows={latest} compact />
         {notes.length > latest.length && (
-          <a class="back more" href="/notes/">全部碎念<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg></a>
+          <a class="back more" href="/notes/">
+            全部碎念
+            <svg class="icon" aria-hidden="true" focusable="false">
+              <use href="#i-arrow-right" />
+            </svg>
+          </a>
         )}
       </section>
     )}
