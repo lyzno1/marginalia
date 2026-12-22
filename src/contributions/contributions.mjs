@@ -51,7 +51,7 @@ const number = (n) => n.toLocaleString('en-US')
 
 export function contributionsLabel(data) {
   const { total, active, streak } = contributionStats(data)
-  return `${data.year} 年的 GitHub 贡献图：${number(total)} 次贡献，${active} 天有贡献，最长连续 ${streak} 天`
+  return `${data.year} 年的 GitHub 贡献图：${number(total)} 次贡献，活跃 ${active} 天，最长连续 ${streak} 天`
 }
 
 function half({ year, months }, from, to) {
@@ -88,7 +88,7 @@ export function renderContributionsHtml(data) {
   const { total, active, streak } = contributionStats(data)
   const stats = [
     [number(total), '次', '贡献'],
-    [active, '天', '有贡献'],
+    [active, '天', '活跃'],
     [streak, '天', '最长连续'],
   ]
   const scale = [0, 1, 2, 3, 4].map(

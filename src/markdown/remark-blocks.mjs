@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import sharp from 'sharp'
 import { parseContributions, renderContributionsHtml } from '../contributions/contributions.mjs'
 import { parseMusicYaml, renderMusicHtml } from '../music/music.mjs'
 import { attr } from './code-block.mjs'
@@ -203,11 +204,28 @@ function embedBlocks(tree, file) {
   visit(tree)
 }
 
+async function imageSizes(tree, file) {
+  const images = []
+  const visit = (node) => {
+    const props = node.data?.hProperties
+    if (node.data?.hName === 'img' && /^\/img\/.+\.(webp|png|jpe?g|avif)$/.test(props.src))
+      images.push(props)
+    node.children?.forEach(visit)
+  }
+  visit(tree)
+  for (const props of images) {
+    const path = join(file.cwd ?? process.cwd(), 'public', props.src)
+    const { width, height } = await sharp(path).metadata()
+    Object.assign(props, { width, height })
+  }
+}
+
 export function remarkBlocks() {
   return async (tree, file) => {
     walk(tree)
     inlineCode(tree)
     embedBlocks(tree, file)
+    await imageSizes(tree, file)
     await diffs(tree, file)
   }
 }

@@ -56,7 +56,7 @@ describe('contributions', () => {
     const data = parseContributions(source(2026))
     const label = `（${contributionsLabel(data)}）`
     expect(contributionsLabel(data)).toBe(
-      '2026 年的 GitHub 贡献图：10,085 次贡献，334 天有贡献，最长连续 334 天',
+      '2026 年的 GitHub 贡献图：10,085 次贡献，活跃 334 天，最长连续 334 天',
     )
     expect(
       forFeed(renderContributionsHtml(data), { site: 'https://a.b', page: 'https://a.b/c/' }),

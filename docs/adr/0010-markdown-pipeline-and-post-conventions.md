@@ -12,6 +12,7 @@ Posts should stay plain Markdown, readable and portable, while the site needs li
 - `markdown.processor` is `unified()`, not the default Sätteri, so the conventions in `src/markdown/remark-blocks.mjs` can run.
 - `remarkBlocks` applies the post conventions that `CONTENT.md` lists for the author; everything else is ordinary Markdown. What is not in `CONTENT.md`:
   - The label header of a code block is drawn by the Shiki transformer ([0013](0013-code-block-frame-and-copy-button.md)), so the `.code-pair` wrapper adds no label of its own.
+  - A raster image from `public/img/` gets its real `width` and `height`, read with sharp at build time, so a lazy photo keeps its space and does not push the text down when it loads. A missing file fails the build.
   - Diffs: [0015](0015-diffs-with-pierre-diffs.md). Inline code with spaces gets `.spaced`: [0007](0007-long-word-wrapping.md). A table gets two wrappers, `.table-box` and `.table-scroll`: [0014](0014-sideways-scrollers-fades-and-tab-stops.md).
 - Note text is Markdown too, so the inline styles a post's text gets (inline code, `.code-glue`, `.spaced`, blockquotes, unclassed lists and their markers) are written for `:is(.prose, .entry, .note, .sources li)`: a post's `.prose`, a feed or home row, a note's page, and a note quoted in a source list or thread. Without that, inline code in a note had only the browser's monospace and a list lost its bullets to the reset. Source lists decorate only their own items (`.sources > :is(ul, ol) > li`, `ol.sources > li`), so a list inside a quoted note does not get the list's dots and thread line ([0008](0008-page-layout-back-link-and-pager.md)).
 - `rehypeHeadingIds` is listed explicitly before `rehypeHeadingLinks`, so headings have ids for the links to point at. Astro keeps an id that is already set, so its own later pass does no harm.
@@ -27,7 +28,7 @@ Switching to Sätteri drops the conventions. Removing the explicit `rehypeHeadin
 ## Where
 
 - `astro.config.mjs`: `PLAIN`, `integrations`, `markdown.shikiConfig` (`marginalia-site-colours`), `markdown.processor`
-- `src/markdown/remark-blocks.mjs`, `src/markdown/remark-blocks.test.ts`: `linkCard`, `figure`, `walk`, `inlineCode`, `remarkBlocks`
+- `src/markdown/remark-blocks.mjs`, `src/markdown/remark-blocks.test.ts`: `linkCard`, `figure`, `imageSizes`, `walk`, `inlineCode`, `remarkBlocks`
 - `src/markdown/rehype-heading-links.mjs`, `src/markdown/rehype-heading-links.test.ts`: `rehypeHeadingLinks`
 - `src/content.config.ts`: `posts`
 - `src/style.css`: `.astro-code span[style]`, `.code-pair`, `.links`, `.media`, the inline code, blockquote and list rules under `:is(.prose, .entry, .note, .sources li)`, `.sources` items
