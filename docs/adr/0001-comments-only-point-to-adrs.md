@@ -20,7 +20,7 @@ Only decision records were worth keeping, but as comments they were scattered an
 - Tool directives are code, not comments, and stay:
   - `@ts-expect-error` / `@ts-ignore` while still needed, `@ts-check`, `@ts-nocheck` and `/// <reference>`.
   - `oxlint-disable` / `eslint-disable` (and `-enable`), `#__PURE__` / `@__PURE__` and `@vite-ignore`.
-  - The `# vX.Y.Z` after a GitHub Action pinned to a commit SHA, which Dependabot and Renovate read to update the version.
+  - The `# vX.Y.Z` after a GitHub Action pinned to a commit SHA, which Dependabot reads to update the version.
 - JSDoc that holds only type tags (`@type`, `@param`, `@returns`, `@typedef`, `@satisfies`, `@import`, `@template`, `@property`, `@callback`, `@overload`, `@this`) stays only in `.js` / `.mjs` files whose first line is `// @ts-check`. The tsconfig does not set `checkJs`, so without that line nothing checks the tags. Prose inside such JSDoc is not allowed.
 - Out of scope: `posts/` and `notes/` (content), and `.claude/`.
 
