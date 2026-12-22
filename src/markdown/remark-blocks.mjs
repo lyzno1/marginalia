@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { relative, sep } from 'node:path'
+import { parseContributions, renderContributionsHtml } from '../contributions/contributions.mjs'
 import { parseMusicYaml, renderMusicHtml } from '../music/music.mjs'
 import { attr } from './code-block.mjs'
 import { renderDiff } from './diff.mjs'
@@ -166,7 +167,7 @@ function rawHtmlNode(html, mdx) {
     : { type: 'html', value: html }
 }
 
-function musicBlocks(tree, file) {
+function embedBlocks(tree, file) {
   const path = String(file.path ?? '')
   const mdx = path.endsWith('.mdx')
   const rel = path
@@ -191,6 +192,11 @@ function musicBlocks(tree, file) {
         kids[i] = rawHtmlNode(renderMusicHtml(track, { id }), mdx)
         continue
       }
+      if (node.type === 'code' && node.lang === 'contributions') {
+        const data = parseContributions(node.value, rel || 'contributions')
+        kids[i] = rawHtmlNode(renderContributionsHtml(data), mdx)
+        continue
+      }
       visit(node)
     }
   }
@@ -201,7 +207,7 @@ export function remarkBlocks() {
   return async (tree, file) => {
     walk(tree)
     inlineCode(tree)
-    musicBlocks(tree, file)
+    embedBlocks(tree, file)
     await diffs(tree, file)
   }
 }

@@ -10,6 +10,7 @@
     "prepare": "vp config",
     "media": "node scripts/media.ts",
     "music": "node scripts/music.ts",
+    "contributions": "node scripts/contributions.ts",
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {

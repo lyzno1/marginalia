@@ -1,3 +1,4 @@
+import { contributionsLabel, parseContributions } from '../contributions/contributions.mjs'
 import { isFenceClose, isFenceOpen, parseMusicYaml, renderMusicMarkdown } from '../music/music.mjs'
 
 const ESM_LINE = /^(import|export)\s.*$/
@@ -41,6 +42,13 @@ function rewriteUrls(line: string, origin: URL): string {
   )
 }
 
+function embedMarkdown({ lang, lines }: { lang: string; lines: string[] }, pageUrl: string) {
+  const source = lines.join('\n')
+  return lang === 'music'
+    ? renderMusicMarkdown(parseMusicYaml(source, pageUrl))
+    : `（${contributionsLabel(parseContributions(source, pageUrl))}）`
+}
+
 export function cleanMarkdown(
   body: string,
   {
@@ -57,7 +65,7 @@ export function cleanMarkdown(
   const out: string[] = []
   let fenceChar = ''
   let fenceLen = 0
-  let musicLines: string[] | undefined
+  let embed: { lang: string; lines: string[] } | undefined
   let anchor = ''
   let headingIndex = 0
 
@@ -66,17 +74,16 @@ export function cleanMarkdown(
       if (isFenceClose(line, fenceChar, fenceLen)) {
         fenceChar = ''
         fenceLen = 0
-        if (musicLines) {
-          const track = parseMusicYaml(musicLines.join('\n'), pageUrl)
-          out.push(renderMusicMarkdown(track))
-          musicLines = undefined
+        if (embed) {
+          out.push(embedMarkdown(embed, pageUrl))
+          embed = undefined
         } else {
           out.push(line)
         }
         continue
       }
-      if (musicLines) {
-        musicLines.push(line)
+      if (embed) {
+        embed.lines.push(line)
         continue
       }
       if (STANDALONE_NOTATION.test(line)) continue
@@ -89,8 +96,8 @@ export function cleanMarkdown(
       fenceChar = open.char
       fenceLen = open.len
       const { lang, label } = parseFenceMeta(open.info)
-      if (lang === 'music') {
-        musicLines = []
+      if (lang === 'music' || lang === 'contributions') {
+        embed = { lang, lines: [] }
         continue
       }
       if (label) out.push(`**${label}**`, '')
@@ -117,10 +124,7 @@ export function cleanMarkdown(
     out.push(rewriteUrls(line.replaceAll('&nbsp;', ' '), origin))
   }
 
-  if (musicLines) {
-    const track = parseMusicYaml(musicLines.join('\n'), pageUrl)
-    out.push(renderMusicMarkdown(track))
-  }
+  if (embed) out.push(embedMarkdown(embed, pageUrl))
 
   return out
     .join('\n')

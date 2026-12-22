@@ -124,13 +124,15 @@ const JSX_LINE = /^[ \t]*<\/?[A-Z][\w.]*\b[^>]*>[ \t]*$/gm
 const ESM_LINE = /^(import|export)\s.*$/gm
 const CJK = /[㐀-鿿豈-﫿]/g
 
+const EMBEDS = new Set(['music', 'contributions'])
+
 export function readingMinutes(markdown: string) {
   let codeLines = 0
   const prose = markdown
     .replace(/^---\n[\s\S]*?\n---\n/, '')
     .replace(FENCE, (_, _fence, info: string, code: string) => {
       const lang = info.trim().split(/\s+/)[0]
-      if (lang !== 'music') codeLines += code.split('\n').filter((l) => l.trim()).length
+      if (!EMBEDS.has(lang)) codeLines += code.split('\n').filter((l) => l.trim()).length
       return ''
     })
     .replace(ESM_LINE, '')

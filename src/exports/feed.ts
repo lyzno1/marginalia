@@ -119,6 +119,10 @@ export function forFeed(html: string, { site, page }: { site: string; page: stri
         out.push(plainDiff(node))
         continue
       }
+      if (node.tagName === 'figure' && hasClass(node, 'contributions')) {
+        out.push(h('p', {}, [text(`（${String(node.properties.dataLabel)}）`)]))
+        continue
+      }
       if (node.tagName === 'div' && hasClass(node, 'music-card')) {
         out.push(...plainMusic(node))
         continue

@@ -8,7 +8,7 @@ Posts mix Chinese prose, English words, code, MDX imports, component tags and in
 
 ## Decision
 
-`readingMinutes` reads prose at about 400 Chinese characters or 200 English words a minute. Code is skimmed, not read word by word, so it counts about one second per non-empty line, not as words (`music` fenced blocks are skipped, [0030](0030-music-cards.md)). Each demo (`<…Demo />`) adds about 20 seconds to try it. Front matter, MDX import and export lines, component tag lines and link targets are not counted. The result is at least 1 minute.
+`readingMinutes` reads prose at about 400 Chinese characters or 200 English words a minute. Code is skimmed, not read word by word, so it counts about one second per non-empty line, not as words (`music` and `contributions` fenced blocks are skipped, [0030](0030-music-cards.md), [0032](0032-contributions-block.md)). Each demo (`<…Demo />`) adds about 20 seconds to try it. Front matter, MDX import and export lines, component tag lines and link targets are not counted. The result is at least 1 minute.
 
 ## Consequences
 
