@@ -12,9 +12,9 @@ date: '2026-12-22 22:58'
 
 ```gallery
 images:
-  - key: posts/2026-desk-d7db82e0
-    w: 1600
-    h: 1200
+  - key: posts/2026-desk-c2ed5ba7
+    w: 2400
+    h: 1800
     alt: 办公桌上摆着绿萝、问号方块、马克杯、Dify 的公仔和零食
 caption: 坐班那个月的工位
 ```
@@ -59,9 +59,9 @@ caption: 坐班那个月的工位
 
 ```gallery
 images:
-  - key: posts/2026-jinji-lake-1aa05c09
-    w: 1600
-    h: 1200
+  - key: posts/2026-jinji-lake-1b8d6d24
+    w: 2400
+    h: 1800
     alt: 阴天的金鸡湖，湖边有一座飞檐的亭子，对岸是东方之门
 caption: 六月的金鸡湖
 ```
@@ -72,9 +72,9 @@ caption: 六月的金鸡湖
 
 ```gallery
 images:
-  - key: posts/2026-tangshan-road-e6e363f4
-    w: 1600
-    h: 1200
+  - key: posts/2026-tangshan-road-28d978ba
+    w: 2400
+    h: 1800
     alt: 傍晚的校园路，路灯亮着，树枝之间剩一点晚霞
 caption: 每天晚上从实验室出来都走这条路
 ```
@@ -91,9 +91,9 @@ caption: 每天晚上从实验室出来都走这条路
 
 ```gallery
 images:
-  - key: posts/2026-beef-pot-d660b508
-    w: 1600
-    h: 1200
+  - key: posts/2026-beef-pot-28602ba0
+    w: 2400
+    h: 1800
     alt: 一大锅冒着热气的牛杂煲，上面铺着青蒜和紫洋葱
 caption: 一月去北京，和朋友吃的牛杂
 ```
