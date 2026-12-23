@@ -17,10 +17,9 @@ import {
   toDate,
 } from '../content'
 import { forFeed } from '../exports/feed'
+import { escapeHtml } from '../markdown/escape-html'
 import { mediaFullUrl } from '../media'
 import { renderMusicFeedHtml } from '../music/music.mjs'
-
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
 const container = await experimental_AstroContainer.create({
   renderers: await loadRenderers([mdxRenderer(), reactRenderer()]),
@@ -36,10 +35,10 @@ export async function GET(context: APIContext) {
     const path = noteHref(note.id)
     const links = note.data.links
       .map(linkCard)
-      .map((l) => `<p><a href="${escape(l.url)}">${escape(l.title)}</a></p>`)
+      .map((l) => `<p><a href="${escapeHtml(l.url)}">${escapeHtml(l.title)}</a></p>`)
     const music = note.data.music ? [renderMusicFeedHtml(note.data.music)] : []
     const images = note.data.images.map(
-      (i) => `<p><img src="${escape(mediaFullUrl(i))}" alt="${escape(i.alt)}"></p>`,
+      (i) => `<p><img src="${escapeHtml(mediaFullUrl(i))}" alt="${escapeHtml(i.alt)}"></p>`,
     )
     return [feedHtml(note.rendered?.html ?? '', path), ...music, ...links, ...images]
   }
@@ -76,7 +75,7 @@ export async function GET(context: APIContext) {
               '<ul>',
               ...sources.map((source) => {
                 const s = noteStamp(source.id)
-                const link = `<p><a href="${escape(abs(noteHref(source.id)))}">${fullDate(s)} ${s.time}</a></p>`
+                const link = `<p><a href="${escapeHtml(abs(noteHref(source.id)))}">${fullDate(s)} ${s.time}</a></p>`
                 return `<li>${[...noteParts(source), link].join('')}</li>`
               }),
               '</ul>',
@@ -95,9 +94,9 @@ export async function GET(context: APIContext) {
       const post = postOf(item.id)
       const relations = [
         to &&
-          `<p>回复 <a href="${escape(abs(noteHref(to)))}">${fullDate(noteStamp(to))} ${noteStamp(to).time}</a></p>`,
+          `<p>回复 <a href="${escapeHtml(abs(noteHref(to)))}">${fullDate(noteStamp(to))} ${noteStamp(to).time}</a></p>`,
         post &&
-          `<p>写成了文章《<a href="${escape(abs(postHref(post.id)))}">${escape(post.data.title)}</a>》</p>`,
+          `<p>写成了文章《<a href="${escapeHtml(abs(postHref(post.id)))}">${escapeHtml(post.data.title)}</a>》</p>`,
       ].filter(Boolean)
       return {
         title: noteExcerpt(item.entry),

@@ -4,10 +4,9 @@ import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { stringify } from 'yaml'
+import { fenceLang, isFenceClose, isFenceOpen } from '../src/markdown/fences.ts'
 import {
   APPLE_PREVIEW_ORIGIN,
-  isFenceClose,
-  isFenceOpen,
   validateMusic,
   type MusicPlatformId,
   type MusicTrack,
@@ -824,7 +823,7 @@ function findMusicBlocksWithAppleId(lines: string[]): MusicBlockSpan[] {
     if (open) {
       fenceChar = open.char
       fenceLen = open.len
-      isMusic = (open.info.trim().split(/\s+/)[0] ?? '') === 'music'
+      isMusic = fenceLang(open.info) === 'music'
       fenceStart = i + 1
     }
   }

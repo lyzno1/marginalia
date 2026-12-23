@@ -1,7 +1,7 @@
 import { parse } from 'yaml'
-import { mediaFullUrl, mediaSrcset, mediaThumbUrl } from '../media.ts'
+import { escapeHtml } from '../markdown/escape-html.ts'
+import { MEDIA_KEY_RE, mediaFullUrl, mediaSrcset, mediaThumbUrl } from '../media.ts'
 
-export const MEDIA_KEY_RE = /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/
 export const APPLE_PREVIEW_ORIGIN = 'https://audio-ssl.itunes.apple.com'
 
 export const PLATFORMS = [
@@ -15,12 +15,7 @@ export const PLATFORMS = [
 const PLATFORM_IDS = new Set(PLATFORMS.map((p) => p.id))
 const PLATFORM_MAP = new Map(PLATFORMS.map((p) => [p.id, p]))
 
-const esc = (s) =>
-  String(s)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+const esc = (s) => escapeHtml(String(s))
 
 function assertHttpsUrl(value, field, label) {
   if (typeof value !== 'string') throw new Error(`${label}: ${field} must be a URL string`)
@@ -140,43 +135,6 @@ export function platformEntries(track) {
   return ordered
     .filter((p) => track.links[p.id])
     .map((p) => ({ id: p.id, label: p.label, url: track.links[p.id] }))
-}
-
-const FENCE_OPEN = /^[ ]{0,3}(`{3,}|~{3,})([^\n]*)$/
-
-export function isFenceOpen(line) {
-  const m = FENCE_OPEN.exec(line)
-  if (!m) return undefined
-  if (m[1][0] === '`' && m[2].includes('`')) return undefined
-  return { char: m[1][0], len: m[1].length, marker: m[1], info: m[2] }
-}
-
-export function isFenceClose(line, char, len) {
-  return new RegExp(`^[ ]{0,3}${char}{${len},}[ \\t]*$`).test(line)
-}
-
-export function hasMusicFence(markdown) {
-  if (!markdown) return false
-  const lines = markdown.replace(/^---\n[\s\S]*?\n---\n?/, '').split('\n')
-  let fenceChar = ''
-  let fenceLen = 0
-  for (const line of lines) {
-    if (fenceChar) {
-      if (isFenceClose(line, fenceChar, fenceLen)) {
-        fenceChar = ''
-        fenceLen = 0
-      }
-      continue
-    }
-    const open = isFenceOpen(line)
-    if (open) {
-      const lang = open.info.trim().split(/\s+/)[0] ?? ''
-      if (lang === 'music') return true
-      fenceChar = open.char
-      fenceLen = open.len
-    }
-  }
-  return false
 }
 
 const ID_KEY = Symbol.for('marginalia.musicId')

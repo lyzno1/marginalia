@@ -1,5 +1,7 @@
 import { contributionsLabel, parseContributions } from '../contributions/contributions.mjs'
-import { isFenceClose, isFenceOpen, parseMusicYaml, renderMusicMarkdown } from '../music/music.mjs'
+import { parseGalleryYaml, renderGalleryMarkdown } from '../gallery/gallery'
+import { fenceLang, isEmbed, isFenceClose, isFenceOpen, type Embed } from '../markdown/fences'
+import { parseMusicYaml, renderMusicMarkdown } from '../music/music.mjs'
 
 const ESM_LINE = /^(import|export)\s.*$/
 const DEMO_LINE = /^[ \t]*<[A-Z]\w*Demo\b[^>]*\/>[ \t]*$/
@@ -21,10 +23,8 @@ function fallbackSlug(text: string): string {
 }
 
 function parseFenceMeta(info: string) {
-  const trimmed = info.trim()
-  const lang = trimmed.split(/\s+/)[0] ?? ''
-  const label = /\blabel=(?:"([^"]*)"|'([^']*)')/.exec(trimmed)
-  return { lang, label: label?.[1] ?? label?.[2] }
+  const label = /\blabel=(?:"([^"]*)"|'([^']*)')/.exec(info)
+  return { lang: fenceLang(info), label: label?.[1] ?? label?.[2] }
 }
 
 function rewriteUrls(line: string, origin: URL): string {
@@ -42,12 +42,14 @@ function rewriteUrls(line: string, origin: URL): string {
   )
 }
 
-function embedMarkdown({ lang, lines }: { lang: string; lines: string[] }, pageUrl: string) {
-  const source = lines.join('\n')
-  return lang === 'music'
-    ? renderMusicMarkdown(parseMusicYaml(source, pageUrl))
-    : `（${contributionsLabel(parseContributions(source, pageUrl))}）`
+const EMBED_MARKDOWN: Record<Embed, (source: string, label: string) => string> = {
+  music: (source, label) => renderMusicMarkdown(parseMusicYaml(source, label)),
+  contributions: (source, label) => `（${contributionsLabel(parseContributions(source, label))}）`,
+  gallery: (source, label) => renderGalleryMarkdown(parseGalleryYaml(source, label)),
 }
+
+const embedMarkdown = ({ lang, lines }: { lang: Embed; lines: string[] }, pageUrl: string) =>
+  EMBED_MARKDOWN[lang](lines.join('\n'), pageUrl)
 
 export function cleanMarkdown(
   body: string,
@@ -65,7 +67,7 @@ export function cleanMarkdown(
   const out: string[] = []
   let fenceChar = ''
   let fenceLen = 0
-  let embed: { lang: string; lines: string[] } | undefined
+  let embed: { lang: Embed; lines: string[] } | undefined
   let anchor = ''
   let headingIndex = 0
 
@@ -96,7 +98,7 @@ export function cleanMarkdown(
       fenceChar = open.char
       fenceLen = open.len
       const { lang, label } = parseFenceMeta(open.info)
-      if (lang === 'music' || lang === 'contributions') {
+      if (isEmbed(lang)) {
         embed = { lang, lines: [] }
         continue
       }

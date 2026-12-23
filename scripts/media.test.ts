@@ -44,6 +44,7 @@ describe('parseArgs', () => {
       alt: '',
       dryRun: false,
       prefix: 'notes',
+      post: false,
       help: false,
     })
     expect(parseArgs(['a.jpg', 'b.png', '--no-live'])).toEqual({
@@ -52,6 +53,7 @@ describe('parseArgs', () => {
       alt: '',
       dryRun: false,
       prefix: 'notes',
+      post: false,
       help: false,
     })
   })
@@ -76,8 +78,14 @@ describe('parseArgs', () => {
       alt: '海边日落',
       dryRun: true,
       prefix: 'posts/2026',
+      post: false,
       help: false,
     })
+  })
+
+  test('--post defaults the prefix to posts and keeps an explicit one', () => {
+    expect(parseArgs(['a.jpg', '--post'])).toMatchObject({ post: true, prefix: 'posts' })
+    expect(parseArgs(['a.jpg', '--post', '--prefix', 'trips'])).toMatchObject({ prefix: 'trips' })
   })
 
   test('handles --help, leading pnpm -- separator, and positional-only -- separator', () => {
@@ -90,6 +98,7 @@ describe('parseArgs', () => {
       alt: '',
       dryRun: true,
       prefix: 'notes',
+      post: false,
       help: false,
     })
     expect(parseArgs(['photo.jpg', '--', '--dry-run'])).toEqual({
@@ -98,6 +107,7 @@ describe('parseArgs', () => {
       alt: '',
       dryRun: false,
       prefix: 'notes',
+      post: false,
       help: false,
     })
     expect(parseArgs(['--', '--', '-photo.jpg']).photos).toEqual(['-photo.jpg'])

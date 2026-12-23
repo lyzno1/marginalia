@@ -25,5 +25,5 @@ A post published before the year ends keeps a gap at the end until the command i
 - `src/contributions/contributions.mjs`, `src/contributions/contributions.d.mts`, `src/contributions/contributions.test.ts`
 - `scripts/contributions.ts`
 - `src/markdown/remark-blocks.mjs`: `embedBlocks`
-- `src/exports/feed.ts`, `src/exports/clean-markdown.ts`, `src/content-model.ts`: `EMBEDS`
+- `src/exports/feed.ts`, `src/exports/clean-markdown.ts`, `src/markdown/fences.ts`: `EMBEDS`
 - `src/style.css`: `.contributions`

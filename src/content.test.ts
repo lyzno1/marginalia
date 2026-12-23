@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vite-plus/test'
-import { hasMusicFence } from './music/music.mjs'
+import { embedsIn } from './markdown/fences'
 import {
   buildSite,
   excerpt,
@@ -204,7 +204,7 @@ describe('translations', () => {
     )
   })
 
-  test.each(files)('%s has no music card, whose text is Chinese only', (file) => {
-    expect(hasMusicFence(readFileSync(`posts/${file}`, 'utf8'))).toBe(false)
+  test.each(files)('%s has no embedded block, whose text is Chinese only', (file) => {
+    expect([...embedsIn(readFileSync(`posts/${file}`, 'utf8'))]).toEqual([])
   })
 })

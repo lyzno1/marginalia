@@ -1,6 +1,6 @@
 ---
 import { linkCard, type Note } from '../content'
-import { MEDIA_TALL_RATIO, mediaFullUrl, mediaSrcset, mediaThumbUrl, mediaVideoUrl } from '../media'
+import { renderGalleryHtml } from '../gallery/gallery'
 import { renderMusicHtml } from '../music/music.mjs'
 
 const {
@@ -21,76 +21,6 @@ const musicHtml = note.data.music
   : undefined
 const links = note.data.links.map(linkCard)
 const images = note.data.images
-const n = images.length
-const single = n === 1 ? images[0] : undefined
-const singleRatio = single ? Math.min(2, Math.max(2 / 3, single.w / single.h)) : 1
-const isWideSingle = !!single && single.w / single.h >= 1.15
-const singleNaturalW = single ? +(single.w / 16).toFixed(2) : 42.5
-const singleMaxW = single
-  ? compact
-    ? Math.min(10, +(8.5 * singleRatio).toFixed(2), singleNaturalW)
-    : isWideSingle
-      ? Math.min(42.5, +(27 * singleRatio).toFixed(2), singleNaturalW)
-      : Math.min(24, +(26 * singleRatio).toFixed(2), singleNaturalW)
-  : compact
-    ? 10
-    : 42.5
-const layout = compact
-  ? n === 1
-    ? 'single'
-    : 'compact-multi'
-  : n === 1
-    ? isWideSingle
-      ? 'single-wide'
-      : 'single-tall'
-    : n === 2
-      ? images.every((img) => img.h > img.w)
-        ? 'pair-tall'
-        : 'pair-wide'
-      : n === 3
-        ? images[0].w / images[0].h >= 1.4
-          ? 'trio-top'
-          : 'trio-side'
-        : n === 4
-          ? 'quad'
-          : 'grid'
-
-const FULL_COL = '(width < 40rem) calc(100vw - 2rem), (width < 45.5rem) calc(100vw - 3rem), 42.5rem'
-const HALF_COL =
-  '(width < 40rem) calc((100vw - 2.375rem) / 2), (width < 45.5rem) calc((100vw - 3.375rem) / 2), 21.06rem'
-const sizesFor = (i: number) => {
-  if (compact) {
-    return n === 1
-      ? `(width < ${+(singleMaxW + 2).toFixed(2)}rem) calc(100vw - 2rem), ${singleMaxW}rem`
-      : '4.5rem'
-  }
-  if (layout === 'single-wide') {
-    return singleMaxW >= 42.5
-      ? FULL_COL
-      : `(width < ${+(singleMaxW + 2).toFixed(2)}rem) calc(100vw - 2rem), ${singleMaxW}rem`
-  }
-  if (layout === 'single-tall') {
-    if (singleNaturalW <= singleMaxW) {
-      return `(width < ${+(singleMaxW + 2).toFixed(2)}rem) calc(100vw - 2rem), ${singleMaxW}rem`
-    }
-    const mobileMax = Math.min(28, singleNaturalW)
-    if (mobileMax < 28) {
-      return `(width < ${+(mobileMax + 2).toFixed(2)}rem) calc(100vw - 2rem), (width < 30rem) ${mobileMax}rem, ${singleMaxW}rem`
-    }
-    return `(width < 30rem) calc(100vw - 2rem), ${singleMaxW}rem`
-  }
-  if (layout === 'pair-tall' || layout === 'pair-wide' || layout === 'quad') return HALF_COL
-  if (layout === 'trio-top') return i === 0 ? FULL_COL : HALF_COL
-  if (layout === 'trio-side') {
-    return i === 0
-      ? '(width < 40rem) calc((100vw - 2.375rem) * 0.574), (width < 45.5rem) calc((100vw - 3.375rem) * 0.574), 24.2rem'
-      : '(width < 40rem) calc((100vw - 2.375rem) * 0.426), (width < 45.5rem) calc((100vw - 3.375rem) * 0.426), 17.93rem'
-  }
-  return '(width < 40rem) calc((100vw - 2.75rem) / 3), (width < 45.5rem) calc((100vw - 3.75rem) / 3), 13.92rem'
-}
-const [width, height] = single
-  ? [Math.min(single.w, 1080), Math.round(Math.min(single.w, 1080) / singleRatio)]
-  : [1080, 1080]
 ---
 
 {musicHtml && <Fragment set:html={musicHtml} />}
@@ -109,54 +39,8 @@ const [width, height] = single
     ))}
   </div>
 )}
-{n > 0 && (
-  <div
-    class:list={['gallery', `n${n}`, { compact }]}
-    data-layout={layout}
-    style={
-      n === 1
-        ? `--n1-w: ${singleMaxW}rem; --n1-ratio: ${singleRatio}${layout === 'single-tall' ? `; --n1-natural: ${singleNaturalW}rem` : ''}`
-        : undefined
-    }
-  >
-    {images.map((img, i) => {
-      const live = mediaVideoUrl(img)
-      const srcset = mediaSrcset(img) || undefined
-      const firstEager = eager && i === 0
-      const label = img.live ? '看实况大图' : '看大图'
-      return (
-        <button
-          type="button"
-          command="show-modal"
-          commandfor="lightbox"
-          aria-label={img.alt ? `${label}：${img.alt}` : label}
-          data-key={img.key}
-          data-full={mediaFullUrl(img)}
-          data-width={img.w}
-          data-height={img.h}
-          data-live={live}
-          data-tall={img.h / img.w > MEDIA_TALL_RATIO || undefined}
-        >
-          <img
-            src={mediaThumbUrl(img)}
-            srcset={srcset}
-            sizes={sizesFor(i)}
-            alt={img.alt}
-            width={n === 1 ? width : img.w}
-            height={n === 1 ? height : img.h}
-            loading={firstEager ? undefined : 'lazy'}
-            fetchpriority={firstEager ? 'high' : undefined}
-            decoding="async"
-          />
-          {live && (
-            <span class="live-badge" aria-hidden="true">
-              <svg class="icon">
-                <use href="#i-live" />
-              </svg>
-            </span>
-          )}
-        </button>
-      )
-    })}
-  </div>
+{images.length > 0 && (
+  <Fragment
+    set:html={renderGalleryHtml(images, { variant: compact ? 'compact' : 'note', eager })}
+  />
 )}

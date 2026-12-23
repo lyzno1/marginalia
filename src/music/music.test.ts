@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vite-plus/test'
 import { noteExcerpt, readingMinutes } from '../content-model'
 import { cleanMarkdown } from '../exports/clean-markdown'
 import { forFeed } from '../exports/feed'
+import { embedsIn } from '../markdown/fences'
 import {
-  hasMusicFence,
   musicCoverMedia,
   musicLabel,
   parseMusicYaml,
@@ -158,9 +158,7 @@ describe('music HTML, RSS, Markdown, readingMinutes & excerpt', () => {
       '结尾一段话。',
     ].join('\n')
 
-    expect(hasMusicFence(md)).toBe(true)
-    expect(hasMusicFence('```ts\nconst x = 1\n```')).toBe(false)
-    expect(hasMusicFence('```` ```music ```` 代码块\n\n```music\ntitle: A\n```')).toBe(true)
+    expect([...embedsIn(md)]).toEqual(['music'])
 
     const cleaned = cleanMarkdown(md, {
       origin: new URL('https://yyh.moe'),

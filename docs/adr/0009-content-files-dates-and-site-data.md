@@ -30,7 +30,7 @@ Guarded by `src/style.test.ts`: "src/site.ts pageColor is --bg, for theme-color 
 
 ## Where
 
-- `src/content.config.ts`: `noteId`, `mediaKey`, `noteImage`, `notes`, `posts`, `translations`
+- `src/content.config.ts`: `noteId`, `notes`, `posts`, `translations`
 - `src/content-model.ts`, `src/content.ts`, `src/content.test.ts`: `Stamp`, `stamp`, `noteStamp`, `postStamp`, `isoOffset`, `toDate`, `RESERVED_NAMES`, `buildSite`, `loadSite`
 - `src/media.ts`: `MEDIA_ORIGIN`, `MEDIA_BUCKET`, `NoteMedia`, URL and `ogCachePath` helpers
 - `src/site.ts`: `SiteLink`, `site`, `pageColor`

@@ -5,6 +5,7 @@ export const MEDIA_FULL_MAX_WIDTH = 2400
 export const MEDIA_THUMB_WIDTHS = [240, 360, 480, 720, 1080] as const
 export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 export const MEDIA_TALL_RATIO = 1.8
+export const MEDIA_KEY_RE = /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/
 
 export interface NoteMedia {
   key: string

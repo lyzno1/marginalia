@@ -40,6 +40,7 @@ const KNOWN_FLAGS = new Set([
   '--alt',
   '--prefix',
   '--dry-run',
+  '--post',
 ])
 
 export interface CliOptions {
@@ -50,6 +51,7 @@ export interface CliOptions {
   alt: string
   dryRun: boolean
   prefix: string
+  post: boolean
   help: boolean
 }
 
@@ -62,7 +64,8 @@ export const USAGE = [
   '  --no-live        Disable sibling .mov/.mp4 Live Photo auto-detection',
   '  --slug <name>    Custom key slug (single photo only)',
   '  --alt <text>     Alt text for the generated YAML snippet',
-  '  --prefix <path>  R2 key prefix (default: notes)',
+  '  --prefix <path>  R2 key prefix (default: notes, or posts with --post)',
+  '  --post           Print a gallery block for a post instead of note YAML',
   '  --dry-run        Process locally without uploading to R2 or writing cache',
   '  -h, --help       Show this help message',
 ].join('\n')
@@ -110,7 +113,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     noLive: false,
     alt: '',
     dryRun: false,
-    prefix: 'notes',
+    prefix: '',
+    post: false,
     help: false,
   }
 
@@ -127,6 +131,10 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     }
     if (!positionalOnly && arg === '--no-live') {
       opts.noLive = true
+      continue
+    }
+    if (!positionalOnly && arg === '--post') {
+      opts.post = true
       continue
     }
     if (!positionalOnly && arg === '--dry-run') {
@@ -178,7 +186,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     throw new Error('--slug can only be used with a single photo')
   }
 
-  const cleanPrefix = opts.prefix.replace(/^\/+|\/+$/g, '')
+  const cleanPrefix = (opts.prefix || (opts.post ? 'posts' : 'notes')).replace(/^\/+|\/+$/g, '')
   if (!PREFIX_RE.test(cleanPrefix)) {
     throw new Error(`Invalid --prefix "${opts.prefix}": use lowercase letters, digits, /, _ or -`)
   }
@@ -197,6 +205,9 @@ export function formatYaml(items: readonly NoteMedia[]): string {
   }
   return lines.join('\n')
 }
+
+export const formatGallery = (items: readonly NoteMedia[]) =>
+  ['```gallery', formatYaml(items), '```'].join('\n')
 
 function formatKb(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`
@@ -508,7 +519,7 @@ async function main(argv: readonly string[]): Promise<void> {
     results.push(await processPhoto(photo, opts))
   }
   console.log('')
-  console.log(formatYaml(results))
+  console.log(opts.post ? formatGallery(results) : formatYaml(results))
 }
 
 if (import.meta.main) {

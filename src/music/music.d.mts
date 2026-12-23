@@ -24,7 +24,6 @@ export interface MusicPlatformEntry {
   url: string
 }
 
-export const MEDIA_KEY_RE: RegExp
 export const APPLE_PREVIEW_ORIGIN: string
 export const PLATFORMS: readonly {
   id: MusicPlatformId
@@ -36,11 +35,6 @@ export function parseMusicYaml(text: string, label?: string): MusicTrack
 export function musicLabel(track: Pick<MusicTrack, 'title' | 'artist'>): string
 export function musicCoverMedia(track: Pick<MusicTrack, 'title' | 'album' | 'cover'>): NoteMedia
 export function platformEntries(track: MusicTrack): MusicPlatformEntry[]
-export function isFenceOpen(
-  line: string,
-): { char: string; len: number; marker: string; info: string } | undefined
-export function isFenceClose(line: string, char: string, len: number): boolean
-export function hasMusicFence(markdown: string): boolean
 export function resetMusicIds(): void
 export function renderMusicHtml(
   track: MusicTrack,

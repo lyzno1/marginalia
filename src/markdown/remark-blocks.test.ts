@@ -260,6 +260,29 @@ describe('remarkBlocks', () => {
     expect(mine.value).toBe(ci.value)
   })
 
+  test('rejects a photo in public/img and names the command that uploads it', async () => {
+    await expect(
+      run([{ type: 'paragraph', children: [{ type: 'image', url: 'desk.webp', alt: '' }] }]),
+    ).rejects.toThrow(/posts\/sample\.md: desk\.webp .*vp run media -- --post/)
+  })
+
+  test('renders a gallery block for .md and .mdx, and rejects one in a note or a quote', async () => {
+    const fence = (): MdNode => ({
+      type: 'code',
+      lang: 'gallery',
+      value: 'images:\n  - key: posts/a-a1b2c3d4\n    w: 1600\n    h: 1200\ncaption: 说明',
+    })
+    const [md] = await run([fence()])
+    expect(md.type).toBe('html')
+    expect(md.value).toContain('<figcaption>说明</figcaption>')
+    const [mdx] = await run([fence()], 'posts/a.mdx')
+    expect(mdx.attributes![0].value).toBe(md.value)
+    await expect(run([fence()], 'notes/2026-12-11-2330.md')).rejects.toThrow(/images: in its/)
+    await expect(run([{ type: 'blockquote', children: [fence()] }])).rejects.toThrow(
+      /inside a quote or list/,
+    )
+  })
+
   test('rejects music blocks inside quotes or lists, and in notes', async () => {
     await expect(
       run([{ type: 'blockquote', children: [musicFence()] }], 'posts/x.md'),

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { join, relative, sep } from 'node:path'
-import sharp from 'sharp'
+import { relative, sep } from 'node:path'
 import { parseContributions, renderContributionsHtml } from '../contributions/contributions.mjs'
+import { parseGalleryYaml, renderGalleryFigure } from '../gallery/gallery.ts'
 import { parseMusicYaml, renderMusicHtml } from '../music/music.mjs'
 import { attr } from './code-block.mjs'
 import { renderDiff } from './diff.mjs'
+import { isEmbed } from './fences.ts'
 
 const el = (tagName, properties, children = []) => ({
   type: 'mdBlock',
@@ -38,14 +39,20 @@ function linkCard(link) {
   ])
 }
 
-function figure(image) {
+const PHOTO = /\.(webp|png|jpe?g|avif|heic)$/i
+
+function figure(image, file) {
   const src = /^(https?:)?\//.test(image.url) ? image.url : `/img/${image.url}`
+  if (src.startsWith('/img/') && PHOTO.test(src))
+    throw new Error(
+      `${file.path}: ${image.url} is a photo; upload it with vp run media -- --post and paste the gallery block`,
+    )
   const kids = [el('img', { src, alt: image.alt ?? '', loading: 'lazy' })]
   if (image.title) kids.push(el('figcaption', {}, [text(image.title)]))
   return el('figure', { className: ['media'] }, kids)
 }
 
-function walk(parent) {
+function walk(parent, file) {
   const out = []
   const kids = parent.children ?? []
   for (let i = 0; i < kids.length; i++) {
@@ -57,7 +64,7 @@ function walk(parent) {
         continue
       }
       if (one?.type === 'image') {
-        out.push(figure(one))
+        out.push(figure(one, file))
         continue
       }
     }
@@ -71,7 +78,7 @@ function walk(parent) {
         continue
       }
     }
-    if (node.children && node.type !== 'paragraph') walk(node)
+    if (node.children && node.type !== 'paragraph') walk(node, file)
     if (node.type === 'table') {
       out.push(
         el('div', { className: ['table-box'] }, [
@@ -168,6 +175,8 @@ function rawHtmlNode(html, mdx) {
     : { type: 'html', value: html }
 }
 
+const NOTE_FIELDS = { music: 'music', gallery: 'images' }
+
 function embedBlocks(tree, file) {
   const path = String(file.path ?? '')
   const mdx = path.endsWith('.mdx')
@@ -178,24 +187,27 @@ function embedBlocks(tree, file) {
     : ''
   const fileTag = rel ? createHash('sha256').update(rel).digest('hex').slice(0, 6) : undefined
   let index = 0
+  const embedHtml = {
+    music: (value, where) =>
+      renderMusicHtml(parseMusicYaml(value, where), {
+        id: fileTag ? `p-${fileTag}-${++index}` : undefined,
+      }),
+    contributions: (value, where) => renderContributionsHtml(parseContributions(value, where)),
+    gallery: (value, where) => renderGalleryFigure(parseGalleryYaml(value, where)),
+  }
   const visit = (parent) => {
     const kids = parent.children
     if (!kids) return
     for (let i = 0; i < kids.length; i++) {
       const node = kids[i]
-      if (node.type === 'code' && node.lang === 'music') {
-        if (rel.startsWith('notes/'))
-          throw new Error(`${rel}: a note shares a song with music: in its frontmatter`)
+      if (node.type === 'code' && isEmbed(node.lang ?? '')) {
+        const { lang, value } = node
+        const where = rel || lang
+        if (NOTE_FIELDS[lang] && rel.startsWith('notes/'))
+          throw new Error(`${rel}: a note puts this in ${NOTE_FIELDS[lang]}: in its frontmatter`)
         if (parent !== tree)
-          throw new Error(`${rel || 'music'}: a music block must not sit inside a quote or list`)
-        const track = parseMusicYaml(node.value, rel || 'music')
-        const id = fileTag ? `p-${fileTag}-${++index}` : undefined
-        kids[i] = rawHtmlNode(renderMusicHtml(track, { id }), mdx)
-        continue
-      }
-      if (node.type === 'code' && node.lang === 'contributions') {
-        const data = parseContributions(node.value, rel || 'contributions')
-        kids[i] = rawHtmlNode(renderContributionsHtml(data), mdx)
+          throw new Error(`${where}: a ${lang} block must not sit inside a quote or list`)
+        kids[i] = rawHtmlNode(embedHtml[lang](value, where), mdx)
         continue
       }
       visit(node)
@@ -204,28 +216,11 @@ function embedBlocks(tree, file) {
   visit(tree)
 }
 
-async function imageSizes(tree, file) {
-  const images = []
-  const visit = (node) => {
-    const props = node.data?.hProperties
-    if (node.data?.hName === 'img' && /^\/img\/.+\.(webp|png|jpe?g|avif)$/.test(props.src))
-      images.push(props)
-    node.children?.forEach(visit)
-  }
-  visit(tree)
-  for (const props of images) {
-    const path = join(file.cwd ?? process.cwd(), 'public', props.src)
-    const { width, height } = await sharp(path).metadata()
-    Object.assign(props, { width, height })
-  }
-}
-
 export function remarkBlocks() {
   return async (tree, file) => {
-    walk(tree)
+    walk(tree, file)
     inlineCode(tree)
     embedBlocks(tree, file)
-    await imageSizes(tree, file)
     await diffs(tree, file)
   }
 }

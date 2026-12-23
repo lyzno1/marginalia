@@ -77,6 +77,18 @@ function plainMusic(card: Element): Element[] {
   return out
 }
 
+function plainGallery(gallery: Element): Element[] {
+  const photos = [...elements(gallery)].filter((el) => el.properties.dataFull !== undefined)
+  return photos.map((button) => {
+    const thumb = [...elements(button)].find((el) => el.tagName === 'img')
+    return h(
+      'img',
+      { src: String(button.properties.dataFull), alt: String(thumb?.properties.alt ?? '') },
+      [],
+    )
+  })
+}
+
 export function forFeed(html: string, { site, page }: { site: string; page: string }) {
   const tree = fromHtml(html, { fragment: true })
   const absolute = (node: Element, name: 'src' | 'href') => {
@@ -125,6 +137,10 @@ export function forFeed(html: string, { site, page }: { site: string; page: stri
       }
       if (node.tagName === 'div' && hasClass(node, 'music-card')) {
         out.push(...plainMusic(node))
+        continue
+      }
+      if (node.tagName === 'div' && hasClass(node, 'gallery')) {
+        out.push(...plainGallery(node))
         continue
       }
       if (node.tagName === 'pre') plainPre(node)

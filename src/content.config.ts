@@ -1,21 +1,12 @@
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 import { defineCollection } from 'astro:content'
-import { APPLE_PREVIEW_ORIGIN, MEDIA_KEY_RE } from './music/music.mjs'
+import { galleryImage, mediaKey } from './gallery/gallery'
+import { APPLE_PREVIEW_ORIGIN } from './music/music.mjs'
 
 const noteId = z.string().regex(/^\d{4}-\d{2}-\d{2}-\d{4}$/, 'a note id looks like 2026-11-24-2340')
 
 const link = z.union([z.url(), z.object({ url: z.url(), title: z.string().min(1) })])
-const mediaKey = z
-  .string()
-  .regex(MEDIA_KEY_RE, 'media key looks like notes/2026-08-09-perler-beads-a1b2c3d4')
-const noteImage = z.object({
-  key: mediaKey,
-  w: z.number().int().positive(),
-  h: z.number().int().positive(),
-  alt: z.string().default(''),
-  live: z.boolean().optional(),
-})
 const musicPlatform = z.enum(['spotify', 'ytm', 'apple', 'netease', 'qq'])
 const httpsUrl = z
   .url()
@@ -84,7 +75,7 @@ const notes = defineCollection({
   schema: z.object({
     reply_to: noteId.optional(),
     links: z.array(link).default([]),
-    images: z.array(noteImage).default([]),
+    images: z.array(galleryImage).default([]),
     music: noteMusic.optional(),
   }),
 })

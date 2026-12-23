@@ -17,7 +17,7 @@ import {
   translationHref,
   type Item,
 } from '../content'
-import { hasMusicFence } from '../music/music.mjs'
+import { embedsIn } from '../markdown/fences'
 
 export async function getStaticPaths() {
   const s = await loadSite()
@@ -35,9 +35,10 @@ const alternates = translation && { zh: postHref(item.id), en: translationHref(i
 const sources = (data.from ?? [])
   .map((id) => noteById.get(id)!)
   .sort((a, b) => (a.id < b.id ? -1 : 1))
-const hasSourceGallery = sources.some((n) => n.data.images.length > 0)
-const hasMusic = hasMusicFence(item.entry.body ?? '') || sources.some((n) => !!n.data.music)
-const hasMedia = hasSourceGallery || hasMusic
+const embeds = embedsIn(item.entry.body ?? '')
+const hasGallery = embeds.has('gallery') || sources.some((n) => n.data.images.length > 0)
+const hasMusic = embeds.has('music') || sources.some((n) => !!n.data.music)
+const hasMedia = hasGallery || hasMusic
 const posts = items.filter((i) => i.kind === 'post')
 const at = posts.findIndex((p) => p.id === item.id)
 const side = (p?: Extract<Item, { kind: 'post' }>) =>
@@ -57,7 +58,7 @@ const label = (id: string) => {
   ogImageAlt={data.title}
   alternates={alternates}
   preconnectMedia={hasMedia}
-  lightbox={hasSourceGallery}
+  lightbox={hasGallery}
   music={hasMusic}
 >
   <a class="back" href="/">
