@@ -1,0 +1,186 @@
+import {
+  keepInView,
+  maxPinchScale,
+  REST,
+  RESIST_CLOSING,
+  RESIST_UNDER,
+  resistScale,
+  scaleAround,
+  unresistScale,
+  wheelZoomFactor,
+  type Point,
+  type Pose,
+  type Size,
+} from './geometry'
+import type { FrameMotion } from './motion'
+import { sizeTiming, type Timing } from './spring'
+
+const SETTLE_TO_FIT = 1.05
+const DISMISS_BELOW = 0.7
+const WHEEL_END_MS = 140
+const WHEEL_RETURN_MS = 70
+const WHEEL_FLOOR = 0.1
+const SPEED_WINDOW_MS = 80
+
+type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
+
+export interface PinchOptions {
+  box: HTMLDialogElement
+  motion: FrameMotion
+  isPageZoomed: () => boolean
+  getNaturalWidth: () => number
+  getRoom: () => Size
+  collapse: () => void
+  expand: (width: number, anchor: Point, timing: Timing | undefined) => void
+  settleFit: () => void
+  onStart: () => void
+  onDismiss: () => void
+}
+
+export function createPinch({
+  box,
+  motion,
+  isPageZoomed,
+  getNaturalWidth,
+  getRoom,
+  collapse,
+  expand,
+  settleFit,
+  onStart,
+  onDismiss,
+}: PinchOptions) {
+  let active = false
+  let fromFit = false
+  let under = RESIST_UNDER
+  let samples: { t: number; scale: number }[] = []
+  let raw = 1
+  let began = 1
+  let last: Point = { x: 0, y: 0 }
+  let base: {
+    pose: Pose
+    raw: number
+    point: Point
+    spread: number
+    centre: Point
+    max: number
+    photo: Size
+    room: Size
+  }
+
+  const rebase = (point: Point, spread: number) => {
+    const pose = motion.pin()
+    const own = motion.layout()
+    const max = maxPinchScale(getNaturalWidth(), own.width)
+    raw = unresistScale(pose.scale, max, under)
+    base = {
+      pose,
+      raw,
+      point,
+      spread,
+      centre: { x: own.left + own.width / 2, y: own.top + own.height / 2 },
+      max,
+      photo: own,
+      room: getRoom(),
+    }
+    last = point
+  }
+
+  const speed = () => {
+    const now = performance.now()
+    const recent = samples.filter(({ t }) => now - t <= SPEED_WINDOW_MS)
+    if (recent.length < 2) return 0
+    const first = recent[0]
+    const latest = recent[recent.length - 1]
+    return (latest.scale - first.scale) / Math.max(1, now - first.t)
+  }
+
+  const begin = (point: Point, spread: number, canClose = false) => {
+    onStart()
+    fromFit = !box.hasAttribute('data-zoomed')
+    under = fromFit && canClose ? RESIST_CLOSING : RESIST_UNDER
+    samples = []
+    collapse()
+    active = true
+    box.setAttribute('data-pinching', '')
+    rebase(point, spread)
+    began = raw
+  }
+
+  const move = (point: Point, spread: number) => {
+    raw = base.raw * (spread / base.spread)
+    last = point
+    const scale = resistScale(raw, base.max, under)
+    samples.push({ t: performance.now(), scale })
+    if (samples.length > 12) samples.shift()
+    const pose = scaleAround(base.centre, base.pose, base.point, point, scale)
+    motion.set(fromFit ? pose : keepInView(pose, base.pose, base.photo, base.room))
+  }
+
+  const cancel = () => {
+    active = false
+    clearTimeout(wheelEnd)
+    wheelEnd = undefined
+    box.removeAttribute('data-pinching')
+  }
+
+  const end = (canDismiss: boolean) => {
+    if (!active) return
+    cancel()
+    const pinchedIn = raw < DISMISS_BELOW && raw < began * 0.95
+    if (canDismiss && fromFit && pinchedIn) onDismiss()
+    else {
+      const from = motion.pin()
+      if (raw < SETTLE_TO_FIT) {
+        motion.glide(REST, { from, ...sizeTiming(from, base.photo.width, speed()) })
+        settleFit()
+      } else {
+        const scale = Math.min(raw, base.max)
+        const over = { x: 0, y: 0, scale: from.scale / scale }
+        const width = base.photo.width * scale
+        expand(width, last, sizeTiming(over, width, speed() / scale))
+      }
+    }
+  }
+
+  let wheelEnd: ReturnType<typeof setTimeout> | undefined
+  box.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey || isPageZoomed()) return
+      event.preventDefault()
+      if (box.hasAttribute('data-closing') || (active && wheelEnd === undefined)) return
+      const point = { x: event.clientX, y: event.clientY }
+      if (!active) begin(point, 1)
+      else if (point.x !== last.x || point.y !== last.y) rebase(point, 1)
+      const floor = Math.min(WHEEL_FLOOR, raw)
+      move(point, Math.max(floor, raw * wheelZoomFactor(event.deltaY, event.deltaMode)) / base.raw)
+      clearTimeout(wheelEnd)
+      wheelEnd = setTimeout(() => end(false), raw < 1 ? WHEEL_RETURN_MS : WHEEL_END_MS)
+    },
+    { passive: false },
+  )
+
+  let trackpad = false
+  const onGesture = (type: string, handle: (event: GestureEvent) => void) =>
+    box.addEventListener(type, (event) => {
+      if (isPageZoomed()) return
+      event.preventDefault()
+      handle(event as GestureEvent)
+    })
+  onGesture('gesturestart', (event) => {
+    if (active || box.hasAttribute('data-closing')) return
+    trackpad = true
+    begin({ x: event.clientX, y: event.clientY }, 1)
+  })
+  onGesture('gesturechange', (event) => {
+    if (trackpad && active) move({ x: event.clientX, y: event.clientY }, event.scale)
+  })
+  onGesture('gestureend', () => {
+    if (trackpad) end(false)
+    trackpad = false
+  })
+
+  return { begin, move, rebase, end, cancel, isActive: () => active, isBelowFit: () => raw < 1 }
+}
+
+export type Pinch = ReturnType<typeof createPinch>

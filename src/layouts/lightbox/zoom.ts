@@ -1,6 +1,9 @@
 import { MEDIA_TALL_RATIO } from '../../media'
 import { measureFitBounds, type ClickSuppressor, type LightboxElements } from './dom'
+import { maxPinchScale, REST, type Point } from './geometry'
 import { computeZoomState, fitFrameWidth } from './helpers'
+import type { FrameMotion } from './motion'
+import type { Timing } from './spring'
 
 interface PanState {
   id: number
@@ -14,7 +17,7 @@ interface PanState {
 export interface ZoomControllerOptions {
   els: Pick<LightboxElements, 'box' | 'frame' | 'zoomBtn' | 'closeBtn'>
   root: HTMLElement
-  reducedMotion: MediaQueryList
+  motion: FrameMotion
   announce: (message: string) => void
   clickSuppressor: ClickSuppressor
   getDimensions: () => { naturalW: number; naturalH: number }
@@ -25,7 +28,7 @@ export interface ZoomControllerOptions {
 export function createZoomController({
   els,
   root,
-  reducedMotion,
+  motion,
   announce,
   clickSuppressor,
   getDimensions,
@@ -36,42 +39,31 @@ export function createZoomController({
 
   let zoomWidth = 0
   let canZoom = false
-  let zoomAnim: Animation | undefined
   let pan: PanState | undefined
 
-  const cancelAnimation = () => {
-    zoomAnim?.cancel()
-    zoomAnim = undefined
-  }
+  const isZoomed = () => box.hasAttribute('data-zoomed')
 
-  const flip = (first: DOMRect) => {
-    if (reducedMotion.matches) return
-    zoomAnim?.cancel()
-    const last = frame.getBoundingClientRect()
-    if (!first.width || !last.width) return
-    const dx = first.left - last.left
-    const dy = first.top - last.top
-    const sx = first.width / last.width
-    const sy = first.height / last.height
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01) return
-    zoomAnim = frame.animate(
-      [
-        { transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
-        { transformOrigin: '0 0', transform: 'none' },
-      ],
-      { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    )
-  }
-
-  const reset = () => {
-    cancelAnimation()
+  const leaveZoom = () => {
     box.removeAttribute('data-zoomed')
     box.scrollTo(0, 0)
     zoomBtn.setAttribute('aria-pressed', 'false')
   }
 
-  const resetForRender = () => {
+  const reset = () => {
+    motion.reset()
+    leaveZoom()
+  }
+
+  const collapse = () => {
+    if (!isZoomed()) return
+    const seen = frame.getBoundingClientRect()
     reset()
+    motion.set(motion.poseOver(seen))
+  }
+
+  const resetForRender = () => {
+    motion.clear()
+    leaveZoom()
     canZoom = false
     if (!box.open) zoomBtn.hidden = true
     box.removeAttribute('data-tall')
@@ -80,7 +72,7 @@ export function createZoomController({
   const sync = () => {
     const { naturalW, naturalH } = getDimensions()
     if (!box.open || !naturalW || !naturalH) return
-    const zoomed = box.hasAttribute('data-zoomed')
+    const zoomed = isZoomed()
     const { availW, maxTallW, maxW, maxH } = measureFitBounds(box, root)
     const fitW = zoomed ? fitFrameWidth(naturalW, naturalH, maxW, maxH) : frame.offsetWidth
     if (!fitW) return
@@ -88,62 +80,85 @@ export function createZoomController({
     box.toggleAttribute('data-tall', state.tall)
     zoomWidth = state.zoomWidth
     canZoom = state.canZoom
-    if (zoomed) {
-      if (!canZoom) {
-        reset()
-        if (document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
-        zoomBtn.hidden = true
-      } else {
-        frame.style.setProperty('--zoom-w', String(zoomWidth))
+    if (zoomed && box.dataset.zoomed === 'free') {
+      const width = Math.min(
+        Number(frame.style.getPropertyValue('--zoom-w')),
+        fitW * maxPinchScale(naturalW, fitW),
+      )
+      if (width > fitW) {
+        frame.style.setProperty('--zoom-w', String(width))
+        return
       }
+      reset()
+    } else if (zoomed && canZoom) {
+      frame.style.setProperty('--zoom-w', String(zoomWidth))
       return
-    }
+    } else if (zoomed) reset()
     if (!canZoom && document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
     zoomBtn.hidden = !canZoom
   }
 
-  const setZoom = (on: boolean, anchor?: { x: number; y: number }, shouldAnnounce = false) => {
-    if (box.hasAttribute('data-closing')) return
-    const zoomed = box.hasAttribute('data-zoomed')
-    if (on === zoomed) return
-    if (on) {
+  const enterZoom = (
+    width: number,
+    mode: '' | 'free',
+    scroll: (seen: DOMRect) => void,
+    timing?: Timing,
+  ) => {
+    const seen = frame.getBoundingClientRect()
+    motion.reset()
+    frame.style.setProperty('--zoom-w', String(width))
+    box.dataset.zoomed = mode
+    zoomBtn.hidden = false
+    zoomBtn.setAttribute('aria-pressed', 'true')
+    scroll(seen)
+    motion.glide(REST, { from: motion.poseOver(seen), ...timing })
+    onZoomedIn()
+  }
+
+  const scrollToAnchor = (seen: DOMRect, anchor: Point) => {
+    const rx = (anchor.x - seen.left) / seen.width
+    const ry = (anchor.y - seen.top) / seen.height
+    box.scrollTo(
+      frame.offsetLeft + rx * frame.offsetWidth - anchor.x,
+      frame.offsetTop + ry * frame.offsetHeight - anchor.y,
+    )
+  }
+
+  const expand = (width: number, anchor: Point, timing?: Timing) =>
+    enterZoom(width, 'free', (seen) => scrollToAnchor(seen, anchor), timing)
+
+  const setZoom = (on: boolean, anchor?: Point, shouldAnnounce = false) => {
+    if (box.hasAttribute('data-closing') || box.hasAttribute('data-pinching')) return
+    if (on === isZoomed()) return
+    if (!on) {
+      collapse()
       sync()
-      if (!canZoom) return
-      onBeforeZoomIn()
-      const { naturalW, naturalH } = getDimensions()
-      const first = frame.getBoundingClientRect()
-      const ax = anchor ? anchor.x : first.left + first.width / 2
-      const ay = anchor ? anchor.y : first.top + first.height / 2
-      const rx = first.width > 0 ? Math.min(1, Math.max(0, (ax - first.left) / first.width)) : 0.5
-      const ry = first.height > 0 ? Math.min(1, Math.max(0, (ay - first.top) / first.height)) : 0.5
-      frame.style.setProperty('--zoom-w', String(zoomWidth))
-      box.setAttribute('data-zoomed', '')
-      zoomBtn.setAttribute('aria-pressed', 'true')
-      if (shouldAnnounce) announce('已放大')
+      if (shouldAnnounce) announce('已还原')
+      motion.glide(REST)
+      return
+    }
+    sync()
+    if (!canZoom) return
+    onBeforeZoomIn()
+    const { naturalW, naturalH } = getDimensions()
+    enterZoom(zoomWidth, '', (seen) => {
       if (!anchor && naturalH / naturalW > MEDIA_TALL_RATIO) {
         box.scrollTo(Math.max(0, (box.scrollWidth - box.clientWidth) / 2), 0)
       } else {
-        const left = frame.offsetLeft + rx * frame.offsetWidth - ax
-        const top = frame.offsetTop + ry * frame.offsetHeight - ay
-        box.scrollTo(Math.max(0, left), Math.max(0, top))
+        scrollToAnchor(
+          seen,
+          anchor ?? { x: seen.left + seen.width / 2, y: seen.top + seen.height / 2 },
+        )
       }
-      flip(first)
-      onZoomedIn()
-    } else {
-      const first = frame.getBoundingClientRect()
-      reset()
-      sync()
-      if (shouldAnnounce) announce('已还原')
-      flip(first)
-    }
+    })
+    if (shouldAnnounce) announce('已放大')
   }
 
-  zoomBtn.addEventListener('click', () => setZoom(!box.hasAttribute('data-zoomed')))
+  zoomBtn.addEventListener('click', () => setZoom(!isZoomed()))
 
   frame.addEventListener('dragstart', (event) => event.preventDefault())
   frame.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || !box.hasAttribute('data-zoomed'))
-      return
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !isZoomed()) return
     pan = {
       id: event.pointerId,
       x: event.clientX,
@@ -175,11 +190,11 @@ export function createZoomController({
 
   return {
     canZoom: () => canZoom,
-    isZoomed: () => box.hasAttribute('data-zoomed'),
+    isZoomed,
     sync,
-    reset,
     resetForRender,
+    collapse,
+    expand,
     setZoom,
-    cancelAnimation,
   }
 }

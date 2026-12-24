@@ -7,6 +7,7 @@ export interface MediaLoaderOptions {
   root: HTMLElement
   announce: (message: string) => void
   onReady: (id: number) => void
+  onPreload: () => void
 }
 
 export interface LoadedPhoto {
@@ -16,7 +17,7 @@ export interface LoadedPhoto {
   naturalH: number
 }
 
-export function createMediaLoader({ els, root, announce, onReady }: MediaLoaderOptions) {
+export function createMediaLoader({ els, root, announce, onReady, onPreload }: MediaLoaderOptions) {
   const { box, frame, thumb, big } = els
   const loadedUrls = new Set<string>()
   const preloadRequested = new Set<string>()
@@ -102,8 +103,10 @@ export function createMediaLoader({ els, root, announce, onReady }: MediaLoaderO
     img.src = url
     void img.decode().then(
       () => {
-        if (isImageReady(img)) loadedUrls.add(url)
-        else preloadRequested.delete(url)
+        if (isImageReady(img)) {
+          loadedUrls.add(url)
+          onPreload()
+        } else preloadRequested.delete(url)
       },
       () => {
         preloadRequested.delete(url)
@@ -111,7 +114,14 @@ export function createMediaLoader({ els, root, announce, onReady }: MediaLoaderO
     )
   }
 
-  const load = (source: HTMLButtonElement): LoadedPhoto => {
+  const displayUrl = (btn: HTMLButtonElement) => {
+    const url = fitUrlFor(btn)
+    if (loadedUrls.has(url)) return url
+    const img = btn.querySelector('img')
+    return img && isImageReady(img) ? img.currentSrc || img.src : ''
+  }
+
+  const load = (source: HTMLButtonElement, sharpUnderlay: boolean): LoadedPhoto => {
     const { full, width, height } = source.dataset
     naturalW = Number(width)
     naturalH = Number(height)
@@ -121,7 +131,11 @@ export function createMediaLoader({ els, root, announce, onReady }: MediaLoaderO
     frame.style.setProperty('--w', width!)
     frame.style.setProperty('--h', height!)
 
-    const thumbSrc = isImageReady(sourceThumb) ? sourceThumb.currentSrc || sourceThumb.src : ''
+    const thumbSrc = sharpUnderlay
+      ? displayUrl(source)
+      : isImageReady(sourceThumb)
+        ? sourceThumb.currentSrc || sourceThumb.src
+        : ''
     if (thumbSrc) {
       thumb.src = thumbSrc
       thumb.hidden = false
@@ -175,6 +189,7 @@ export function createMediaLoader({ els, root, announce, onReady }: MediaLoaderO
 
   return {
     load,
+    displayUrl,
     preload,
     upgradeToFull,
     upgradeForResize,

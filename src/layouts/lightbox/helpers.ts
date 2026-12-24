@@ -68,10 +68,6 @@ export function canElementScrollY(
   return scrollTop < scrollHeight - clientHeight - 1
 }
 
-export function dampedSwipeOffset(dx: number, atBoundary: boolean): number {
-  return Math.round(atBoundary ? dx * 0.3 : dx)
-}
-
 export function isImageReady(
   img: Pick<HTMLImageElement, 'complete' | 'naturalWidth'> | null | undefined,
 ): boolean {

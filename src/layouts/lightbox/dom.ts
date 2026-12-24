@@ -11,6 +11,7 @@ export type CloseModality = 'keyboard' | 'pointer'
 
 export interface LightboxElements {
   box: HTMLDialogElement
+  track: HTMLElement
   frame: HTMLElement
   thumb: HTMLImageElement
   big: HTMLImageElement
@@ -43,6 +44,7 @@ export function queryLightboxElements(): LightboxElements | null {
   const frame = box.querySelector<HTMLElement>('.lightbox-frame')!
   return {
     box,
+    track: box.querySelector<HTMLElement>('.lightbox-track')!,
     frame,
     thumb: frame.querySelector<HTMLImageElement>('.lightbox-thumb')!,
     big: frame.querySelector<HTMLImageElement>('.lightbox-img')!,

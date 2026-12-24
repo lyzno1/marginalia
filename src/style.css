@@ -964,6 +964,9 @@
   .gallery button[data-live-playing] .gallery-live-video {
     opacity: 1;
   }
+  .gallery button[data-lifted] > * {
+    visibility: hidden;
+  }
 
   dialog.lightbox {
     --chrome-inset: max(
@@ -989,13 +992,18 @@
     background: transparent;
     overflow: hidden;
     overscroll-behavior: contain;
-    scrollbar-color: color-mix(in oklch, var(--on-scrim) 36%, transparent) transparent;
+    touch-action: none;
+    scrollbar-width: none;
     &:where([open]) {
       display: flex;
     }
   }
   dialog.lightbox[data-zoomed] {
     overflow: auto;
+    touch-action: pan-x pan-y;
+  }
+  dialog.lightbox[data-page-zoomed] {
+    touch-action: auto;
   }
   dialog.lightbox > .sr {
     position: fixed;
@@ -1023,15 +1031,58 @@
       opacity: 0;
     }
     &::backdrop {
-      opacity: 1;
+      opacity: calc(1 - var(--pull, 0));
       transition-duration: 250ms;
       @starting-style {
         opacity: 0;
       }
     }
   }
-  .lightbox-frame {
-    position: relative;
+  dialog.lightbox[data-pulling]::backdrop {
+    transition-property: none;
+  }
+  dialog.lightbox[data-morph] {
+    opacity: 1;
+    transition-property: none;
+  }
+  .lightbox-track {
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    dialog.lightbox[data-swiping] > & {
+      visibility: visible;
+    }
+    dialog.lightbox[data-closing] > & {
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+  }
+  .lightbox-peek {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -100%;
+    width: 100%;
+    display: flex;
+    padding-inline: max(
+      var(--gutter),
+      env(safe-area-inset-left, 0px),
+      env(safe-area-inset-right, 0px)
+    );
+    &:last-child {
+      inset-inline-start: 100%;
+    }
+    &[hidden] {
+      display: none;
+    }
+    img {
+      max-width: none;
+      height: auto;
+      background: color-mix(in oklch, var(--on-scrim) 8%, transparent);
+    }
+  }
+  .lightbox-frame,
+  .lightbox-peek img {
     flex: none;
     margin: auto;
     width: min(var(--w) * 1px, var(--photo-w), var(--photo-max) * var(--w) / var(--h));
@@ -1039,6 +1090,9 @@
     border-radius: var(--radius);
     outline: 1px solid rgb(255 255 255 / 0.08);
     outline-offset: -1px;
+  }
+  .lightbox-frame {
+    position: relative;
     scale: 0.97;
     user-select: none;
     -webkit-user-select: none;
@@ -1058,10 +1112,14 @@
       scale: 0.97;
     }
   }
+  dialog.lightbox[data-morph] .lightbox-frame {
+    scale: none;
+    transition-property: none;
+  }
   dialog.lightbox[data-zoomed] .lightbox-frame {
     width: calc(var(--zoom-w) * 1px);
   }
-  dialog.lightbox[data-zoomed][data-tall] .lightbox-frame {
+  dialog.lightbox[data-zoomed=''][data-tall] .lightbox-frame {
     width: min(var(--w) * 1px, 60rem, 100%);
   }
   .lightbox-thumb {
@@ -1107,14 +1165,9 @@
   .lightbox-frame[data-live-playing] .lightbox-video {
     opacity: 1;
   }
-  dialog.lightbox[data-multi]:not([data-zoomed]) .lightbox-frame {
-    touch-action: pan-y pinch-zoom;
-  }
-  dialog.lightbox[data-zoomed] .lightbox-frame {
-    touch-action: pan-x pan-y pinch-zoom;
-  }
   dialog.lightbox[data-loading] .lightbox-img {
     opacity: 0;
+    transition-property: none;
   }
   .lightbox-btn {
     appearance: none;
@@ -1226,10 +1279,26 @@
       display: none;
     }
   }
-  dialog.lightbox[data-zoomed] :is(.lightbox-actions, .lightbox-nav) {
+  :where(dialog.lightbox) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+    opacity: calc(1 - 2 * var(--pull, 0));
+    transition:
+      opacity 200ms ease,
+      background-color 120ms,
+      scale 120ms var(--ease);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  :where(dialog.lightbox[data-closing]) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+    opacity: 0;
+  }
+  :where(dialog.lightbox[data-pulling]) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+    transition-property: none;
+  }
+  dialog.lightbox:is([data-zoomed], [data-pinching]) :is(.lightbox-actions, .lightbox-nav) {
     background: var(--scrim-photo);
   }
-  :where(dialog.lightbox[data-zoomed]) .lightbox-live {
+  :where(dialog.lightbox:is([data-zoomed], [data-pinching])) .lightbox-live {
     background: var(--scrim-photo);
   }
   .lightbox-count {
@@ -2110,6 +2179,10 @@
     ::before,
     ::after {
       transition-property: opacity, color, background-color, display, overlay;
+    }
+    dialog.lightbox[data-loading] .lightbox-img,
+    dialog.lightbox[data-pulling] > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+      transition-property: none;
     }
     [data-starting-style],
     [data-ending-style] {

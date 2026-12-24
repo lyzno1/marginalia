@@ -12,18 +12,29 @@ import { createGestureController, type GestureController } from './gestures'
 import { bindLightboxKeyboard } from './keyboard'
 import { createLiveController } from './live'
 import { createMediaLoader } from './media'
+import { canMorph, createLift, thumbBox } from './morph'
+import { createFrameMotion } from './motion'
+import { createPager } from './pager'
+import { createPinch } from './pinch'
+import { createTrackpadSwipe } from './trackpad'
+import { createTurn } from './turn'
 import { createZoomController } from './zoom'
+
+const OPEN_MS = 340
+const CLOSE_MS = 280
 
 export function initLightbox() {
   const els = queryLightboxElements()
   if (!els) return
 
-  const { box, frame, big, closeBtn, nav, prev, next, count, status } = els
+  const { box, track, frame, big, closeBtn, nav, prev, next, count, status } = els
   const root = document.documentElement
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const announce = createAnnouncer(status)
   const scrollLock = createScrollLock(root)
   const clickSuppressor = createClickSuppressor()
+  const motion = createFrameMotion(frame, reducedMotion)
+  const lift = createLift()
 
   let group: HTMLButtonElement[] = []
   let index = 0
@@ -38,6 +49,15 @@ export function initLightbox() {
     root,
     announce,
     onReady: (id) => live.triggerAutoPreview(() => media.isCurrent(id)),
+    onPreload: () => pager.refresh(),
+  })
+
+  const pager = createPager({
+    box,
+    track,
+    motion,
+    reducedMotion,
+    displayUrl: media.displayUrl,
   })
 
   const live = createLiveController({
@@ -46,8 +66,9 @@ export function initLightbox() {
     announce,
     clickSuppressor,
     onBeforeHoldStart: () => {
-      gestures.clearTouchGesture()
-      gestures.resetSwipeVisual(false)
+      gestures.clear()
+      pager.reset()
+      motion.reset()
     },
     exitZoom: () => zoom.setZoom(false),
   })
@@ -55,31 +76,65 @@ export function initLightbox() {
   const zoom = createZoomController({
     els,
     root,
-    reducedMotion,
+    motion,
     announce,
     clickSuppressor,
     getDimensions: () => media.getDimensions(),
     onBeforeZoomIn: () => {
       live.cancelHold()
       live.stop()
-      gestures.resetSwipeVisual(false)
     },
     onZoomedIn: () => media.upgradeToFull(),
   })
 
+  const isPageZoomed = () => (visualViewport?.scale ?? 1) > 1.01
+
+  const pinch = createPinch({
+    box,
+    motion,
+    isPageZoomed,
+    getNaturalWidth: () => media.getDimensions().naturalW,
+    getRoom: () => {
+      const { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(box)
+      return {
+        width: box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+        height: box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom),
+      }
+    },
+    collapse: zoom.collapse,
+    expand: zoom.expand,
+    settleFit: zoom.sync,
+    onStart: () => {
+      live.cancelHold()
+      live.stop()
+      media.upgradeToFull()
+    },
+    onDismiss: () => {
+      void close('pointer')
+    },
+  })
+
+  const syncPageZoom = () => {
+    box.toggleAttribute('data-page-zoomed', isPageZoomed())
+  }
+
   const render = (shouldAnnounce: boolean) => {
     live.cancelHold()
     live.stop(true)
-    gestures.resetSwipeVisual(false)
+    gestures.clear()
+    pinch.cancel()
+    trackpad.cancel()
     media.clearThumbHide()
+    pager.reset()
     zoom.resetForRender()
 
     const source = group[index]
     const { width, height, live: liveUrl } = source.dataset
     live.setSource(liveUrl || undefined, Number(width), Number(height))
 
-    const { alt } = media.load(source)
+    const { alt } = media.load(source, box.open)
 
+    pager.fill(group[index - 1], group[index + 1])
     const multi = group.length > 1
     nav.hidden = !multi
     box.toggleAttribute('data-multi', multi)
@@ -104,6 +159,7 @@ export function initLightbox() {
   const show = (source: HTMLButtonElement) => {
     feedLive.stop(false)
     box.removeAttribute('data-closing')
+    syncPageZoom()
     scrollLock.lock()
     openedBy = source
     closeModality = undefined
@@ -114,6 +170,14 @@ export function initLightbox() {
     index = Math.max(0, group.indexOf(source))
     announce('')
     render(false)
+    const morphs = canMorph(source, reducedMotion)
+    box.toggleAttribute('data-morph', morphs)
+    if (!morphs) return
+    lift.set(source)
+    requestAnimationFrame(() => {
+      if (!box.open || box.hasAttribute('data-closing')) return
+      motion.morphFrom(...thumbBox(source), OPEN_MS)
+    })
   }
 
   const go = (target: number) => {
@@ -122,15 +186,35 @@ export function initLightbox() {
     live.stop()
     index = target
     render(true)
+    if (box.hasAttribute('data-morph')) lift.set(group[index])
   }
+
+  const getGroupState = () => ({ index, length: group.length })
+
+  const turn = createTurn({ box, motion, pager, getGroupState, go })
 
   const close = async (modality?: CloseModality) => {
     if (!box.open || box.hasAttribute('data-closing')) return
     if (modality) closeModality = modality
     live.cancelHold()
     live.pause()
-    gestures.resetSwipeVisual(false)
-    zoom.cancelAnimation()
+    pinch.cancel()
+    trackpad.cancel()
+    const target = group[index]
+    if (canMorph(target, reducedMotion)) {
+      lift.set(target)
+      zoom.collapse()
+      box.setAttribute('data-morph', '')
+      box.setAttribute('data-closing', '')
+      await motion.morphTo(...thumbBox(target), CLOSE_MS)
+      if (!box.hasAttribute('data-closing')) return
+      box.close()
+      box.removeAttribute('data-closing')
+      lift.clear()
+      return
+    }
+    box.removeAttribute('data-morph')
+    lift.clear()
     if (!fadesOut()) {
       box.setAttribute('data-closing', '')
       const fades = box.getAnimations({ subtree: true })
@@ -148,22 +232,35 @@ export function initLightbox() {
 
   gestures = createGestureController({
     els,
+    motion,
+    pager,
+    pinch,
     reducedMotion,
     clickSuppressor,
-    getGroupState: () => ({ index, length: group.length }),
+    getGroupState,
     isLiveHolding: () => live.isHolding(),
-    onMultiTouchCancelLive: () => live.cancelHoldAndStopIfHeld(),
-    onSwipeCommit: (target) => go(target),
-    onBackdropClose: () => {
+    onMultiTouch: () => live.cancelHoldAndStopIfHeld(),
+    onSwipeCommit: turn.bySwipe,
+    onDismiss: () => {
       void close('pointer')
     },
+  })
+
+  const trackpad = createTrackpadSwipe({
+    box,
+    motion,
+    pager,
+    reducedMotion,
+    isPageZoomed,
+    getGroupState,
+    onSwipeCommit: turn.bySwipe,
   })
 
   bindLightboxKeyboard({
     els,
     canZoom: () => zoom.canZoom(),
     hasLive: () => live.hasLive(),
-    getGroupState: () => ({ index, length: group.length }),
+    getGroupState,
     setCloseModality: (modality) => {
       closeModality = modality
     },
@@ -172,8 +269,8 @@ export function initLightbox() {
     go,
   })
 
-  prev.addEventListener('click', () => go(index - 1))
-  next.addEventListener('click', () => go(index + 1))
+  prev.addEventListener('click', turn.byButton(-1))
+  next.addEventListener('click', turn.byButton(1))
   closeBtn.addEventListener('pointerdown', () => {
     closeModality = 'pointer'
   })
@@ -188,8 +285,9 @@ export function initLightbox() {
     if (source && !zoom.isZoomed()) media.upgradeForResize(source)
   })
   visualViewport?.addEventListener('resize', () => {
+    syncPageZoom()
     if (!box.open || box.hasAttribute('data-closing')) return
-    if ((visualViewport?.scale ?? 1) > 1.01) media.upgradeToFull()
+    if (isPageZoomed()) media.upgradeToFull()
   })
 
   box.addEventListener('command', (event) => {
@@ -200,17 +298,20 @@ export function initLightbox() {
         return
       }
       show(source)
-    } else if (command === 'close' && !fadesOut()) {
+    } else if (command === 'close') {
       event.preventDefault()
       void close()
     }
   })
 
   box.addEventListener('cancel', (event) => {
-    if (!closeModality) closeModality = 'keyboard'
-    if (fadesOut()) return
+    closeModality ??= 'keyboard'
+    if (!event.cancelable) {
+      box.removeAttribute('data-morph')
+      return
+    }
     event.preventDefault()
-    void close('keyboard')
+    void close()
   })
 
   box.addEventListener('close', () => {
@@ -219,8 +320,8 @@ export function initLightbox() {
     live.pause()
     announce('')
     if (!box.open) {
-      zoom.cancelAnimation()
-      gestures.resetSwipeVisual(false)
+      box.removeAttribute('data-closing')
+      lift.clear()
       const active = group[index]
       if (active && active !== openedBy && active.isConnected) {
         const focusOpts: FocusOptions & { focusVisible?: boolean } = { preventScroll: true }
@@ -231,6 +332,9 @@ export function initLightbox() {
       closeModality = undefined
       const finalizeClose = () => {
         if (box.open) return
+        gestures.clear()
+        motion.clear()
+        pager.reset()
         live.teardownVideo()
         scrollLock.unlock()
       }
@@ -248,6 +352,7 @@ export function initLightbox() {
 
   box.addEventListener('click', (event) => {
     if ((event.target !== frame && event.target !== big) || clickSuppressor.isSuppressed()) return
+    if (pinch.isActive()) return
     if (zoom.isZoomed()) {
       zoom.setZoom(false)
       box.focus({ preventScroll: true })

@@ -46,7 +46,7 @@ export function bindLightboxKeyboard({
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return
     const zoomed = box.hasAttribute('data-zoomed')
-    if ((event.key === 'z' || event.key === 'Z') && canZoom()) {
+    if ((event.key === 'z' || event.key === 'Z') && (zoomed || canZoom())) {
       event.preventDefault()
       setZoom(!zoomed, undefined, true)
       return

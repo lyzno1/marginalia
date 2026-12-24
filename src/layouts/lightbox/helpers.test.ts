@@ -3,7 +3,6 @@ import {
   canElementScrollY,
   classifyTouchAxis,
   computeZoomState,
-  dampedSwipeOffset,
   dedupeAnnouncement,
   fitFrameWidth,
   isImageReady,
@@ -98,12 +97,6 @@ describe('touch scroll containment helpers', () => {
     expect(canElementScrollY(100, 1200, 500, 10)).toBe(true)
     expect(canElementScrollY(700, 1200, 500, -10)).toBe(false)
     expect(canElementScrollY(700, 1200, 500, 10)).toBe(true)
-  })
-
-  test('dampedSwipeOffset applies rubber-band damping only at boundaries', () => {
-    expect(dampedSwipeOffset(100, false)).toBe(100)
-    expect(dampedSwipeOffset(100, true)).toBe(30)
-    expect(dampedSwipeOffset(-80, true)).toBe(-24)
   })
 })
 

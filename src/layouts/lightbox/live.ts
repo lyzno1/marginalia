@@ -78,6 +78,7 @@ export function createLiveController({
       !liveUrl ||
       !box.open ||
       box.hasAttribute('data-closing') ||
+      box.hasAttribute('data-pinching') ||
       box.hasAttribute('data-zoomed')
     )
       return

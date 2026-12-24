@@ -1,75 +1,107 @@
 import type { ClickSuppressor, LightboxElements } from './dom'
-import { canElementScrollY, classifyTouchAxis, dampedSwipeOffset, type TouchAxis } from './helpers'
+import {
+  pullPose,
+  pullProgress,
+  REST,
+  shouldDismiss,
+  swipeOffset,
+  swipeStep,
+  type Point,
+  type Pose,
+} from './geometry'
+import { canElementScrollY, classifyTouchAxis, type TouchAxis } from './helpers'
+import type { FrameMotion } from './motion'
+import type { Pager } from './pager'
+import type { Pinch } from './pinch'
+import { releaseTiming, RETURN } from './spring'
 
-interface TouchGesture {
-  x: number
-  y: number
-  t: number
+const SPEED_WINDOW_MS = 80
+
+interface Drag {
+  start: Point
   axis: TouchAxis
-  blockScroll: boolean
+  zoomed: boolean
+  onControl: boolean
   canSwipe: boolean
-  dx: number
+  blockScroll: boolean
+  from: Pose
+  centre: Point
+  samples: { t: number; x: number; y: number }[]
 }
 
 export interface GestureControllerOptions {
-  els: Pick<LightboxElements, 'box' | 'frame'>
+  els: Pick<LightboxElements, 'box'>
+  motion: FrameMotion
+  pager: Pager
+  pinch: Pinch
   reducedMotion: MediaQueryList
   clickSuppressor: ClickSuppressor
   getGroupState: () => { index: number; length: number }
   isLiveHolding: () => boolean
-  onMultiTouchCancelLive: () => void
-  onSwipeCommit: (target: number) => void
-  onBackdropClose: () => void
-}
-
-export interface GestureController {
-  resetSwipeVisual: (animate: boolean) => void
-  clearTouchGesture: () => void
+  onMultiTouch: () => void
+  onSwipeCommit: (step: -1 | 1, from: Pose, speed: Point) => void
+  onDismiss: () => void
 }
 
 export function createGestureController({
   els,
+  motion,
+  pager,
+  pinch,
   reducedMotion,
   clickSuppressor,
   getGroupState,
   isLiveHolding,
-  onMultiTouchCancelLive,
+  onMultiTouch,
   onSwipeCommit,
-  onBackdropClose,
-}: GestureControllerOptions): GestureController {
-  const { box, frame } = els
+  onDismiss,
+}: GestureControllerOptions) {
+  const { box } = els
 
-  let swipeAnim: Animation | undefined
-  let touchGesture: TouchGesture | undefined
-  let backdropDown: { x: number; y: number } | undefined
+  let drag: Drag | undefined
+  let backdropDown: Point | undefined
 
-  const resetSwipeVisual = (animate: boolean) => {
-    swipeAnim?.cancel()
-    swipeAnim = undefined
-    const current = frame.style.transform
-    if (!current) return
-    if (animate && !reducedMotion.matches) {
-      const anim = frame.animate([{ transform: current }, { transform: 'none' }], {
-        duration: 180,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      })
-      swipeAnim = anim
-      frame.style.transform = ''
-      void anim.finished.then(
-        () => {
-          if (swipeAnim === anim) swipeAnim = undefined
-        },
-        () => {
-          if (swipeAnim === anim) swipeAnim = undefined
-        },
-      )
-    } else {
-      frame.style.transform = ''
-    }
+  const clearPull = () => {
+    box.removeAttribute('data-pulling')
+    box.style.removeProperty('--pull')
   }
 
-  const clearTouchGesture = () => {
-    touchGesture = undefined
+  const swipePose = ({ from }: Drag, dx: number): Pose => {
+    const { index, length } = getGroupState()
+    const ends = { first: index === 0, last: index === length - 1 }
+    return { ...from, x: swipeOffset(from.x, dx, pager.stride(), ends) }
+  }
+
+  const release = (speed: Point = { x: 0, y: 0 }) => {
+    if (!drag || box.hasAttribute('data-closing')) {
+      drag = undefined
+      return
+    }
+    const { axis, zoomed } = drag
+    drag = undefined
+    if (axis === 'pending' || zoomed) return
+    clearPull()
+    const from = motion.pin()
+    const timing = releaseTiming(from, speed, RETURN)
+    if (axis === 'horizontal') pager.settle(from, timing)
+    else motion.glide(REST, { from, ...timing })
+  }
+
+  const isPageZoomed = () => (visualViewport?.scale ?? 1) > 1.01
+
+  const pair = (touches: TouchList): [Point, number] => {
+    const [a, b] = [touches[0], touches[1] ?? touches[0]]
+    return [
+      { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 },
+      Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+    ]
+  }
+
+  const speedOf = ({ samples }: Drag): Point => {
+    const last = samples[samples.length - 1]
+    const first = samples.find((sample) => last.t - sample.t <= SPEED_WINDOW_MS) ?? last
+    const elapsed = Math.max(1, last.t - first.t)
+    return { x: (last.x - first.x) / elapsed, y: (last.y - first.y) / elapsed }
   }
 
   const onBackdrop = (event: PointerEvent) =>
@@ -87,10 +119,12 @@ export function createGestureController({
     backdropDown = undefined
     if (
       start &&
+      !pinch.isActive() &&
+      !clickSuppressor.isSuppressed() &&
       onBackdrop(event) &&
       Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 8
     ) {
-      onBackdropClose()
+      onDismiss()
     }
   })
   box.addEventListener('pointercancel', () => {
@@ -100,74 +134,88 @@ export function createGestureController({
   box.addEventListener(
     'touchstart',
     (event) => {
+      if (box.hasAttribute('data-closing') || isPageZoomed()) return
       if (event.touches.length > 1) {
-        onMultiTouchCancelLive()
-        if (touchGesture?.axis === 'horizontal') resetSwipeVisual(true)
-        touchGesture = undefined
+        if (event.cancelable) event.preventDefault()
+        backdropDown = undefined
+        drag = undefined
+        clearPull()
+        pager.letGo()
+        onMultiTouch()
+        const [point, spread] = pair(event.touches)
+        if (pinch.isActive()) pinch.rebase(point, spread)
+        else pinch.begin(point, spread, true)
         return
       }
-      if (event.touches.length !== 1) return
-      resetSwipeVisual(false)
-      const touch = event.touches[0]
-      const { length } = getGroupState()
+      const { clientX: x, clientY: y } = event.touches[0]
       const zoomed = box.hasAttribute('data-zoomed')
-      const onControl = Boolean((event.target as Element | null)?.closest('button'))
-      const canSwipe =
-        length > 1 &&
-        !onControl &&
-        !zoomed &&
-        !box.hasAttribute('data-closing') &&
-        (visualViewport?.scale ?? 1) <= 1.01 &&
-        touch.clientX >= 24 &&
-        touch.clientX <= innerWidth - 24
-      touchGesture = {
-        x: touch.clientX,
-        y: touch.clientY,
-        t: performance.now(),
+      drag = {
+        start: { x, y },
         axis: 'pending',
+        zoomed,
+        onControl: Boolean((event.target as Element | null)?.closest('button')),
+        canSwipe: x >= 24 && x <= innerWidth - 24,
         blockScroll: false,
-        canSwipe,
-        dx: 0,
+        from: REST,
+        centre: { x: 0, y: 0 },
+        samples: [{ t: event.timeStamp, x, y }],
       }
     },
-    { passive: true },
+    { passive: false },
   )
 
   box.addEventListener(
     'touchmove',
     (event) => {
-      if (event.touches.length > 1) {
-        if (touchGesture?.axis === 'horizontal') resetSwipeVisual(true)
-        touchGesture = undefined
-        onMultiTouchCancelLive()
+      if (pinch.isActive()) {
+        if (event.cancelable) event.preventDefault()
+        pinch.move(...pair(event.touches))
         return
       }
-      if (!touchGesture || event.touches.length !== 1 || isLiveHolding()) return
-      const touch = event.touches[0]
-      const dx = touch.clientX - touchGesture.x
-      const dy = touch.clientY - touchGesture.y
-      if (touchGesture.axis === 'pending') {
-        const axis = classifyTouchAxis(dx, dy, 6)
-        if (axis === 'pending') return
-        touchGesture.axis = axis
-        if (axis === 'vertical') {
-          const zoomed = box.hasAttribute('data-zoomed')
-          const pinchZoomed = (visualViewport?.scale ?? 1) > 1.01
-          touchGesture.blockScroll =
-            !pinchZoomed &&
-            (!zoomed || !canElementScrollY(box.scrollTop, box.scrollHeight, box.clientHeight, dy))
-        }
-      }
-      if (touchGesture.axis === 'vertical') {
-        if (touchGesture.blockScroll && event.cancelable) event.preventDefault()
-      } else if (touchGesture.axis === 'horizontal' && touchGesture.canSwipe) {
+      if (box.hasAttribute('data-closing')) {
+        drag = undefined
         if (event.cancelable) event.preventDefault()
-        touchGesture.dx = dx
-        if (!reducedMotion.matches) {
-          const { index, length } = getGroupState()
-          const atBoundary = (dx > 0 && index === 0) || (dx < 0 && index === length - 1)
-          frame.style.transform = `translateX(${dampedSwipeOffset(dx, atBoundary)}px)`
+        return
+      }
+      if (!drag || event.touches.length !== 1 || isLiveHolding()) return
+      const now = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+      const dx = now.x - drag.start.x
+      const dy = now.y - drag.start.y
+      drag.samples.push({ t: event.timeStamp, ...now })
+      if (drag.samples.length > 12) drag.samples.shift()
+
+      if (drag.axis === 'pending') {
+        const axis = classifyTouchAxis(dx, dy)
+        if (axis === 'pending') return
+        drag.axis = axis
+        backdropDown = undefined
+        if (drag.zoomed) {
+          drag.blockScroll =
+            axis === 'vertical' &&
+            !canElementScrollY(box.scrollTop, box.scrollHeight, box.clientHeight, dy)
+        } else if (!drag.onControl) {
+          drag.start = now
+          drag.from = motion.pin()
+          const own = motion.layout()
+          drag.centre = { x: own.left + own.width / 2, y: own.top + own.height / 2 }
+          if (axis === 'vertical') box.setAttribute('data-pulling', '')
         }
+        if (event.cancelable && (!drag.zoomed || drag.blockScroll)) event.preventDefault()
+        return
+      }
+      if (drag.zoomed) {
+        if (drag.blockScroll && event.cancelable) event.preventDefault()
+        return
+      }
+      if (event.cancelable) event.preventDefault()
+      if (drag.onControl) return
+      if (drag.axis === 'vertical') {
+        box.style.setProperty('--pull', pullProgress(dy, innerHeight).toFixed(3))
+        if (!reducedMotion.matches) {
+          motion.set(pullPose(drag.centre, drag.from, drag.start, now, innerHeight))
+        }
+      } else if (drag.canSwipe && !reducedMotion.matches) {
+        pager.drag(swipePose(drag, dx))
       }
     },
     { passive: false },
@@ -176,9 +224,8 @@ export function createGestureController({
   box.addEventListener(
     'touchcancel',
     () => {
-      const g = touchGesture
-      touchGesture = undefined
-      if (g?.axis === 'horizontal' && g.canSwipe) resetSwipeVisual(true)
+      if (pinch.isActive()) pinch.end(false)
+      release()
     },
     { passive: true },
   )
@@ -186,35 +233,51 @@ export function createGestureController({
   box.addEventListener(
     'touchend',
     (event) => {
-      const g = touchGesture
-      touchGesture = undefined
-      if (!g || g.axis !== 'horizontal' || !g.canSwipe || event.changedTouches.length !== 1) return
-      const touch = event.changedTouches[0]
-      const dx = touch.clientX - g.x
-      const dy = touch.clientY - g.y
-      const elapsed = Math.max(1, performance.now() - g.t)
-      const velocity = Math.abs(dx) / elapsed
-      const { index, length } = getGroupState()
-      const target = dx < 0 ? index + 1 : index - 1
-      const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2
-      const commit =
-        target >= 0 &&
-        target < length &&
-        horizontal &&
-        (Math.abs(dx) >= 48 || (Math.abs(dx) >= 24 && velocity >= 0.4))
-      if (commit) {
+      if (pinch.isActive()) {
         clickSuppressor.suppress(400)
-        resetSwipeVisual(false)
-        onSwipeCommit(target)
-      } else {
-        resetSwipeVisual(true)
+        if (event.touches.length > 0 && !pinch.isBelowFit()) pinch.rebase(...pair(event.touches))
+        else pinch.end(true)
+        return
       }
+      const done = drag
+      const closing = box.hasAttribute('data-closing')
+      if (!done || closing || done.axis === 'pending' || done.zoomed || done.onControl) {
+        drag = undefined
+        return
+      }
+      clickSuppressor.suppress(400)
+      const { clientX, clientY } = event.changedTouches[0]
+      done.samples.push({ t: event.timeStamp, x: clientX, y: clientY })
+      const speed = speedOf(done)
+      if (done.axis === 'vertical') {
+        if (!shouldDismiss(clientY - done.start.y, speed.y)) {
+          release(speed)
+          return
+        }
+        drag = undefined
+        box.removeAttribute('data-pulling')
+        onDismiss()
+        return
+      }
+      const dx = clientX - done.start.x
+      const { index, length } = getGroupState()
+      const from = reducedMotion.matches ? { ...REST, x: dx } : swipePose(done, dx)
+      const step = done.canSwipe ? swipeStep(from.x, dx, speed.x, pager.stride()) : 0
+      const target = index + step
+      if (step !== 0 && target >= 0 && target < length) {
+        drag = undefined
+        onSwipeCommit(step, from, speed)
+      } else release(speed)
     },
     { passive: true },
   )
 
   return {
-    resetSwipeVisual,
-    clearTouchGesture,
+    clear: () => {
+      drag = undefined
+      clearPull()
+    },
   }
 }
+
+export type GestureController = ReturnType<typeof createGestureController>
