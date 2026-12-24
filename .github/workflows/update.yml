@@ -22,13 +22,14 @@ jobs:
 
       - name: Update
         run: |
-          vpx npm-check-updates@23 --upgrade --packageManager pnpm --target minor --cooldown 3 --reject vite,vite-plus
+          vpx npm-check-updates@23 --upgrade --packageManager pnpm --target minor --cooldown 3 --reject vite,vite-plus,@vitest/browser-playwright
           vp migrate --no-interactive --no-agent --no-editor --no-hooks
           vp env pin "$(cut -d. -f1 .node-version)" --force
           vp update
 
       - run: vp exec astro sync
       - run: vp check --fix
+      - run: vp exec playwright install --with-deps chromium webkit
       - run: vp test
       - run: vp run build
 

@@ -25,5 +25,6 @@ jobs:
 
       - run: vp exec astro sync
       - run: vp check
+      - run: vp exec playwright install --with-deps chromium webkit
       - run: vp test
       - run: vp run build

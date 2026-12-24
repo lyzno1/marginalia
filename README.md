@@ -25,6 +25,12 @@ vp check
 vp test
 ```
 
+`vp test` 里有一部分在真实的 Chromium 和 WebKit 里跑。第一次跑之前，以及 `playwright` 升级之后，要先装浏览器：
+
+```bash
+vp exec playwright install chromium webkit
+```
+
 提交信息用英文，标题写成 `[Scope] Imperative summary`，规则在 `scripts/commit-msg.ts`。
 
 ## 部署
