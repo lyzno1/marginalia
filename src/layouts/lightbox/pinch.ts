@@ -15,6 +15,7 @@ import {
 } from './geometry'
 import type { FrameMotion } from './motion'
 import { sizeTiming, type Timing } from './spring'
+import type { LightboxState } from './state'
 
 const SETTLE_TO_FIT = 1.05
 const DISMISS_BELOW = 0.7
@@ -23,10 +24,12 @@ const WHEEL_RETURN_MS = 70
 const WHEEL_FLOOR = 0.1
 const SPEED_WINDOW_MS = 80
 
+type Source = 'touch' | 'wheel' | 'gesture'
 type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number }
 
 export interface PinchOptions {
   box: HTMLDialogElement
+  state: LightboxState
   motion: FrameMotion
   isPageZoomed: () => boolean
   getNaturalWidth: () => number
@@ -40,6 +43,7 @@ export interface PinchOptions {
 
 export function createPinch({
   box,
+  state,
   motion,
   isPageZoomed,
   getNaturalWidth,
@@ -50,7 +54,8 @@ export function createPinch({
   onStart,
   onDismiss,
 }: PinchOptions) {
-  let active = false
+  let source: Source | undefined
+  let wheelEnd: ReturnType<typeof setTimeout> | undefined
   let fromFit = false
   let under = RESIST_UNDER
   let samples: { t: number; scale: number }[] = []
@@ -95,14 +100,21 @@ export function createPinch({
     return (latest.scale - first.scale) / Math.max(1, now - first.t)
   }
 
-  const begin = (point: Point, spread: number, canClose = false) => {
-    onStart()
-    fromFit = !box.hasAttribute('data-zoomed')
-    under = fromFit && canClose ? RESIST_CLOSING : RESIST_UNDER
+  const begin = (point: Point, spread: number, by: Source) => {
+    if (source === by) {
+      rebase(point, spread)
+      return
+    }
+    clearTimeout(wheelEnd)
+    if (!source) {
+      state.begin('pinch')
+      onStart()
+      fromFit = !state.isZoomed()
+      collapse()
+    }
+    source = by
+    under = fromFit && by === 'touch' ? RESIST_CLOSING : RESIST_UNDER
     samples = []
-    collapse()
-    active = true
-    box.setAttribute('data-pinching', '')
     rebase(point, spread)
     began = raw
   }
@@ -118,16 +130,16 @@ export function createPinch({
     motion.set(hold(pose, base.pose, base.photo, base.room))
   }
 
-  const cancel = () => {
-    active = false
+  const stop = () => {
+    source = undefined
     clearTimeout(wheelEnd)
-    wheelEnd = undefined
-    box.removeAttribute('data-pinching')
   }
+  state.onCancel('pinch', stop)
 
   const end = (canDismiss: boolean) => {
-    if (!active) return
-    cancel()
+    if (!source) return
+    stop()
+    state.end('pinch')
     const pinchedIn = raw < DISMISS_BELOW && raw < began * 0.95
     if (canDismiss && fromFit && pinchedIn) onDismiss()
     else {
@@ -144,16 +156,14 @@ export function createPinch({
     }
   }
 
-  let wheelEnd: ReturnType<typeof setTimeout> | undefined
   box.addEventListener(
     'wheel',
     (event) => {
       if (!event.ctrlKey || isPageZoomed()) return
       event.preventDefault()
-      if (box.hasAttribute('data-closing') || (active && wheelEnd === undefined)) return
+      if (!state.isOpen() || (source && source !== 'wheel')) return
       const point = { x: event.clientX, y: event.clientY }
-      if (!active) begin(point, 1)
-      else if (point.x !== last.x || point.y !== last.y) rebase(point, 1)
+      if (!source || point.x !== last.x || point.y !== last.y) begin(point, 1, 'wheel')
       const floor = Math.min(WHEEL_FLOOR, raw)
       move(point, Math.max(floor, raw * wheelZoomFactor(event.deltaY, event.deltaMode)) / base.raw)
       clearTimeout(wheelEnd)
@@ -162,7 +172,6 @@ export function createPinch({
     { passive: false },
   )
 
-  let trackpad = false
   const onGesture = (type: string, handle: (event: GestureEvent) => void) =>
     box.addEventListener(type, (event) => {
       if (isPageZoomed()) return
@@ -170,19 +179,17 @@ export function createPinch({
       handle(event as GestureEvent)
     })
   onGesture('gesturestart', (event) => {
-    if (active || box.hasAttribute('data-closing')) return
-    trackpad = true
-    begin({ x: event.clientX, y: event.clientY }, 1)
+    if (source || !state.isOpen()) return
+    begin({ x: event.clientX, y: event.clientY }, 1, 'gesture')
   })
   onGesture('gesturechange', (event) => {
-    if (trackpad && active) move({ x: event.clientX, y: event.clientY }, event.scale)
+    if (source === 'gesture') move({ x: event.clientX, y: event.clientY }, event.scale)
   })
   onGesture('gestureend', () => {
-    if (trackpad) end(false)
-    trackpad = false
+    if (source === 'gesture') end(false)
   })
 
-  return { begin, move, rebase, end, cancel, isActive: () => active, isBelowFit: () => raw < 1 }
+  return { begin, move, end, isBelowFit: () => raw < 1 }
 }
 
 export type Pinch = ReturnType<typeof createPinch>

@@ -17,6 +17,7 @@ const shift = (x: number) => `translateX(${x.toFixed(2)}px)`
 export function createPager({ box, track, motion, reducedMotion, displayUrl }: PagerOptions) {
   const [prev, next] = track.querySelectorAll<HTMLElement>('.lightbox-peek')
   let anim: Animation | undefined
+  let swiping = false
   let shown: [HTMLButtonElement | undefined, HTMLButtonElement | undefined] = [undefined, undefined]
 
   const show = (peek: HTMLElement, button: HTMLButtonElement | undefined) => {
@@ -35,6 +36,11 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
     void img.decode().catch(() => undefined)
   }
 
+  const setSwiping = (on: boolean) => {
+    swiping = on
+    box.toggleAttribute('data-swiping', on)
+  }
+
   const refresh = () => {
     show(prev, shown[0])
     show(next, shown[1])
@@ -44,13 +50,13 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
     anim?.cancel()
     anim = undefined
     track.style.transform = ''
-    box.removeAttribute('data-swiping')
+    setSwiping(false)
   }
 
   const drag = (pose: Pose) => {
     anim?.cancel()
     anim = undefined
-    box.setAttribute('data-swiping', '')
+    setSwiping(true)
     track.style.transform = shift(pose.x)
     motion.set(pose)
   }
@@ -58,7 +64,7 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
   const slideTrack = (x: number, timing: Timing | undefined) => {
     reset()
     if (reducedMotion.matches || !timing) return
-    box.setAttribute('data-swiping', '')
+    setSwiping(true)
     const slide = track.animate({ transform: [shift(x), shift(0)] }, timing)
     anim = slide
     slide.finished.then(reset, () => undefined)
@@ -70,7 +76,7 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
   }
 
   const letGo = () => {
-    if (anim || !box.hasAttribute('data-swiping')) return
+    if (anim || !swiping) return
     slideTrack(new DOMMatrixReadOnly(getComputedStyle(track).transform).e, PAGE_SLIDE)
   }
 
@@ -85,7 +91,7 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
     settle,
     letGo,
     isBetween: (y: number) => {
-      if (!box.hasAttribute('data-swiping')) return false
+      if (!swiping) return false
       const photos = [motion.layout()]
       for (const peek of [prev, next]) {
         if (!peek.hidden) photos.push(peek.querySelector('img')!.getBoundingClientRect())

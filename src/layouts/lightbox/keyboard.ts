@@ -1,5 +1,6 @@
 import type { CloseModality, LightboxElements } from './dom'
 import { canScrollX } from './helpers'
+import type { LightboxState } from './state'
 
 const SCROLL_KEYS = new Set([
   'ArrowUp',
@@ -14,6 +15,7 @@ const SCROLL_KEYS = new Set([
 
 export interface KeyboardOptions {
   els: Pick<LightboxElements, 'box' | 'closeBtn'>
+  state: LightboxState
   canZoom: () => boolean
   hasLive: () => boolean
   getGroupState: () => { index: number; length: number }
@@ -25,6 +27,7 @@ export interface KeyboardOptions {
 
 export function bindLightboxKeyboard({
   els,
+  state,
   canZoom,
   hasLive,
   getGroupState,
@@ -36,11 +39,8 @@ export function bindLightboxKeyboard({
   const { box, closeBtn } = els
 
   document.addEventListener('keydown', (event) => {
-    if (!box.open) return
-    if (box.hasAttribute('data-closing')) {
-      if (event.key === 'Escape') event.preventDefault()
-      return
-    }
+    if (state.isClosing() && event.key === 'Escape') event.preventDefault()
+    if (!state.isOpen()) return
     if (event.key === 'Escape') {
       setCloseModality('keyboard')
       return
@@ -50,7 +50,7 @@ export function bindLightboxKeyboard({
       return
     }
     if (event.metaKey || event.ctrlKey || event.altKey) return
-    const zoomed = box.hasAttribute('data-zoomed')
+    const zoomed = state.isZoomed()
     if ((event.key === 'z' || event.key === 'Z') && (zoomed || canZoom())) {
       event.preventDefault()
       setZoom(!zoomed, undefined, true)

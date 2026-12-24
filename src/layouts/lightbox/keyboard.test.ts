@@ -1,24 +1,32 @@
 import { afterEach, describe, expect, test, vi } from 'vite-plus/test'
+import { fake } from './fake-dom'
 import { bindLightboxKeyboard, type KeyboardOptions } from './keyboard'
+import { createLightboxState } from './state'
 
-function setup({ open = true, state = [] as string[], index = 1, scrollWidth = 800 } = {}) {
+function setup({
+  open = true,
+  closing = false,
+  zoomed = false,
+  index = 1,
+  scrollWidth = 800,
+} = {}) {
   const page = Object.assign(new EventTarget(), { body: {} })
   vi.stubGlobal('document', page)
-  const attributes = new Set(state)
-  const box = {
+  const box = fake({
     open,
-    clientHeight: 800,
-    clientWidth: 400,
     scrollWidth,
     scrollHeight: 1600,
-    hasAttribute: (name: string) => attributes.has(name),
     scrollBy: vi.fn<(to: ScrollToOptions) => void>(),
     scrollTo: vi.fn<(to: ScrollToOptions) => void>(),
-  }
+  })
+  const state = createLightboxState(box as unknown as HTMLDialogElement)
+  if (closing) state.startClosing()
+  if (zoomed) state.setZoom('preset')
   const go = vi.fn<KeyboardOptions['go']>()
   const setZoom = vi.fn<KeyboardOptions['setZoom']>()
   bindLightboxKeyboard({
     els: { box, closeBtn: {} } as unknown as KeyboardOptions['els'],
+    state,
     canZoom: () => true,
     hasLive: () => true,
     getGroupState: () => ({ index, length: 3 }),
@@ -45,25 +53,25 @@ describe('keys in the lightbox', () => {
   })
 
   test('a zoomed photo scrolls, and changes only when it has no width to scroll', () => {
-    const t = setup({ state: ['data-zoomed'] })
+    const t = setup({ zoomed: true })
     for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) t.press(key)
     const [[right], [left], [down], [up]] = t.box.scrollBy.mock.calls
     expect([right.left, left.left, down.top, up.top].map((by) => Math.sign(by!))).toEqual([
       1, -1, 1, -1,
     ])
     expect(t.go).not.toHaveBeenCalled()
-    const narrow = setup({ state: ['data-zoomed'], scrollWidth: 400 })
+    const narrow = setup({ zoomed: true, scrollWidth: 400 })
     narrow.press('ArrowRight')
     expect(narrow.go).toHaveBeenCalledExactlyOnceWith(2)
   })
 
   test('leaves the page and browser shortcuts alone', () => {
-    for (const t of [setup({ open: false }), setup({ state: ['data-closing'] })]) {
+    for (const t of [setup({ open: false }), setup({ closing: true })]) {
       expect(t.press('ArrowRight')).toBe(false)
       expect(t.press('ArrowDown')).toBe(false)
       expect(t.go).not.toHaveBeenCalled()
     }
-    const t = setup({ state: ['data-zoomed'] })
+    const t = setup({ zoomed: true })
     expect(t.press('-', { metaKey: true })).toBe(false)
     expect(t.press('ArrowLeft', { altKey: true })).toBe(false)
     expect(t.setZoom).not.toHaveBeenCalled()

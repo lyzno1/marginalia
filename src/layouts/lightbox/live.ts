@@ -1,4 +1,5 @@
 import type { ClickSuppressor, LightboxElements } from './dom'
+import type { LightboxState } from './state'
 
 interface LiveHold {
   id: number
@@ -10,6 +11,7 @@ interface LiveHold {
 
 export interface LiveControllerOptions {
   els: Pick<LightboxElements, 'box' | 'frame' | 'video' | 'liveBtn' | 'closeBtn'>
+  state: LightboxState
   reducedMotion: MediaQueryList
   announce: (message: string) => void
   clickSuppressor: ClickSuppressor
@@ -19,6 +21,7 @@ export interface LiveControllerOptions {
 
 export function createLiveController({
   els,
+  state,
   reducedMotion,
   announce,
   clickSuppressor,
@@ -48,16 +51,15 @@ export function createLiveController({
     }
   }
 
-  const cancelHoldTimer = () => {
-    clearTimeout(liveHoldTimer)
-    liveHoldTimer = undefined
-  }
-
   const cancelHold = () => {
-    cancelHoldTimer()
-    liveHold?.ac.abort()
+    clearTimeout(liveHoldTimer)
+    if (!liveHold?.held) liveHold?.ac.abort()
     liveHold = undefined
+    state.end('hold')
   }
+  state.onCancel('hold', (by) => {
+    if (by !== 'drag' || liveHold?.held) cancelHold()
+  })
 
   const pause = () => {
     liveRun++
@@ -74,14 +76,7 @@ export function createLiveController({
   }
 
   const play = ({ muted }: { muted: boolean }) => {
-    if (
-      !liveUrl ||
-      !box.open ||
-      box.hasAttribute('data-closing') ||
-      box.hasAttribute('data-pinching') ||
-      box.hasAttribute('data-zoomed')
-    )
-      return
+    if (!liveUrl || !state.isOpen() || state.isActive('pinch') || state.isZoomed()) return
     const run = ++liveRun
     if (!muted) window.dispatchEvent(new Event('marginalia:live-audio'))
     cancelFrame()
@@ -142,7 +137,7 @@ export function createLiveController({
   }
 
   const toggle = (shouldAnnounce = false) => {
-    if (!liveUrl || box.hasAttribute('data-closing') || box.hasAttribute('data-pinching')) return
+    if (!liveUrl || !state.isOpen() || state.isActive('pinch')) return
     const autoPlaying =
       !liveTouched && liveBtn.getAttribute('aria-pressed') === 'true' && video.muted
     liveTouched = true
@@ -152,7 +147,7 @@ export function createLiveController({
       if (shouldAnnounce) announce('已停止实况')
       return
     }
-    if (box.hasAttribute('data-zoomed')) exitZoom()
+    if (state.isZoomed()) exitZoom()
     play({ muted: false })
     if (shouldAnnounce) announce('正在播放实况')
   }
@@ -161,8 +156,7 @@ export function createLiveController({
     const autoPreview = () => {
       if (
         !isCurrent() ||
-        !box.open ||
-        box.hasAttribute('data-closing') ||
+        !state.isOpen() ||
         !liveUrl ||
         liveTouched ||
         reducedMotion.matches ||
@@ -185,13 +179,6 @@ export function createLiveController({
     frame.toggleAttribute('data-live', Boolean(liveUrl))
     if (!liveUrl && document.activeElement === liveBtn) closeBtn.focus({ preventScroll: true })
     liveBtn.hidden = !liveUrl
-  }
-
-  const cancelHoldAndStopIfHeld = () => {
-    if (!liveHold) return
-    const wasHeld = liveHold.held
-    cancelHold()
-    if (wasHeld) stop()
   }
 
   const teardownVideo = () => {
@@ -228,8 +215,8 @@ export function createLiveController({
       !event.isPrimary ||
       event.button !== 0 ||
       event.ctrlKey ||
-      box.hasAttribute('data-zoomed') ||
-      box.hasAttribute('data-closing')
+      state.isZoomed() ||
+      !state.isOpen()
     )
       return
     cancelHold()
@@ -243,14 +230,7 @@ export function createLiveController({
     }
     liveHold = cur
     liveHoldTimer = setTimeout(() => {
-      liveHoldTimer = undefined
-      if (
-        liveHold !== cur ||
-        !liveUrl ||
-        box.hasAttribute('data-zoomed') ||
-        box.hasAttribute('data-closing')
-      )
-        return
+      state.begin('hold')
       cur.held = true
       liveTouched = true
       onBeforeHoldStart()
@@ -267,13 +247,12 @@ export function createLiveController({
       { signal: ac.signal },
     )
     const endLightboxHold = (endEvent: PointerEvent) => {
-      if (liveHold !== cur || endEvent.pointerId !== cur.id) return
-      const wasHeld = cur.held
+      if (endEvent.pointerId !== cur.id) return
+      ac.abort()
+      if (cur.held) clickSuppressor.suppress(400)
+      if (liveHold !== cur) return
       cancelHold()
-      if (wasHeld) {
-        clickSuppressor.suppress(400)
-        stop()
-      }
+      if (cur.held) stop()
     }
     window.addEventListener('pointerup', endLightboxHold, { signal: ac.signal })
     window.addEventListener('pointercancel', endLightboxHold, { signal: ac.signal })
@@ -286,9 +265,7 @@ export function createLiveController({
     pause,
     stop,
     cancelHold,
-    cancelHoldAndStopIfHeld,
     teardownVideo,
-    isHolding: () => Boolean(liveHold?.held),
     hasLive: () => Boolean(liveUrl),
   }
 }

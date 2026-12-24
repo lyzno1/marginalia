@@ -1,27 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
+import { fake } from './fake-dom'
 import { createLiveController, type LiveControllerOptions } from './live'
-
-function element<T extends object>(props: T) {
-  const attributes = new Map<string, string>()
-  return Object.assign(new EventTarget(), {
-    attributes,
-    dataset: {} as Record<string, string>,
-    hidden: false,
-    hasAttribute: (name: string) => attributes.has(name),
-    getAttribute: (name: string) => attributes.get(name) ?? null,
-    setAttribute: (name: string, value: string) => void attributes.set(name, value),
-    removeAttribute: (name: string) => void attributes.delete(name),
-    toggleAttribute: (name: string, on: boolean) =>
-      on ? attributes.set(name, '') : attributes.delete(name),
-    ...props,
-  })
-}
+import { createLightboxState } from './state'
 
 function setup({ reduced = false, blockSound = false } = {}) {
-  const box = element({ open: true })
-  const [frame, liveBtn] = [element({}), element({})]
+  const box = fake({ open: true })
+  const state = createLightboxState(box as unknown as HTMLDialogElement)
+  const [frame, liveBtn] = [fake(), fake()]
   let onFrame: (() => void) | undefined
-  const video = element({
+  const video = fake({
     paused: true,
     muted: false,
     readyState: 0,
@@ -39,9 +26,10 @@ function setup({ reduced = false, blockSound = false } = {}) {
   })
   const suppress = vi.fn<(ms: number) => void>()
   const announce = vi.fn<(message: string) => void>()
-  const exitZoom = vi.fn<() => void>(() => void box.attributes.delete('data-zoomed'))
+  const exitZoom = vi.fn<() => void>(() => state.setZoom('fit'))
   const live = createLiveController({
-    els: { box, frame, video, liveBtn, closeBtn: element({}) },
+    els: { box, frame, video, liveBtn, closeBtn: fake() },
+    state,
     reducedMotion: Object.assign(new EventTarget(), { matches: reduced }),
     announce,
     clickSuppressor: { suppress, isSuppressed: () => false },
@@ -60,7 +48,7 @@ function setup({ reduced = false, blockSound = false } = {}) {
       }),
     )
   return {
-    box,
+    state,
     frame,
     video,
     liveBtn,
@@ -72,7 +60,7 @@ function setup({ reduced = false, blockSound = false } = {}) {
     slide: (x: number) => pointer(window, 'pointermove', x),
     lift: () => pointer(window, 'pointerup'),
     showFrame: () => onFrame?.(),
-    visible: () => 'livePlaying' in frame.dataset,
+    visible: () => frame.hasAttribute('data-live-playing'),
   }
 }
 
@@ -92,7 +80,7 @@ describe('holding a Live Photo', () => {
     t.press()
     vi.advanceTimersByTime(300)
     expect(t.video).toMatchObject({ paused: false, muted: false })
-    expect(t.live.isHolding()).toBe(true)
+    expect(t.state.isActive('hold')).toBe(true)
     t.showFrame()
     t.lift()
     expect(t.video.paused).toBe(true)
@@ -106,6 +94,12 @@ describe('holding a Live Photo', () => {
     swipe.slide(20)
     vi.advanceTimersByTime(300)
     expect(swipe.video.play).not.toHaveBeenCalled()
+    const unsteady = setup()
+    unsteady.press()
+    unsteady.slide(7)
+    unsteady.state.begin('drag')
+    vi.advanceTimersByTime(300)
+    expect(unsteady.state.isActive('hold')).toBe(true)
     const drift = setup()
     drift.press()
     vi.advanceTimersByTime(300)
@@ -144,17 +138,17 @@ describe('playing a Live Photo', () => {
 
   test('says it plays only when it does, not during a pinch', () => {
     const t = setup()
-    t.box.attributes.set('data-pinching', '')
+    t.state.begin('pinch')
     t.live.toggle(true)
     expect(t.announce).not.toHaveBeenCalled()
-    t.box.attributes.delete('data-pinching')
+    t.state.end('pinch')
     t.live.toggle(true)
     expect(t.announce).toHaveBeenCalledExactlyOnceWith('正在播放实况')
   })
 
   test('the LIVE button leaves the zoom and plays', () => {
     const t = setup()
-    t.box.attributes.set('data-zoomed', '')
+    t.state.setZoom('preset')
     t.liveBtn.dispatchEvent(new Event('click'))
     expect(t.exitZoom).toHaveBeenCalledTimes(1)
     expect(t.video.paused).toBe(false)

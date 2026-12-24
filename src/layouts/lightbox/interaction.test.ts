@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
+import { fake, transformOf, type FakeElement } from './fake-dom'
 import { REST, type Box, type Point, type Pose } from './geometry'
-import { createGestureController } from './gestures'
+import { bindGestures } from './gestures'
 import { createLiveController, type LiveControllerOptions } from './live'
 import { createFrameMotion } from './motion'
 import { createPager } from './pager'
 import { createPinch } from './pinch'
-import { createTrackpadSwipe } from './trackpad'
+import { createLightboxState } from './state'
+import { bindTrackpadSwipe } from './trackpad'
 import { createTurn } from './turn'
 import { createZoomController, type ZoomControllerOptions } from './zoom'
 
@@ -22,66 +24,8 @@ const parse = (transform: string): Pose => {
   }
 }
 
-function element<T extends object>(props: T = {} as T) {
-  const attributes = new Map<string, string>()
-  const properties = new Map<string, string>()
-  const animations: ReturnType<typeof animate>[] = []
-  const nameOf = (key: string | symbol) =>
-    `data-${String(key).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
-  const animate = (keyframes: Record<string, string[]>, timing: KeyframeAnimationOptions) => {
-    let finish!: () => void
-    let fail!: (reason: Error) => void
-    const finished = new Promise<void>((resolve, reject) => {
-      finish = resolve
-      fail = reject
-    })
-    finished.catch(() => undefined)
-    return {
-      keyframes,
-      timing,
-      finished,
-      finish,
-      cancel: vi.fn(() => fail(new Error('cancelled'))),
-    }
-  }
-  return Object.assign(new EventTarget(), {
-    attributes,
-    properties,
-    animations,
-    seen: undefined as string | undefined,
-    clip: 'none',
-    dataset: new Proxy({} as Record<string, string>, {
-      get: (_, key) => attributes.get(nameOf(key)),
-      set: (_, key, value: string) => Boolean(attributes.set(nameOf(key), value)),
-      deleteProperty: (_, key) => attributes.delete(nameOf(key)) || true,
-    }),
-    style: {
-      transform: '',
-      setProperty: (name: string, value: string) => void properties.set(name, value),
-      removeProperty: (name: string) => void properties.delete(name),
-      getPropertyValue: (name: string) => properties.get(name) ?? '',
-    },
-    closest: () => null,
-    hasAttribute: (name: string) => attributes.has(name),
-    getAttribute: (name: string) => attributes.get(name) ?? null,
-    setAttribute: (name: string, value: string) => void attributes.set(name, value),
-    removeAttribute: (name: string) => void attributes.delete(name),
-    toggleAttribute: (name: string, on: boolean) =>
-      on ? attributes.set(name, '') : attributes.delete(name),
-    scrollTo: () => undefined,
-    animate: (keyframes: Record<string, string[]>, timing: KeyframeAnimationOptions) => {
-      const animation = animate(keyframes, timing)
-      animations.push(animation)
-      return animation
-    },
-    ...props,
-  })
-}
-type FakeElement = ReturnType<typeof element<object>>
-const transformOf = (el: FakeElement) => el.seen ?? el.style.transform
-
 function photoFrame() {
-  const frame = element({ offsetLeft: 10, offsetTop: 260, offsetWidth: 380, offsetHeight: 280 })
+  const frame = fake({ offsetLeft: 10, offsetTop: 260, offsetWidth: 380, offsetHeight: 280 })
   return Object.assign(frame, {
     getBoundingClientRect: (): Box => {
       const { x, y, scale } = parse(transformOf(frame))
@@ -106,7 +50,8 @@ function setup({
   overflows = true,
 } = {}) {
   if (pageZoomed) vi.stubGlobal('visualViewport', { scale: 1.5 })
-  const fakeBox = element({
+  const fakeBox = fake({
+    open: true,
     clientWidth: 400,
     clientHeight: 800,
     scrollWidth: overflows ? 800 : 400,
@@ -115,16 +60,17 @@ function setup({
   })
   const { attributes, properties } = fakeBox
   const box = fakeBox as unknown as HTMLDialogElement
+  const state = createLightboxState(box)
   const frame = photoFrame()
-  const images = [element(), element()].map((img) =>
+  const images = [fake(), fake()].map((img) =>
     Object.assign(img, {
       src: '',
       decode: vi.fn(() => Promise.resolve()),
       getBoundingClientRect: () => ({ top: 200, height: 400 }),
     }),
   )
-  const peeks = images.map((img) => element({ hidden: false, querySelector: () => img }))
-  const track = element({ offsetWidth: stride, querySelectorAll: () => peeks })
+  const peeks = images.map((img) => fake({ hidden: false, querySelector: () => img }))
+  const track = fake({ offsetWidth: stride, querySelectorAll: () => peeks })
 
   const reducedMotion = { matches: reduced } as MediaQueryList
   const motion = createFrameMotion(frame as unknown as HTMLElement, reducedMotion)
@@ -142,29 +88,31 @@ function setup({
   const getGroupState = () => ({ index, length })
   const onSwipeCommit = vi.fn<(step: -1 | 1, from: Pose, speed: Point) => void>()
   const onDismiss = vi.fn<() => void>()
-  const onMultiTouch = vi.fn<() => void>()
-  const onPinchStart = vi.fn<() => void>()
+  const onPinchStart = vi.fn<() => void>(() => pager.letGo())
   const settleFit = vi.fn<() => void>()
   const expand = vi.fn<(width: number, anchor: Point) => void>()
   const suppress = vi.fn<(ms: number) => void>()
-  const live = { holding: false }
 
   const pinch = createPinch({
     box,
+    state,
     motion,
     isPageZoomed,
     getNaturalWidth: () => 2400,
     getRoom: () => ({ width: 380, height: 760 }),
     collapse: () => {
-      if (attributes.delete('data-zoomed')) motion.set({ x: 380, y: -40, scale: zoomedTo })
+      if (!state.isZoomed()) return
+      state.setZoom('fit')
+      motion.set({ x: 380, y: -40, scale: zoomedTo })
     },
     expand,
     settleFit,
     onStart: onPinchStart,
     onDismiss,
   })
-  const gestures = createGestureController({
-    els: { box },
+  bindGestures({
+    box,
+    state,
     motion,
     pager,
     pinch,
@@ -176,13 +124,12 @@ function setup({
       isSuppressed: () => suppress.mock.calls.length > 0,
     },
     getGroupState,
-    isLiveHolding: () => live.holding,
-    onMultiTouch,
     onSwipeCommit,
     onDismiss,
   })
-  const trackpad = createTrackpadSwipe({
+  bindTrackpadSwipe({
     box,
+    state,
     motion,
     pager,
     reducedMotion,
@@ -191,8 +138,8 @@ function setup({
     onSwipeCommit,
   })
   const go = vi.fn<(target: number) => void>()
-  const turn = createTurn({ box, motion, pager, getGroupState, go })
-  if (zoomedTo > 1) attributes.set('data-zoomed', '')
+  const turn = createTurn({ state, motion, pager, getGroupState, go })
+  if (zoomedTo > 1) state.setZoom('preset')
 
   const fire = (type: string, props: object) => {
     const event = new Event(type, { cancelable: true })
@@ -204,21 +151,19 @@ function setup({
   }
   const at = (points: number[][]) => points.map(([clientX, clientY]) => ({ clientX, clientY }))
   return {
+    box: fakeBox,
+    state,
     attributes,
     properties,
     frame,
     track,
-    trackpad,
     peeks,
     images,
     motion,
     pager,
     pinch,
-    gestures,
-    live,
     onSwipeCommit,
     onDismiss,
-    onMultiTouch,
     onPinchStart,
     settleFit,
     expand,
@@ -472,7 +417,6 @@ describe('ending a pinch', () => {
       [300, 500],
     ]
     expect(t.touch('touchstart', fingers).defaultPrevented).toBe(true)
-    expect(t.onMultiTouch).toHaveBeenCalled()
     expect(t.properties.has('--pull')).toBe(false)
     expect(t.attributes.has('data-pulling')).toBe(false)
     t.touch('touchmove', [
@@ -569,14 +513,14 @@ describe('pinching on a trackpad', () => {
     const t = setup()
     gesture(t, 'gesturestart', 1)
     gesture(t, 'gesturechange', 1.5)
-    t.pinch.cancel()
+    t.state.cancelInteractions('close')
     const left = t.pose()
     gesture(t, 'gesturechange', 3)
     gesture(t, 'gestureend', 3)
     expect(t.pose()).toEqual(left)
     expect(t.expand).not.toHaveBeenCalled()
     pinchWheel(t, -30)
-    t.pinch.cancel()
+    t.state.cancelInteractions('close')
     t.touch('touchstart', [
       [150, 400],
       [250, 400],
@@ -591,7 +535,7 @@ describe('pinching on a trackpad', () => {
 
   test('a closing photo cannot be pinched', () => {
     const t = setup()
-    t.attributes.set('data-closing', '')
+    t.state.startClosing()
     expect(pinchWheel(t, -30).defaultPrevented).toBe(true)
     gesture(t, 'gesturestart', 1)
     t.touch('touchstart', [
@@ -621,8 +565,8 @@ describe('tapping the backdrop', () => {
     ['a drag', {}, { clientY: 315 }],
     ['the right button', { button: 2 }],
     ['a second pointer', { isPrimary: false }],
-    ['the photo', { target: element() }],
-    ['a press that ends on the photo', {}, { target: element() }],
+    ['the photo', { target: fake() }],
+    ['a press that ends on the photo', {}, { target: fake() }],
     ['the scrollbar', { clientX: 405 }],
     ['a cancelled press', {}, {}, (t) => t.fire('pointercancel', press)],
     ['the click after a gesture', {}, {}, (t) => t.suppress(400)],
@@ -663,7 +607,7 @@ describe('dragging with one finger', () => {
     t.touch('touchstart', [[200, 400]])
     t.touch('touchmove', [[200, 420]])
     t.touch('touchmove', [[200, 480]])
-    t.attributes.set('data-closing', '')
+    t.state.startClosing()
     const closing = t.pose()
     expect(t.touch('touchmove', [[200, 500]]).defaultPrevented).toBe(true)
     t.touch('touchend', [], [[200, 500]])
@@ -676,6 +620,23 @@ describe('dragging with one finger', () => {
     t.touch('touchstart', [start], [start], props)
     return rest.map((point) => t.touch('touchmove', [point], [point], props))
   }
+
+  test('a pull stopped by closing keeps the backdrop as thin as it was', () => {
+    for (const [by, kept] of [
+      ['close', true],
+      ['reset', false],
+    ] as const) {
+      const t = setup()
+      drag(t, [
+        [200, 400],
+        [200, 410],
+        [200, 500],
+      ])
+      t.state.cancelInteractions(by)
+      expect(t.properties.has('--pull')).toBe(kept)
+      expect(t.attributes.has('data-pulling')).toBe(false)
+    }
+  })
 
   test('a pull catches a moving photo and keeps it under the finger', () => {
     const t = setup()
@@ -783,7 +744,7 @@ describe('dragging with one finger', () => {
   })
 
   test('a drag that starts on a button moves nothing, not even the page behind', () => {
-    const target = { closest: () => element() }
+    const target = { closest: () => fake() }
     for (const end of [
       [200, 700],
       [50, 400],
@@ -839,15 +800,14 @@ describe('dragging with one finger', () => {
 
   test('a held Live Photo stays still, and so does the finger that was on it', () => {
     const t = setup()
-    t.live.holding = true
+    t.state.begin('hold')
     drag(t, [
       [200, 400],
       [200, 420],
       [200, 600],
     ])
     expect(t.pose()).toEqual(REST)
-    t.live.holding = false
-    t.gestures.clear()
+    t.state.cancelInteractions('reset')
     t.touch('touchmove', [[200, 620]])
     t.touch('touchmove', [[200, 700]])
     expect(t.pose()).toEqual(REST)
@@ -1043,10 +1003,10 @@ describe('swiping on a trackpad', () => {
   test('ignores vertical scrolling, zoomed photos and closing ones', () => {
     const t = setup()
     expect(t.wheel(2, 40).defaultPrevented).toBe(false)
-    t.attributes.set('data-zoomed', '')
+    t.state.setZoom('preset')
     expect(t.wheel(60).defaultPrevented).toBe(false)
-    t.attributes.delete('data-zoomed')
-    t.attributes.set('data-closing', '')
+    t.state.setZoom('fit')
+    t.state.startClosing()
     stream(t, [60, 60, 60, 60])
     expect(t.pager.drag).not.toHaveBeenCalled()
   })
@@ -1062,16 +1022,15 @@ describe('swiping on a trackpad', () => {
   test('a short push does not pull back a photo that was zoomed meanwhile', () => {
     const t = setup()
     t.wheel(8)
-    t.attributes.set('data-zoomed', '')
+    t.state.cancelInteractions('zoom')
     vi.advanceTimersByTime(500)
     expect(t.pager.settle).not.toHaveBeenCalled()
-    expect(t.pager.letGo).toHaveBeenCalled()
   })
 
   test('a swipe stopped by closing or by the next photo does not come back', () => {
     const t = setup()
     t.wheel(8)
-    t.trackpad.cancel()
+    t.state.cancelInteractions('close')
     vi.advanceTimersByTime(500)
     expect(t.pager.settle).not.toHaveBeenCalled()
   })
@@ -1086,7 +1045,7 @@ describe('turning by button', () => {
     const first = setup({ index: 0 })
     first.turn.byButton(-1)(click(1))
     const closing = setup()
-    closing.attributes.set('data-closing', '')
+    closing.state.startClosing()
     closing.turn.byButton(1)(click(1))
     for (const t of [last, first, closing]) {
       expect(t.motion.pin).not.toHaveBeenCalled()
@@ -1150,7 +1109,7 @@ describe('landing a swipe', () => {
   test('does nothing past the last photo or while closing', () => {
     const last = setup({ index: 2 })
     const closing = setup()
-    closing.attributes.set('data-closing', '')
+    closing.state.startClosing()
     for (const t of [last, closing]) {
       t.turn.bySwipe(1, REST, { x: -1, y: 0 })
       expect(t.go).not.toHaveBeenCalled()
@@ -1231,7 +1190,7 @@ describe('moving the photo and its neighbours together', () => {
   test('shows the photo before on one side and the one after on the other', () => {
     const t = setup()
     const button = (url: string) => {
-      const el = element()
+      const el = fake()
       Object.assign(el.dataset, { url, width: '4', height: '3' })
       return el as unknown as HTMLButtonElement
     }
@@ -1335,58 +1294,58 @@ describe('moving the photo', () => {
 })
 
 describe('buttons and keys during a pinch or while closing', () => {
-  const busy = ['data-closing', 'data-pinching']
+  type State = ReturnType<typeof createLightboxState>
+  const busy = [(state: State) => state.startClosing(), (state: State) => state.begin('pinch')]
 
   const zoomable = () => {
     const t = setup()
-    const zoomBtn = element({ hidden: false })
-    const onBeforeZoomIn = vi.fn<() => void>()
-    const box = Object.assign(element(), { attributes: t.attributes })
-    Object.assign(box, { open: true, clientWidth: 400, clientHeight: 800 })
-    box.hasAttribute = (name) => t.attributes.has(name)
+    const zoomBtn = fake({ hidden: false })
+    const onBeforeZoom = vi.fn<(on: boolean) => void>()
     const zoom = createZoomController({
-      els: { box, frame: t.frame, zoomBtn, closeBtn: element() },
-      root: element(),
+      els: { box: t.box, frame: t.frame, zoomBtn, closeBtn: fake() },
+      root: fake(),
+      state: t.state,
       motion: t.motion,
       announce: () => undefined,
       clickSuppressor: { suppress: t.suppress, isSuppressed: () => false },
       getDimensions: () => ({ naturalW: 2400, naturalH: 1768 }),
-      onBeforeZoomIn,
+      onBeforeZoom,
       onZoomedIn: () => undefined,
     } as unknown as ZoomControllerOptions)
-    return { attributes: t.attributes, zoom, zoomBtn, onBeforeZoomIn }
+    return { state: t.state, zoom, zoomBtn, onBeforeZoom }
   }
 
   test('do not zoom', () => {
     const idle = zoomable()
     idle.zoom.setZoom(true)
-    expect(idle.onBeforeZoomIn).toHaveBeenCalledTimes(1)
-    for (const state of busy) {
-      const { attributes, zoom, onBeforeZoomIn } = zoomable()
-      attributes.set(state, '')
+    expect(idle.onBeforeZoom).toHaveBeenCalledExactlyOnceWith(true)
+    for (const occupy of busy) {
+      const { state, zoom, onBeforeZoom } = zoomable()
+      occupy(state)
       zoom.setZoom(true)
-      expect(onBeforeZoomIn).not.toHaveBeenCalled()
+      expect(onBeforeZoom).not.toHaveBeenCalled()
     }
   })
 
   test('the zoom button waits for a pinch to end before it changes', () => {
-    const { attributes, zoom, zoomBtn } = zoomable()
+    const { state, zoom, zoomBtn } = zoomable()
     const pressed = () => zoomBtn.getAttribute('aria-pressed')
     zoom.expand(760, MIDDLE)
     expect(pressed()).toBe('true')
     zoom.collapse()
-    attributes.set('data-pinching', '')
+    state.begin('pinch')
     zoom.sync()
     expect(pressed()).toBe('true')
-    attributes.delete('data-pinching')
+    state.end('pinch')
     zoom.sync()
     expect(pressed()).toBe('false')
   })
 
   const playable = () => {
     vi.stubGlobal('window', new EventTarget())
-    const [box, frame, liveBtn] = [element({ open: true }), element(), element()]
-    const video = element({
+    const [box, frame, liveBtn] = [fake({ open: true }), fake(), fake()]
+    const state = createLightboxState(box as unknown as HTMLDialogElement)
+    const video = fake({
       paused: true,
       readyState: 0,
       play: vi.fn(() => Promise.resolve()),
@@ -1395,7 +1354,8 @@ describe('buttons and keys during a pinch or while closing', () => {
     })
     const onBeforeHoldStart = vi.fn<() => void>()
     const live = createLiveController({
-      els: { box, frame, video, liveBtn, closeBtn: element() },
+      els: { box, frame, video, liveBtn, closeBtn: fake() },
+      state,
       reducedMotion: Object.assign(new EventTarget(), { matches: false }),
       announce: () => undefined,
       clickSuppressor: { suppress: () => undefined, isSuppressed: () => false },
@@ -1407,16 +1367,16 @@ describe('buttons and keys during a pinch or while closing', () => {
       const down = { isPrimary: true, button: 0, pointerId: 1, clientX: 0, clientY: 0 }
       frame.dispatchEvent(Object.assign(new Event('pointerdown'), down))
     }
-    return { attributes: box.attributes, video, live, hold, onBeforeHoldStart }
+    return { state, video, live, hold, onBeforeHoldStart }
   }
 
   test('do not play a Live Photo', () => {
     const idle = playable()
     idle.live.toggle()
     expect(idle.video).toHaveProperty('play.mock.calls.length', 1)
-    for (const state of busy) {
-      const { attributes, video, live } = playable()
-      attributes.set(state, '')
+    for (const occupy of busy) {
+      const { state, video, live } = playable()
+      occupy(state)
       live.toggle()
       live.triggerAutoPreview(() => true)
       expect(video).toHaveProperty('play.mock.calls.length', 0)
@@ -1430,7 +1390,8 @@ describe('buttons and keys during a pinch or while closing', () => {
     expect(idle.onBeforeHoldStart).toHaveBeenCalledTimes(1)
     const closing = playable()
     closing.hold()
-    closing.attributes.set('data-closing', '')
+    closing.state.cancelInteractions('close')
+    closing.state.startClosing()
     vi.advanceTimersByTime(300)
     closing.hold()
     vi.advanceTimersByTime(300)

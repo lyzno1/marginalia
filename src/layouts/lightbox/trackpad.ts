@@ -3,6 +3,7 @@ import { canScrollX } from './helpers'
 import type { FrameMotion } from './motion'
 import type { Pager } from './pager'
 import { releaseTiming, RETURN } from './spring'
+import type { LightboxState } from './state'
 
 const QUIET_MS = 120
 const TURN_PX = 160
@@ -12,6 +13,7 @@ const LINE_PX = 16
 
 export interface TrackpadOptions {
   box: HTMLDialogElement
+  state: LightboxState
   motion: FrameMotion
   pager: Pager
   reducedMotion: MediaQueryList
@@ -20,8 +22,9 @@ export interface TrackpadOptions {
   onSwipeCommit: (step: -1 | 1, from: Pose, speed: Point) => void
 }
 
-export function createTrackpadSwipe({
+export function bindTrackpadSwipe({
   box,
+  state,
   motion,
   pager,
   reducedMotion,
@@ -33,7 +36,6 @@ export function createTrackpadSwipe({
   let from: Pose = REST
   let shown: Pose = REST
   let dragged = 0
-  let zoomed = false
   let peak = 0
   let lastSize = 0
   let lastTime = -Infinity
@@ -42,14 +44,11 @@ export function createTrackpadSwipe({
   const spend = () => {
     clearTimeout(quiet)
     phase = 'spent'
+    state.end('trackpad')
   }
 
   const letBack = () => {
     spend()
-    if (box.hasAttribute('data-pinching') || box.hasAttribute('data-zoomed') !== zoomed) {
-      pager.letGo()
-      return
-    }
     pager.settle(shown, releaseTiming(shown, { x: 0, y: 0 }, RETURN))
   }
 
@@ -57,13 +56,13 @@ export function createTrackpadSwipe({
     'wheel',
     (event) => {
       if (event.ctrlKey || isPageZoomed()) return
-      if (box.hasAttribute('data-zoomed') && canScrollX(box)) return
+      if (state.isZoomed() && canScrollX(box)) return
       const unit = event.deltaMode === 0 ? 1 : LINE_PX
       const dx = event.deltaX * unit
       const size = Math.abs(dx)
       const sideways = size > Math.abs(event.deltaY * unit)
       if (sideways || phase === 'swiping') event.preventDefault()
-      if (box.hasAttribute('data-closing') || box.hasAttribute('data-pinching')) return
+      if (!state.isOpen() || !state.isFreeFor('trackpad')) return
 
       const gap = event.timeStamp - lastTime
       const pushedAgain = size > STRONG_PX && size > lastSize * 1.5
@@ -77,7 +76,7 @@ export function createTrackpadSwipe({
           return
         }
         phase = 'swiping'
-        zoomed = box.hasAttribute('data-zoomed')
+        state.begin('trackpad')
         from = motion.pin()
         shown = from
         dragged = 0
@@ -110,5 +109,5 @@ export function createTrackpadSwipe({
     { passive: false },
   )
 
-  return { cancel: spend }
+  state.onCancel('trackpad', spend)
 }

@@ -1,147 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
 import { initLightbox } from './controller'
+import { FakeElement, FakeImage } from './fake-dom'
 
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve()
-}
-
-class FakeElement extends EventTarget {
-  attributes = new Map<string, string>()
-  properties = new Map<string, string>()
-  children: Record<string, unknown> = {}
-  parent: FakeElement | undefined
-  hidden = false
-  isConnected = true
-  textContent = ''
-  alt = ''
-  paused = true
-  readyState = 0
-  clientWidth = 400
-  clientHeight = 800
-  offsetWidth = 380
-  offsetHeight = 285
-  offsetLeft = 10
-  offsetTop = 257
-  scrollWidth = 400
-  scrollHeight = 800
-  scrollLeft = 0
-  scrollTop = 0
-  clientLeft = 0
-  clientTop = 0
-  open = false
-  finishers: (() => void)[] = []
-  dataset = new Proxy({} as Record<string, string>, {
-    get: (_, key) => this.attributes.get(this.nameOf(key)),
-    set: (_, key, value: string) => Boolean(this.attributes.set(this.nameOf(key), value)),
-    deleteProperty: (_, key) => this.attributes.delete(this.nameOf(key)) || true,
-  })
-  style = {
-    transform: '',
-    overflow: '',
-    scrollbarGutter: '',
-    setProperty: (name: string, value: string) => void this.properties.set(name, value),
-    removeProperty: (name: string) => void this.properties.delete(name),
-    getPropertyValue: (name: string) => this.properties.get(name) ?? '',
-  }
-  focus = vi.fn(() => {
-    page.activeElement = this
-  })
-  scrollBy = vi.fn()
-  play = vi.fn(() => Promise.resolve())
-  pause = vi.fn(() => {
-    this.paused = true
-  })
-  load = vi.fn()
-
-  nameOf(key: string | symbol) {
-    return `data-${String(key).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
-  }
-  hasAttribute(name: string) {
-    return this.attributes.has(name)
-  }
-  getAttribute(name: string) {
-    return this.attributes.get(name) ?? null
-  }
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, value)
-  }
-  removeAttribute(name: string) {
-    this.attributes.delete(name)
-  }
-  toggleAttribute(name: string, on: boolean) {
-    if (on) this.attributes.set(name, '')
-    else this.attributes.delete(name)
-  }
-  querySelector(selector: string) {
-    return this.children[selector] ?? null
-  }
-  querySelectorAll(selector: string) {
-    return this.children[selector] ?? []
-  }
-  closest(): FakeElement | undefined {
-    return this.parent
-  }
-  scrollTo(x: number | { top: number }, y = 0) {
-    if (typeof x === 'object') this.scrollTop = x.top
-    else [this.scrollLeft, this.scrollTop] = [x, y]
-  }
-  getBoundingClientRect() {
-    return { left: 10, top: 257, right: 390, bottom: 542, width: 380, height: 285 }
-  }
-  getAnimations(_options?: GetAnimationsOptions): { finished: Promise<unknown> }[] {
-    return []
-  }
-  append() {}
-  remove() {}
-  setPointerCapture() {}
-  requestVideoFrameCallback() {
-    return 1
-  }
-  cancelVideoFrameCallback() {}
-  animate() {
-    let finish!: () => void
-    const finished = new Promise<void>((resolve) => (finish = resolve))
-    this.finishers.push(finish)
-    return { finished, cancel: () => undefined }
-  }
-  showModal() {
-    this.open = true
-  }
-  close = vi.fn(() => {
-    this.open = false
-    this.dispatchEvent(new Event('close'))
-  })
-}
-
-class FakeImage extends FakeElement {
-  complete = false
-  naturalWidth = 0
-  settle: Record<string, { ok: () => void; fail: () => void }> = {}
-  requests: string[] = []
-  get src() {
-    return this.attributes.get('src') ?? ''
-  }
-  set src(url: string) {
-    this.attributes.set('src', url)
-    this.requests.push(url)
-    this.complete = false
-  }
-  get currentSrc() {
-    return this.src
-  }
-  decode() {
-    const url = this.src
-    return new Promise<void>((resolve, reject) => {
-      this.settle[url] = {
-        ok: () => {
-          this.complete = true
-          this.naturalWidth = 1080
-          resolve()
-        },
-        fail: () => reject(new Error('decode')),
-      }
-    })
-  }
 }
 
 const createPage = () =>
@@ -234,7 +96,7 @@ function setup(photos: Photo[] = [{}, {}, {}], { start = true, reduced = false }
       send(box, 'pointerup', at)
     },
     endClose: async () => {
-      for (const finish of frame.finishers) finish()
+      for (const { finish } of frame.animations) finish()
       await flush()
     },
   }
@@ -365,7 +227,7 @@ describe('tapping between two photos', () => {
     const closes = (y: number, sliding: boolean) => {
       const t = setup()
       t.openWith(t.buttons[0])
-      if (sliding) t.box.setAttribute('data-swiping', '')
+      if (sliding) t.send(t.next, 'click', { detail: 1 })
       t.tapBackdrop(y)
       return t.box.hasAttribute('data-closing')
     }
@@ -401,11 +263,11 @@ describe('opening', () => {
   test('grows the photo out of its thumbnail, unless motion is reduced', () => {
     const t = setup()
     t.openWith(t.buttons[0])
-    expect(t.frame.finishers).toHaveLength(2)
+    expect(t.frame.animations).toHaveLength(2)
     expect(t.buttons[0].hasAttribute('data-lifted')).toBe(true)
     const reduced = setup([{}], { reduced: true })
     reduced.openWith(reduced.buttons[0])
-    expect(reduced.frame.finishers).toHaveLength(0)
+    expect(reduced.frame.animations).toHaveLength(0)
   })
 
   test('asks for the photos beside it only once this one is ready, and not to save data', async () => {
@@ -481,9 +343,9 @@ describe('closing', () => {
     t.key('Escape')
     t.send(t.box, 'cancel')
     t.send(t.box, 'cancel')
-    const { length } = t.frame.finishers
+    const { length } = t.frame.animations
     t.send(t.box, 'cancel')
-    expect(t.frame.finishers).toHaveLength(length)
+    expect(t.frame.animations).toHaveLength(length)
     await t.endClose()
     expect(t.box.close).toHaveBeenCalledTimes(1)
     expect(t.buttons[1].focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true })
@@ -501,6 +363,114 @@ describe('closing', () => {
     t.send(t.next, 'click', { detail: 0 })
     t.key('ArrowRight')
     expect(t.count.textContent).toBe('1 / 3')
+  })
+})
+
+describe('one thing at a time', () => {
+  const hold = (t: ReturnType<typeof setup>) => {
+    const mouse = { isPrimary: true, button: 0, pointerId: 1, pointerType: 'mouse' }
+    const at = { ...mouse, clientX: 200, clientY: 400 }
+    t.send(t.box, 'pointerdown', { ...at, target: t.big })
+    t.send(t.frame, 'pointerdown', at)
+    return {
+      move: (clientX: number) => t.send(t.frame, 'pointermove', { ...at, clientX }),
+      lift: () => {
+        t.send(t.frame, 'pointerup', at)
+        t.send(window, 'pointerup', at)
+        t.clickPhoto()
+      },
+    }
+  }
+  const pinchTouch = (t: ReturnType<typeof setup>) => {
+    const touches = [150, 250].map((clientX) => ({ clientX, clientY: 400 }))
+    t.send(t.box, 'touchstart', { touches, changedTouches: touches })
+  }
+  const wheel = (t: ReturnType<typeof setup>, props: object) =>
+    t.send(t.box, 'wheel', {
+      deltaX: 0,
+      deltaY: 0,
+      deltaMode: 0,
+      ctrlKey: false,
+      clientX: 200,
+      clientY: 400,
+      timeStamp: performance.now(),
+      ...props,
+    })
+
+  test('zooming with a key ends the mouse drag, and its release is not a click', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    const mouse = hold(t)
+    mouse.move(180)
+    t.key('z')
+    const { scrollLeft, scrollTop } = t.box
+    mouse.move(120)
+    expect([t.box.scrollLeft, t.box.scrollTop]).toEqual([scrollLeft, scrollTop])
+    vi.advanceTimersByTime(1000)
+    mouse.lift()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(true)
+  })
+
+  test('stopping a held Live Photo with a key does not make its release a click', () => {
+    for (const key of ['l', 'ArrowRight']) {
+      const t = setup([{ live: '/a.mp4' }, {}])
+      t.openWith(t.buttons[0])
+      const mouse = hold(t)
+      vi.advanceTimersByTime(300)
+      expect(t.video.play).toHaveBeenCalled()
+      t.key(key)
+      vi.advanceTimersByTime(1000)
+      mouse.lift()
+      expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+      expect(t.box.hasAttribute('data-closing')).toBe(false)
+    }
+  })
+
+  test('a trackpad swipe does not turn away from a held Live Photo', () => {
+    const t = setup([{ live: '/a.mp4' }, {}])
+    t.openWith(t.buttons[0])
+    hold(t)
+    vi.advanceTimersByTime(300)
+    expect(wheel(t, { deltaX: 200 }).defaultPrevented).toBe(true)
+    expect(t.count.textContent).toBe('1 / 2')
+  })
+
+  test('two fingers take over a trackpad pinch without being let go by it', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    wheel(t, { deltaY: -20, ctrlKey: true })
+    pinchTouch(t)
+    vi.advanceTimersByTime(500)
+    expect(t.box.hasAttribute('data-pinching')).toBe(true)
+  })
+
+  test('a photo that is fading out cannot be touched', () => {
+    const t = setup([{}], { reduced: true })
+    const fading = { finished: new Promise(() => undefined) }
+    t.openWith(t.buttons[0])
+    vi.spyOn(t.box, 'getAnimations').mockImplementation(() => [fading])
+    t.send(t.box, 'cancel')
+    expect(t.box.open).toBe(false)
+    pinchTouch(t)
+    expect(t.box.hasAttribute('data-pinching')).toBe(false)
+  })
+
+  test('a closing that was cut short does not close the photo opened after it', async () => {
+    vi.stubGlobal('CSS', { supports: () => false })
+    const t = setup([{}], { reduced: true })
+    let endFirst!: () => void
+    const first = { finished: new Promise<void>((resolve) => (endFirst = resolve)) }
+    const second = { finished: new Promise(() => undefined) }
+    const fades = vi.spyOn(t.box, 'getAnimations').mockImplementation(() => [first])
+    t.openWith(t.buttons[0])
+    t.send(t.box, 'cancel')
+    t.box.close()
+    t.openWith(t.buttons[0])
+    fades.mockImplementation(() => [second])
+    t.send(t.box, 'cancel')
+    endFirst()
+    await flush()
+    expect(t.box.open).toBe(true)
   })
 })
 

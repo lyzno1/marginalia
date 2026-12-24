@@ -146,6 +146,15 @@ export function createScrollLock(root: HTMLElement) {
   }
 }
 
+export async function settled(el: Element, limit: number): Promise<void> {
+  const animations = el.getAnimations()
+  if (animations.length === 0) return
+  await Promise.race([
+    Promise.allSettled(animations.map(({ finished }) => finished)),
+    new Promise((resolve) => setTimeout(resolve, limit)),
+  ])
+}
+
 let displayFades: boolean | undefined
 
 export function fadesOut(): boolean {

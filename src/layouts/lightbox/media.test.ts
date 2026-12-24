@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
+import { fake } from './fake-dom'
 import { createMediaLoader, type MediaLoaderOptions } from './media'
+import { createLightboxState } from './state'
 
 interface FakeImage {
   src: string
@@ -48,14 +50,8 @@ function photo(key: string, decoded = true) {
 }
 
 function setup() {
-  const attributes = new Set<string>()
-  const box = {
-    open: true,
-    clientWidth: 400,
-    hasAttribute: (name: string) => attributes.has(name),
-    setAttribute: (name: string) => void attributes.add(name),
-    removeAttribute: (name: string) => void attributes.delete(name),
-  }
+  const box = fake({ open: true })
+  const { attributes } = box
   const [big, thumb] = [image(), image()]
   const announce = vi.fn<(message: string) => void>()
   const onReady = vi.fn<(id: number) => void>()
@@ -64,6 +60,7 @@ function setup() {
   const media = createMediaLoader({
     els: els as unknown as MediaLoaderOptions['els'],
     root: {} as HTMLElement,
+    state: createLightboxState(box as unknown as HTMLDialogElement),
     announce,
     onReady,
     onPreload,

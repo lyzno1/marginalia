@@ -1,7 +1,10 @@
 import type { Box } from './geometry'
 import { isImageReady } from './helpers'
 
-export function canMorph(button: HTMLElement | undefined, reducedMotion: MediaQueryList): boolean {
+export function canMorph(
+  button: HTMLElement | undefined,
+  reducedMotion: MediaQueryList,
+): button is HTMLElement {
   if (!button?.isConnected || reducedMotion.matches) return false
   if (!isImageReady(button.querySelector('img'))) return false
   const { top, bottom, left, right } = button.getBoundingClientRect()
@@ -29,12 +32,18 @@ export function createLift() {
     lifted?.removeAttribute('data-lifted')
     lifted = undefined
   }
+  const set = (button: HTMLElement) => {
+    clear()
+    lifted = button
+    button.setAttribute('data-lifted', '')
+  }
   return {
     clear,
-    set(button: HTMLElement) {
-      clear()
-      lifted = button
-      button.setAttribute('data-lifted', '')
+    set,
+    move: (button: HTMLElement) => {
+      if (lifted) set(button)
     },
   }
 }
+
+export type Lift = ReturnType<typeof createLift>

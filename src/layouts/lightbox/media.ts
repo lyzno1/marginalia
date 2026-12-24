@@ -7,10 +7,12 @@ import {
   STRIP_RATIO,
   targetMediaPixels,
 } from './helpers'
+import type { LightboxState } from './state'
 
 export interface MediaLoaderOptions {
   els: Pick<LightboxElements, 'box' | 'frame' | 'thumb' | 'big'>
   root: HTMLElement
+  state: LightboxState
   announce: (message: string) => void
   onReady: (id: number) => void
   onPreload: () => void
@@ -26,7 +28,14 @@ export interface LoadedPhoto {
 const savesData = () =>
   Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
 
-export function createMediaLoader({ els, root, announce, onReady, onPreload }: MediaLoaderOptions) {
+export function createMediaLoader({
+  els,
+  root,
+  state,
+  announce,
+  onReady,
+  onPreload,
+}: MediaLoaderOptions) {
   const { box, frame, thumb, big } = els
   const loadedUrls = new Set<string>()
   const preloadRequested = new Set<string>()
@@ -70,7 +79,7 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
   const upgradeImageUrl = (url: string, id: number) => {
     if (!url || currentFitUrl === url) return
     const promote = () => {
-      if (showing !== id || !box.open || box.hasAttribute('data-closing')) return
+      if (showing !== id || !state.isOpen()) return
       if (mediaUrlWidth(url, naturalW) <= mediaUrlWidth(currentFitUrl, naturalW)) return
       const wasLoading = box.hasAttribute('data-loading')
       currentFitUrl = url
@@ -170,7 +179,7 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
       loadedUrls.add(requestedUrl)
       box.removeAttribute('data-loading')
       scheduleThumbHide(id, instant)
-      if (box.hasAttribute('data-zoomed')) upgradeImageUrl(currentFullUrl, id)
+      if (state.isZoomed()) upgradeImageUrl(currentFullUrl, id)
       onReady(id)
     }
 
