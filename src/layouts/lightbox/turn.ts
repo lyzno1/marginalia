@@ -13,29 +13,37 @@ export interface TurnOptions {
   motion: FrameMotion
   pager: Pager
   getGroupState: () => { index: number; length: number }
+  current: () => HTMLButtonElement
   go: (target: number) => void
 }
 
-export function createTurn({ state, motion, pager, getGroupState, go }: TurnOptions) {
-  const canTurn = (step: Step) => {
+export function createTurn({ state, motion, pager, getGroupState, current, go }: TurnOptions) {
+  const canShow = (target: number) => {
     const { index, length } = getGroupState()
-    return state.isOpen() && index + step >= 0 && index + step < length
+    return state.isOpen() && target !== index && target >= 0 && target < length
   }
 
-  const slide = (step: Step, from: Pose, timing: (from: Pose) => Timing | undefined) => {
+  const slide = (target: number, from: Pose, timing: (from: Pose) => Timing | undefined) => {
+    const step: Step = target > getGroupState().index ? 1 : -1
+    const leaving = { button: current(), step }
     const start = { ...from, x: from.x + step * pager.stride() }
-    go(getGroupState().index + step)
-    pager.settle(start, timing(start))
+    go(target)
+    pager.settle(start, timing(start), leaving)
+  }
+
+  const toPicked = (target: number, { detail }: MouseEvent) => {
+    if (!canShow(target)) return
+    if (detail === 0 || state.isZoomed()) go(target)
+    else slide(target, motion.pin(), () => PAGE_SLIDE)
   }
 
   return {
+    toPicked,
     bySwipe: (step: Step, from: Pose, speed: Point) => {
-      if (canTurn(step)) slide(step, from, (start) => releaseTiming(start, speed, PAGE_SPRING))
-    },
-    byButton: (step: Step) => (event: MouseEvent) => {
-      if (!canTurn(step)) return
-      if (event.detail === 0 || state.isZoomed()) go(getGroupState().index + step)
-      else slide(step, motion.pin(), () => PAGE_SLIDE)
+      const target = getGroupState().index + step
+      if (canShow(target)) {
+        slide(target, from, (start) => releaseTiming(start, speed, PAGE_SPRING))
+      }
     },
   }
 }

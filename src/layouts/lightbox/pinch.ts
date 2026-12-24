@@ -14,13 +14,12 @@ import {
   type Size,
 } from './geometry'
 import type { FrameMotion } from './motion'
-import { sizeTiming, type Timing } from './spring'
+import { RETURN_QUIET_MS, sizeTiming, type Timing } from './spring'
 import type { LightboxState } from './state'
 
 const SETTLE_TO_FIT = 1.05
 const DISMISS_BELOW = 0.7
 const WHEEL_END_MS = 140
-const WHEEL_RETURN_MS = 70
 const WHEEL_FLOOR = 0.1
 const SPEED_WINDOW_MS = 80
 
@@ -167,7 +166,8 @@ export function createPinch({
       const floor = Math.min(WHEEL_FLOOR, raw)
       move(point, Math.max(floor, raw * wheelZoomFactor(event.deltaY, event.deltaMode)) / base.raw)
       clearTimeout(wheelEnd)
-      wheelEnd = setTimeout(() => end(false), raw < 1 ? WHEEL_RETURN_MS : WHEEL_END_MS)
+      const springsBack = raw < 1 || raw > base.max
+      wheelEnd = setTimeout(() => end(false), springsBack ? RETURN_QUIET_MS : WHEEL_END_MS)
     },
     { passive: false },
   )

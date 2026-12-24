@@ -1,7 +1,7 @@
 import type { Point, Pose } from './geometry'
 
 export const RETURN: Spring = { duration: 400, bounce: 0.2 }
-export const RETURN_SIZE: Spring = { duration: 440, bounce: 0.28 }
+export const RETURN_QUIET_MS = 70
 
 export interface Spring {
   duration: number
@@ -63,5 +63,5 @@ export function sizeTiming(from: Pose, width: number, scaleSpeed: number): Timin
   const grown = (from.scale - 1) * width
   const distance = Math.hypot(from.x, from.y, grown)
   if (distance < 1) return undefined
-  return springTiming(distance, (scaleSpeed * width * grown) / distance, RETURN_SIZE)
+  return springTiming(distance, (scaleSpeed * width * grown) / distance, RETURN)
 }

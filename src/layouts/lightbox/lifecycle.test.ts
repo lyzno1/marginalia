@@ -28,7 +28,9 @@ function setup(photos: Photo[] = [{}, {}, {}], { start = true, reduced = false }
   const el = () => new FakeElement()
   const box = el() as FakeElement & { opener?: FakeElement }
   const [track, frame, video, liveBtn, zoomBtn, closeBtn] = [el(), el(), el(), el(), el(), el()]
-  const [nav, prev, next, count, status] = [el(), el(), el(), el(), el()]
+  const [nav, film, status] = [el(), el(), el()]
+  let picks: FakeElement[] = []
+  Object.assign(film, { replaceChildren: (...all: FakeElement[]) => (picks = all) })
   const [thumb, big] = [new FakeImage(), new FakeImage()]
   const peeks = [el(), el()]
   for (const peek of peeks) peek.children.img = new FakeImage()
@@ -41,9 +43,7 @@ function setup(photos: Photo[] = [{}, {}, {}], { start = true, reduced = false }
     '.lightbox-zoom': zoomBtn,
     '.lightbox-close': closeBtn,
     '.lightbox-nav': nav,
-    '.lightbox-prev': prev,
-    '.lightbox-next': next,
-    '.lightbox-count': count,
+    '.lightbox-film': film,
     '.sr': status,
   }
   const gallery = el()
@@ -81,12 +81,11 @@ function setup(photos: Photo[] = [{}, {}, {}], { start = true, reduced = false }
     big,
     video,
     zoomBtn,
-    next,
-    count,
     status,
     buttons,
     send,
     openWith,
+    pick: (index: number, detail: number) => send(picks[index], 'click', { detail }),
     clickPhoto: (clientX = 200, clientY = 400) =>
       send(box, 'click', { target: big, clientX, clientY, detail: 1 }),
     key: (key: string) => send(page, 'keydown', { key, target: box }),
@@ -227,7 +226,7 @@ describe('tapping between two photos', () => {
     const closes = (y: number, sliding: boolean) => {
       const t = setup()
       t.openWith(t.buttons[0])
-      if (sliding) t.send(t.next, 'click', { detail: 1 })
+      if (sliding) t.pick(1, 1)
       t.tapBackdrop(y)
       return t.box.hasAttribute('data-closing')
     }
@@ -306,7 +305,7 @@ describe('closing', () => {
   test('by a back gesture does not count as the keyboard', async () => {
     const t = setup()
     t.openWith(t.buttons[0])
-    t.send(t.next, 'click', { detail: 0 })
+    t.pick(1, 0)
     t.send(t.box, 'cancel')
     await t.endClose()
     expect(t.buttons[1].focus).toHaveBeenCalledWith({ preventScroll: true })
@@ -359,10 +358,10 @@ describe('closing', () => {
     const t = setup()
     t.openWith(t.buttons[0])
     t.send(t.box, 'cancel')
-    t.send(t.next, 'click', { detail: 1 })
-    t.send(t.next, 'click', { detail: 0 })
+    t.pick(1, 1)
+    t.pick(1, 0)
     t.key('ArrowRight')
-    expect(t.count.textContent).toBe('1 / 3')
+    expect(t.box.getAttribute('aria-label')).toBe('大图，第 1 张，共 3 张')
   })
 })
 
@@ -432,7 +431,7 @@ describe('one thing at a time', () => {
     hold(t)
     vi.advanceTimersByTime(300)
     expect(wheel(t, { deltaX: 200 }).defaultPrevented).toBe(true)
-    expect(t.count.textContent).toBe('1 / 2')
+    expect(t.box.getAttribute('aria-label')).toBe('大图，第 1 张，共 2 张')
   })
 
   test('two fingers take over a trackpad pinch without being let go by it', () => {
@@ -508,7 +507,7 @@ describe('a dialog opened before the script was ready', () => {
     t.box.opener = t.buttons[1]
     t.box.showModal()
     initLightbox()
-    expect(t.count.textContent).toBe('2 / 2')
+    expect(t.box.getAttribute('aria-label')).toBe('大图，第 2 张，共 2 张')
     expect(t.big.src).toContain('p1')
     expect(page.documentElement.style.overflow).toBe('hidden')
   })

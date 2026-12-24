@@ -62,5 +62,5 @@ test('a fitted photo leaves room for the controls', () => {
   vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' }))
   const { maxW, maxH } = measureFitBounds({ open: false } as HTMLDialogElement, {} as HTMLElement)
   expect(maxW).toBe(368)
-  expect(maxH).toBe(680)
+  expect(maxH).toBe(672)
 })

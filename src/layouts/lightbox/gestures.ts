@@ -1,4 +1,4 @@
-import { isPageZoomed, type ClickSuppressor } from './dom'
+import { isPageZoomed, scrollsFilm, type ClickSuppressor } from './dom'
 import {
   pullPose,
   pullProgress,
@@ -139,6 +139,7 @@ export function bindGestures({
         pinch.begin(...pair(event.touches), 'touch')
         return
       }
+      if (scrollsFilm(event.target)) return
       const { clientX: x, clientY: y } = event.touches[0]
       const zoomed = state.isZoomed()
       drag = {

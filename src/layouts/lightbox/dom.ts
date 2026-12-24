@@ -1,4 +1,4 @@
-import { dedupeAnnouncement } from './helpers'
+import { canScrollX, dedupeAnnouncement } from './helpers'
 
 export type Command = Event & { command: string; source: HTMLButtonElement | null }
 
@@ -22,9 +22,7 @@ export interface LightboxElements {
   zoomBtn: HTMLButtonElement
   closeBtn: HTMLButtonElement
   nav: HTMLElement
-  prev: HTMLButtonElement
-  next: HTMLButtonElement
-  count: HTMLElement
+  film: HTMLElement
   status: HTMLElement
 }
 
@@ -57,11 +55,14 @@ export function queryLightboxElements(): LightboxElements | null {
     zoomBtn: box.querySelector<HTMLButtonElement>('.lightbox-zoom')!,
     closeBtn: box.querySelector<HTMLButtonElement>('.lightbox-close')!,
     nav: box.querySelector<HTMLElement>('.lightbox-nav')!,
-    prev: box.querySelector<HTMLButtonElement>('.lightbox-prev')!,
-    next: box.querySelector<HTMLButtonElement>('.lightbox-next')!,
-    count: box.querySelector<HTMLElement>('.lightbox-count')!,
+    film: box.querySelector<HTMLElement>('.lightbox-film')!,
     status: box.querySelector<HTMLElement>('.sr')!,
   }
+}
+
+export function scrollsFilm(target: EventTarget | null): boolean {
+  const film = (target as Element | null)?.closest('.lightbox-film')
+  return Boolean(film && canScrollX(film))
 }
 
 export function isPageZoomed(): boolean {
@@ -118,7 +119,7 @@ export function measureFitBounds(box: HTMLDialogElement, root: HTMLElement): Fit
   const edgeX = Math.max(vw * 0.04, padL, padR)
   const maxW = Math.min(vw - 2 * edgeX, maxTallW, availW || vw)
   const chrome = Math.max(padT, padB)
-  const maxH = Math.max(0, vh - 2 * (chrome + 2.75 * rem))
+  const maxH = Math.max(0, vh - 2 * (chrome + 3 * rem))
   return { availW, maxTallW, maxW, maxH }
 }
 

@@ -137,8 +137,9 @@ function setup({
     getGroupState,
     onSwipeCommit,
   })
+  const leaving = fake({ dataset: { url: '/leaving' } }) as unknown as HTMLButtonElement
   const go = vi.fn<(target: number) => void>()
-  const turn = createTurn({ state, motion, pager, getGroupState, go })
+  const turn = createTurn({ state, motion, pager, getGroupState, current: () => leaving, go })
   if (zoomedTo > 1) state.setZoom('preset')
 
   const fire = (type: string, props: object) => {
@@ -918,6 +919,23 @@ describe('swiping on a trackpad', () => {
     expect(short.pager.settle).toHaveBeenCalledTimes(1)
   })
 
+  test('a hard push at the end of the set gives less and less, without hitting a wall', () => {
+    const t = setup({ index: 2, stride: 1400 })
+    let before = 0
+    for (const size of [20, 60, 100, 100, 95]) {
+      t.wheel(size)
+      expect(t.pose().x).toBeLessThan(before)
+      before = t.pose().x
+    }
+    expect(before).toBeLessThan(-60)
+    expect(before).toBeGreaterThan(-120)
+    expect(t.pager.settle).not.toHaveBeenCalled()
+    stream(t, [80, 70, 60, 50])
+    const [[, timing], ...more] = vi.mocked(t.pager.settle).mock.calls
+    expect(more).toEqual([])
+    expect(Number(timing!.easing.split(', ')[1])).toBeLessThan(0)
+  })
+
   test('turns after 160px or a quarter page, with the speed of the push', () => {
     const wide = setup({ stride: 1200 })
     stream(wide, [80, 79])
@@ -1036,17 +1054,17 @@ describe('swiping on a trackpad', () => {
   })
 })
 
-describe('turning by button', () => {
+describe('picking a photo', () => {
   const click = (detail: number) => ({ detail }) as MouseEvent
 
-  test('a click past either end, or while closing, leaves a running slide alone', () => {
+  test('a pick past either end, or while closing, leaves a running slide alone', () => {
     const last = setup({ index: 2 })
-    last.turn.byButton(1)(click(1))
+    last.turn.toPicked(3, click(1))
     const first = setup({ index: 0 })
-    first.turn.byButton(-1)(click(1))
+    first.turn.toPicked(-1, click(1))
     const closing = setup()
     closing.state.startClosing()
-    closing.turn.byButton(1)(click(1))
+    closing.turn.toPicked(2, click(1))
     for (const t of [last, first, closing]) {
       expect(t.motion.pin).not.toHaveBeenCalled()
       expect(t.go).not.toHaveBeenCalled()
@@ -1055,17 +1073,17 @@ describe('turning by button', () => {
 
   test('slides in from the next page for a pointer, and switches at once for a key', () => {
     const t = setup()
-    t.turn.byButton(1)(click(1))
+    t.turn.toPicked(2, click(1))
     expect(t.go).toHaveBeenCalledWith(2)
     expect(vi.mocked(t.pager.settle).mock.calls[0][0].x).toBe(400)
     const byKey = setup()
-    byKey.turn.byButton(1)(click(0))
+    byKey.turn.toPicked(2, click(0))
     expect(byKey.go).toHaveBeenCalledWith(2)
     expect(byKey.pager.settle).not.toHaveBeenCalled()
   })
   test('a zoomed photo is switched, not slid', () => {
     const t = setup({ zoomedTo: 2 })
-    t.turn.byButton(1)(click(1))
+    t.turn.toPicked(2, click(1))
     expect(t.go).toHaveBeenCalledWith(2)
     expect(t.pager.settle).not.toHaveBeenCalled()
   })
@@ -1073,20 +1091,42 @@ describe('turning by button', () => {
   test('a slide caught on its way goes on from there', () => {
     const t = setup()
     t.setPose({ x: 50, y: 0, scale: 1 })
-    t.turn.byButton(1)(click(1))
+    t.turn.toPicked(2, click(1))
     expect(vi.mocked(t.pager.settle).mock.calls[0][0].x).toBe(450)
   })
 })
 
+describe('picking a photo further away', () => {
+  test('slides one page, past the photo that was on show, then puts the neighbours back', () => {
+    const t = setup({ index: 0, length: 5 })
+    const photo = (url: string) => fake({ dataset: { url } }) as unknown as HTMLButtonElement
+    t.go.mockImplementation(() => t.pager.fill(photo('/2'), photo('/4')))
+    t.turn.toPicked(3, { detail: 1 } as MouseEvent)
+    expect(t.go).toHaveBeenCalledExactlyOnceWith(3)
+    expect(vi.mocked(t.pager.settle).mock.calls[0][0].x).toBe(400)
+    expect(t.images.map(({ src }) => src)).toEqual(['/leaving', '/4'])
+    t.pager.refresh()
+    expect(t.images[0].src).toBe('/leaving')
+    t.pager.reset()
+    expect(t.images[0].src).toBe('/2')
+  })
+
+  test('does nothing for the photo on show', () => {
+    const t = setup()
+    t.turn.toPicked(1, { detail: 1 } as MouseEvent)
+    expect(t.go).not.toHaveBeenCalled()
+  })
+})
+
 describe('landing a swipe', () => {
-  test.each(['a swipe', 'a button'])('showing the next photo does not stop %s', (by) => {
+  test.each(['a swipe', 'a pick'])('showing the next photo does not stop %s', (by) => {
     const t = setup()
     t.go.mockImplementation(() => {
       t.pager.reset()
       t.motion.clear()
     })
     if (by === 'a swipe') t.turn.bySwipe(1, { x: -150, y: 0, scale: 1 }, { x: -1, y: 0 })
-    else t.turn.byButton(1)({ detail: 1 } as MouseEvent)
+    else t.turn.toPicked(2, { detail: 1 } as MouseEvent)
     for (const { animations } of [t.track, t.frame]) {
       expect(animations).toHaveLength(1)
       expect(animations[0].cancel).not.toHaveBeenCalled()

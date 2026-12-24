@@ -93,9 +93,11 @@ export class FakeElement extends EventTarget {
   closest() {
     return this.parent ?? null
   }
-  scrollTo(x: number | { top: number }, y = 0) {
-    if (typeof x === 'object') this.scrollTop = x.top
-    else [this.scrollLeft, this.scrollTop] = [x, y]
+  scrollTo(x: number | ScrollToOptions, y = 0) {
+    if (typeof x === 'object') {
+      this.scrollLeft = x.left ?? this.scrollLeft
+      this.scrollTop = x.top ?? this.scrollTop
+    } else [this.scrollLeft, this.scrollTop] = [x, y]
   }
   getBoundingClientRect() {
     return { left: 10, top: 257, right: 390, bottom: 542, width: 380, height: 285 }
@@ -104,6 +106,7 @@ export class FakeElement extends EventTarget {
     return []
   }
   append() {}
+  replaceChildren() {}
   remove() {}
   setPointerCapture() {}
   requestVideoFrameCallback() {

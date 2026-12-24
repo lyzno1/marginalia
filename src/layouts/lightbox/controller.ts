@@ -1,6 +1,7 @@
 import { createDialog } from './dialog'
 import { createAnnouncer, createClickSuppressor, isPageZoomed, queryLightboxElements } from './dom'
 import { createFeedLiveController } from './feed-live'
+import { createFilmstrip } from './filmstrip'
 import { bindGestures } from './gestures'
 import { bindLightboxKeyboard } from './keyboard'
 import { createLiveController } from './live'
@@ -21,7 +22,7 @@ export function initLightbox() {
   const els = queryLightboxElements()
   if (!els) return
 
-  const { box, track, frame, big, prev, next, status } = els
+  const { box, track, frame, big, film, status } = els
   const root = document.documentElement
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const announce = createAnnouncer(status)
@@ -30,6 +31,11 @@ export function initLightbox() {
   const motion = createFrameMotion(frame, reducedMotion)
   const lift = createLift()
   const photos = createPhotoSet({ els, announce })
+  const filmstrip = createFilmstrip({
+    film,
+    reducedMotion,
+    onPick: (index, event) => turn.toPicked(index, event),
+  })
   const feedLive = createFeedLiveController({ isLightboxOpen: () => box.open })
   const dismiss = () => void dialog.close('pointer')
 
@@ -116,6 +122,7 @@ export function initLightbox() {
     const { alt } = media.load(source, box.open)
     pager.fill(photos.before(), photos.after())
     photos.label(alt, shouldAnnounce)
+    filmstrip.select(photos.position().index)
 
     if (box.open) zoom.sync()
     else requestAnimationFrame(() => zoom.sync())
@@ -145,10 +152,14 @@ export function initLightbox() {
       feedLive.stop(false)
       syncPageZoom()
       photos.open(source)
+      filmstrip.fill(photos.all())
       announce('')
       render(false)
     },
-    onShown: zoom.openStrip,
+    onShown: () => {
+      zoom.openStrip()
+      filmstrip.centre()
+    },
     onFlyHome: zoom.collapse,
     onClosing: live.pause,
     onClosed: () => {
@@ -164,7 +175,7 @@ export function initLightbox() {
   })
 
   const getGroupState = photos.position
-  const turn = createTurn({ state, motion, pager, getGroupState, go })
+  const turn = createTurn({ state, motion, pager, getGroupState, current: photos.current, go })
 
   bindGestures({
     box,
@@ -201,9 +212,6 @@ export function initLightbox() {
     toggleLive: live.toggle,
     go,
   })
-
-  prev.addEventListener('click', turn.byButton(-1))
-  next.addEventListener('click', turn.byButton(1))
 
   window.addEventListener('resize', () => {
     if (!state.isOpen()) return

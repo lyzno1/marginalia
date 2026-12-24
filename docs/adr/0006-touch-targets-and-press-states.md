@@ -17,7 +17,8 @@ Small icon buttons and one-line text links must be easy to hit (WCAG 2.5.8 asks 
 - Target sizes:
   - `.card-links a`: icon-only links with a 2.25rem hit box, above WCAG 2.5.8's 24px. Each name is in a `.sr` span, and in `title` for a mouse. The row is pulled left by 0.5rem so the first glyph lines up with the avatar.
   - `.code-copy`: at least 1.5rem (24px) through `min-inline-size` / `min-block-size`, so content can grow the target but never shrink it. Under `pointer: coarse` a `::before` gives a 44 x 44 (2.75rem) hit area round the same button, ending at the box's inner edge.
-  - `.lightbox-btn` (close, zoom, previous and next): 2.25rem; under `pointer: coarse` a `::before` with `inset: -0.25rem` makes each 44 x 44.
+  - `.lightbox-btn` (close and zoom): 2.25rem; under `pointer: coarse` a `::before` with `inset: -0.25rem` makes each 44 x 44.
+  - `.lightbox-pick` (the small copies in the lightbox): 2.5rem with a 0.375rem gap. No larger hit area, because it would overlap the next copy.
   - `.back`: under `pointer: coarse`, a `::before` gives a 44px-tall (2 x 1.375rem) hit area round its one line of text.
   - `.meta` and `.date` links (a note's time, a post's other language, "回复「…」", the replies, "写成了文章《…》"): small text in one line, each relation after a `.sep`. They get no 44px pseudo hit area: a link's neighbour is only a separator ("·" or "、") away, so the areas would overlap and a tap would land on the wrong one. One line of `--fs-small` text at line-height 1.6 is 23.8px tall, about WCAG 2.5.8's 24px, and each date link is several characters wide.
   - Demo controls follow the same rules ([0021](0021-demo-styling.md)).

@@ -1,5 +1,5 @@
 import { REST, type Pose } from './geometry'
-import { EASE, type FrameMotion } from './motion'
+import type { FrameMotion } from './motion'
 import type { Timing } from './spring'
 
 export interface PagerOptions {
@@ -10,7 +10,12 @@ export interface PagerOptions {
   displayUrl: (button: HTMLButtonElement) => string
 }
 
-export const PAGE_SLIDE: Timing = { duration: 300, easing: EASE }
+export interface Leaving {
+  button: HTMLButtonElement
+  step: -1 | 1
+}
+
+export const PAGE_SLIDE: Timing = { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 
 const shift = (x: number) => `translateX(${x.toFixed(2)}px)`
 
@@ -19,6 +24,7 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
   let anim: Animation | undefined
   let swiping = false
   let shown: [HTMLButtonElement | undefined, HTMLButtonElement | undefined] = [undefined, undefined]
+  let leaving: Leaving | undefined
 
   const show = (peek: HTMLElement, button: HTMLButtonElement | undefined) => {
     peek.hidden = !button
@@ -42,8 +48,14 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
   }
 
   const refresh = () => {
-    show(prev, shown[0])
-    show(next, shown[1])
+    show(prev, leaving?.step === 1 ? leaving.button : shown[0])
+    show(next, leaving?.step === -1 ? leaving.button : shown[1])
+  }
+
+  const setLeaving = (photo: Leaving | undefined) => {
+    if (leaving === photo) return
+    leaving = photo
+    refresh()
   }
 
   const reset = () => {
@@ -51,27 +63,30 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
     anim = undefined
     track.style.transform = ''
     setSwiping(false)
+    setLeaving(undefined)
   }
 
   const drag = (pose: Pose) => {
     anim?.cancel()
     anim = undefined
+    setLeaving(undefined)
     setSwiping(true)
     track.style.transform = shift(pose.x)
     motion.set(pose)
   }
 
-  const slideTrack = (x: number, timing: Timing | undefined) => {
+  const slideTrack = (x: number, timing: Timing | undefined, photo?: Leaving) => {
     reset()
     if (reducedMotion.matches || !timing) return
+    setLeaving(photo)
     setSwiping(true)
     const slide = track.animate({ transform: [shift(x), shift(0)] }, timing)
     anim = slide
     slide.finished.then(reset, () => undefined)
   }
 
-  const settle = (from: Pose, timing: Timing | undefined) => {
-    slideTrack(from.x, timing)
+  const settle = (from: Pose, timing: Timing | undefined, photo?: Leaving) => {
+    slideTrack(from.x, timing, photo)
     motion.glide(REST, { from, ...timing })
   }
 

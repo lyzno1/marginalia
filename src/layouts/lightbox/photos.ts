@@ -1,12 +1,12 @@
 import type { LightboxElements } from './dom'
 
 export interface PhotoSetOptions {
-  els: Pick<LightboxElements, 'box' | 'nav' | 'prev' | 'next' | 'count'>
+  els: Pick<LightboxElements, 'box' | 'nav'>
   announce: (message: string) => void
 }
 
 export function createPhotoSet({ els, announce }: PhotoSetOptions) {
-  const { box, nav, prev, next, count } = els
+  const { box, nav } = els
   let group: HTMLButtonElement[] = []
   let index = 0
 
@@ -23,6 +23,7 @@ export function createPhotoSet({ els, announce }: PhotoSetOptions) {
       index = target
       return true
     },
+    all: () => group,
     current: () => group[index],
     before: (): HTMLButtonElement | undefined => group[index - 1],
     after: (): HTMLButtonElement | undefined => group[index + 1],
@@ -37,9 +38,6 @@ export function createPhotoSet({ els, announce }: PhotoSetOptions) {
         return
       }
       const pos = `第 ${index + 1} 张，共 ${group.length} 张`
-      count.textContent = `${index + 1} / ${group.length}`
-      prev.setAttribute('aria-disabled', String(index === 0))
-      next.setAttribute('aria-disabled', String(index === group.length - 1))
       box.setAttribute('aria-label', `大图，${pos}`)
       if (shouldAnnounce) announce(alt ? `${pos}，${alt}` : pos)
     },

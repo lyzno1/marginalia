@@ -16,6 +16,8 @@ const LIVE = [{ ...photo, key: 'a/live', live: true }]
 const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const thumbs = () => [...document.querySelectorAll<HTMLButtonElement>('.gallery button')]
 const lifted = () => thumbs().map((button) => button.hasAttribute('data-lifted'))
+const place = () => box.getAttribute('aria-label')
+const picks = () => [...document.querySelectorAll<HTMLButtonElement>('.lightbox-pick')]
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const press = (selector: string) =>
   find(selector).dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }))
@@ -23,7 +25,6 @@ const click = (el: Element) => userEvent.click(page.elementLocator(el))
 
 let box: HTMLDialogElement
 let frame: HTMLElement
-let count: HTMLElement
 
 const atRest = () =>
   vi.waitFor(() => {
@@ -51,7 +52,6 @@ beforeAll(async () => {
   document.body.innerHTML = `<main></main>${markup.replace(/<script>[\s\S]*<\/script>/, '')}`
   box = find('#lightbox')
   frame = find('.lightbox-frame')
-  count = find('.lightbox-count')
   initLightbox()
 })
 
@@ -67,7 +67,7 @@ describe('the lightbox in a browser', () => {
     expect(getComputedStyle(box).touchAction).toBe('none')
     expect(lifted()).toEqual([true, false, false])
     await userEvent.keyboard('{ArrowRight}')
-    expect(count.textContent).toBe('2 / 3')
+    expect(place()).toBe('大图，第 2 张，共 3 张')
     expect(lifted()).toEqual([false, true, false])
     await atRest()
 
@@ -100,12 +100,12 @@ describe('the lightbox in a browser', () => {
     }
   })
 
-  test('the buttons slide the photo and its neighbours to the next page', async () => {
+  test('a pick slides the photo and its neighbours to the next page', async () => {
     await open(SET)
     const track = find('.lightbox-track')
     expect(getComputedStyle(track).visibility).toBe('hidden')
-    press('.lightbox-next')
-    expect(count.textContent).toBe('2 / 3')
+    press('.lightbox-pick:nth-child(2)')
+    expect(place()).toBe('大图，第 2 张，共 3 张')
     expect(getComputedStyle(track).visibility).toBe('visible')
     expect(frame.getBoundingClientRect().left).toBeGreaterThan(innerWidth / 2)
     const [before, after] = track.querySelectorAll('img')
@@ -114,9 +114,43 @@ describe('the lightbox in a browser', () => {
     expect(before.getBoundingClientRect().width).toBeCloseTo(frame.offsetWidth, 0)
     await atRest()
     expect(getComputedStyle(track).visibility).toBe('hidden')
-    press('.lightbox-prev')
-    expect(count.textContent).toBe('1 / 3')
+    press('.lightbox-pick:nth-child(1)')
+    expect(place()).toBe('大图，第 1 张，共 3 张')
     await atRest()
+  })
+
+  test('a small copy of each photo shows which is open, and opens another', async () => {
+    await open(SET)
+    const current = () => picks().map((pick) => pick.getAttribute('aria-current'))
+    expect(current()).toEqual(['true', null, null])
+    await click(picks()[2])
+    expect(place()).toBe('大图，第 3 张，共 3 张')
+    expect(current()).toEqual([null, null, 'true'])
+    expect(find<HTMLImageElement>('.lightbox-peek img').src).toContain('/one/')
+    await atRest()
+    expect(find<HTMLImageElement>('.lightbox-peek img').src).toContain('/two/')
+
+    picks()[2].focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(document.activeElement).toBe(picks()[1])
+    expect(frame.getAnimations()).toEqual([])
+    expect(picks().map(({ tabIndex }) => tabIndex)).toEqual([-1, 0, -1])
+  })
+
+  test('a long row of small copies scrolls by itself and keeps the open one in view', async () => {
+    await open(Array.from({ length: 40 }, (_, i) => ({ ...photo, key: `a/p${i}` })))
+    const film = find('.lightbox-film')
+    expect(find('.lightbox-nav').getBoundingClientRect().right).toBeLessThanOrEqual(innerWidth)
+    expect(film.scrollWidth).toBeGreaterThan(film.clientWidth)
+    const wheel = new WheelEvent('wheel', { deltaX: 200, bubbles: true, cancelable: true })
+    picks()[0].dispatchEvent(wheel)
+    expect(wheel.defaultPrevented).toBe(false)
+    expect(place()).toBe('大图，第 1 张，共 40 张')
+    await userEvent.keyboard('{End}')
+    await vi.waitFor(() => {
+      const [last, row] = [picks()[39], film].map((el) => el.getBoundingClientRect())
+      expect(last.right).toBeLessThanOrEqual(row.right)
+    })
   })
 
   test('closing right after a small trackpad push still flies all the way back', async () => {
