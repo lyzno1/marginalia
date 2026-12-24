@@ -107,6 +107,9 @@ export class FakeElement extends EventTarget {
   }
   append() {}
   replaceChildren() {}
+  contains(_node: unknown) {
+    return false
+  }
   remove() {}
   setPointerCapture() {}
   requestVideoFrameCallback() {

@@ -78,6 +78,7 @@ export function initLightbox() {
     onBeforeZoom: (on) => {
       state.cancelInteractions('zoom')
       if (on) {
+        if (film.contains(document.activeElement)) box.focus({ preventScroll: true })
         live.stop()
         pager.reset()
       } else pager.letGo()

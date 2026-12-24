@@ -219,6 +219,23 @@ describe('zooming in a browser', () => {
     expect(zoomBtn().getAttribute('aria-pressed')).toBe('false')
   })
 
+  test('the small copies leave while the photo is enlarged, and come back after', async () => {
+    await open(SET)
+    const nav = find('.lightbox-nav')
+    const look = () => [getComputedStyle(nav).opacity, getComputedStyle(nav).visibility]
+    expect(look()).toEqual(['1', 'visible'])
+    picks()[0].focus()
+    await userEvent.keyboard('z')
+    expect(document.activeElement).toBe(box)
+    expect(nav.getAnimations().length).toBeGreaterThan(0)
+    await atRest()
+    expect(look()).toEqual(['0', 'hidden'])
+    expect(getComputedStyle(find('.lightbox-actions')).visibility).toBe('visible')
+    await userEvent.keyboard('z')
+    await atRest()
+    expect(look()).toEqual(['1', 'visible'])
+  })
+
   test('a double click on the photo leaves it enlarged', async () => {
     await open(SET)
     await userEvent.dblClick(page.elementLocator(frame))

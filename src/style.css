@@ -1297,6 +1297,12 @@
       opacity: 0;
     }
   }
+  :where(dialog.lightbox) > .lightbox-nav {
+    transition:
+      opacity 200ms ease,
+      visibility 200ms,
+      translate 200ms var(--ease);
+  }
   :where(dialog.lightbox[data-closing])
     > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
     opacity: 0;
@@ -1305,10 +1311,18 @@
     > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
     transition-property: none;
   }
-  dialog.lightbox:is([data-zoomed], [data-pinching]) :is(.lightbox-actions, .lightbox-nav) {
+  dialog.lightbox:is([data-zoomed], [data-pinching]) > .lightbox-nav {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: 150ms;
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 0.5rem;
+    }
+  }
+  dialog.lightbox:is([data-zoomed], [data-pinching]) .lightbox-actions {
     background: var(--scrim-photo);
   }
-  dialog.lightbox:is([data-zoomed], [data-pinching]) :is(.lightbox-btn, .lightbox-pick) {
+  dialog.lightbox:is([data-zoomed], [data-pinching]) .lightbox-btn {
     --focus-offset: -4px;
   }
   dialog.lightbox:is([data-zoomed], [data-pinching]) .lightbox-live {
@@ -2249,6 +2263,9 @@
     ::before,
     ::after {
       transition-property: opacity, color, background-color, display, overlay;
+    }
+    dialog.lightbox > .lightbox-nav {
+      transition-property: opacity, visibility;
     }
     dialog.lightbox[data-loading] .lightbox-img,
     dialog.lightbox[data-pulling]
