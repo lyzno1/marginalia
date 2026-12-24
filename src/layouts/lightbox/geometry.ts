@@ -132,6 +132,24 @@ export function keepInView(pose: Pose, base: Pose, photo: Size, room: Size): Pos
   }
 }
 
+const FREE_BELOW = 0.85
+const EASE_IN_OVER = 0.25
+
+export function easeIntoView(pose: Pose, base: Pose, photo: Size, room: Size): Pose {
+  const place = (at: Pose) => {
+    const kept = keepInView(at, base, photo, room)
+    const free = Math.min(1, Math.max(0, (1 - at.scale) / (1 - FREE_BELOW)))
+    return { x: kept.x + (at.x - kept.x) * free, y: kept.y + (at.y - kept.y) * free }
+  }
+  const [now, start] = [place(pose), place(base)]
+  const rest = Math.max(0, 1 - Math.abs(pose.scale / base.scale - 1) / EASE_IN_OVER)
+  return {
+    x: now.x + (base.x - start.x) * rest,
+    y: now.y + (base.y - start.y) * rest,
+    scale: pose.scale,
+  }
+}
+
 export function pullProgress(dy: number, viewportH: number): number {
   return Math.min(1, Math.max(0, dy / (viewportH * 0.5)))
 }

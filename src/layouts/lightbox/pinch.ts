@@ -1,4 +1,5 @@
 import {
+  easeIntoView,
   keepInView,
   maxPinchScale,
   REST,
@@ -113,7 +114,8 @@ export function createPinch({
     samples.push({ t: performance.now(), scale })
     if (samples.length > 12) samples.shift()
     const pose = scaleAround(base.centre, base.pose, base.point, point, scale)
-    motion.set(fromFit ? pose : keepInView(pose, base.pose, base.photo, base.room))
+    const hold = fromFit ? easeIntoView : keepInView
+    motion.set(hold(pose, base.pose, base.photo, base.room))
   }
 
   const cancel = () => {

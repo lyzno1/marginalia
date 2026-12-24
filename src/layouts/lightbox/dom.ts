@@ -2,6 +2,8 @@ import { dedupeAnnouncement } from './helpers'
 
 export type Command = Event & { command: string; source: HTMLButtonElement | null }
 
+export type LightboxDialog = HTMLDialogElement & { opener?: HTMLButtonElement | null }
+
 export type LiveVideo = HTMLVideoElement & {
   requestVideoFrameCallback?: (cb: () => void) => number
   cancelVideoFrameCallback?: (id: number) => void
@@ -10,7 +12,7 @@ export type LiveVideo = HTMLVideoElement & {
 export type CloseModality = 'keyboard' | 'pointer'
 
 export interface LightboxElements {
-  box: HTMLDialogElement
+  box: LightboxDialog
   track: HTMLElement
   frame: HTMLElement
   thumb: HTMLImageElement
@@ -35,11 +37,13 @@ export interface FitBounds {
 
 export interface ClickSuppressor {
   suppress: (ms: number) => void
+  guard: (ms: number) => void
+  press: () => void
   isSuppressed: () => boolean
 }
 
 export function queryLightboxElements(): LightboxElements | null {
-  const box = document.querySelector<HTMLDialogElement>('#lightbox')
+  const box = document.querySelector<LightboxDialog>('#lightbox')
   if (!box) return null
   const frame = box.querySelector<HTMLElement>('.lightbox-frame')!
   return {
@@ -60,6 +64,10 @@ export function queryLightboxElements(): LightboxElements | null {
   }
 }
 
+export function isPageZoomed(): boolean {
+  return (visualViewport?.scale ?? 1) > 1.01
+}
+
 export function createAnnouncer(status: HTMLElement): (message: string) => void {
   let lastAnnouncement = ''
   return (message: string) => {
@@ -70,13 +78,20 @@ export function createAnnouncer(status: HTMLElement): (message: string) => void 
 }
 
 export function createClickSuppressor(): ClickSuppressor {
-  let until = 0
+  let ownClick = 0
+  let doubleClick = 0
   return {
     suppress(ms: number) {
-      until = performance.now() + ms
+      ownClick = performance.now() + ms
+    },
+    guard(ms: number) {
+      doubleClick = performance.now() + ms
+    },
+    press() {
+      ownClick = 0
     },
     isSuppressed() {
-      return performance.now() < until
+      return performance.now() < Math.max(ownClick, doubleClick)
     },
   }
 }

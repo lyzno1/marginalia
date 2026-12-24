@@ -1,4 +1,4 @@
-import type { ClickSuppressor, LightboxElements } from './dom'
+import { isPageZoomed, type ClickSuppressor, type LightboxElements } from './dom'
 import {
   pullPose,
   pullProgress,
@@ -9,7 +9,7 @@ import {
   type Point,
   type Pose,
 } from './geometry'
-import { canElementScrollY, classifyTouchAxis, type TouchAxis } from './helpers'
+import { canElementScrollY, canScrollX, classifyTouchAxis, type TouchAxis } from './helpers'
 import type { FrameMotion } from './motion'
 import type { Pager } from './pager'
 import type { Pinch } from './pinch'
@@ -26,6 +26,7 @@ interface Drag {
   blockScroll: boolean
   from: Pose
   centre: Point
+  viewportH: number
   samples: { t: number; x: number; y: number }[]
 }
 
@@ -87,8 +88,6 @@ export function createGestureController({
     else motion.glide(REST, { from, ...timing })
   }
 
-  const isPageZoomed = () => (visualViewport?.scale ?? 1) > 1.01
-
   const pair = (touches: TouchList): [Point, number] => {
     const [a, b] = [touches[0], touches[1] ?? touches[0]]
     return [
@@ -112,7 +111,10 @@ export function createGestureController({
     event.clientY < box.clientHeight
 
   box.addEventListener('pointerdown', (event) => {
-    backdropDown = onBackdrop(event) ? { x: event.clientX, y: event.clientY } : undefined
+    backdropDown =
+      onBackdrop(event) && !pager.isBetween(event.clientY)
+        ? { x: event.clientX, y: event.clientY }
+        : undefined
   })
   box.addEventListener('pointerup', (event) => {
     const start = backdropDown
@@ -158,6 +160,7 @@ export function createGestureController({
         blockScroll: false,
         from: REST,
         centre: { x: 0, y: 0 },
+        viewportH: innerHeight,
         samples: [{ t: event.timeStamp, x, y }],
       }
     },
@@ -189,6 +192,8 @@ export function createGestureController({
         if (axis === 'pending') return
         drag.axis = axis
         backdropDown = undefined
+        const across = Math.abs(dx) > 2 * Math.abs(dy)
+        if (drag.zoomed && across && !canScrollX(box)) drag.zoomed = false
         if (drag.zoomed) {
           drag.blockScroll =
             axis === 'vertical' &&
@@ -210,9 +215,9 @@ export function createGestureController({
       if (event.cancelable) event.preventDefault()
       if (drag.onControl) return
       if (drag.axis === 'vertical') {
-        box.style.setProperty('--pull', pullProgress(dy, innerHeight).toFixed(3))
+        box.style.setProperty('--pull', pullProgress(dy, drag.viewportH).toFixed(3))
         if (!reducedMotion.matches) {
-          motion.set(pullPose(drag.centre, drag.from, drag.start, now, innerHeight))
+          motion.set(pullPose(drag.centre, drag.from, drag.start, now, drag.viewportH))
         }
       } else if (drag.canSwipe && !reducedMotion.matches) {
         pager.drag(swipePose(drag, dx))

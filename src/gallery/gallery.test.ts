@@ -40,6 +40,18 @@ describe('renderGalleryHtml', () => {
     expect(html).toContain('alt="工位 &quot;A&quot; &amp; &lt;B&gt;"')
     expect(html).toContain('command="show-modal" commandfor="lightbox"')
   })
+
+  test('tells the lightbox the size, the full copy, the video and what is cropped', () => {
+    const html = renderGalleryHtml([photo, { ...photo, w: 1000, h: 2000, live: true }])
+    const [still, live] = html.split('</button>')
+    expect(still).toContain(`data-key="${photo.key}" data-full="${FULL}"`)
+    expect(still).toContain('data-width="1600" data-height="1200"')
+    expect(still).not.toMatch(/data-live|data-tall/)
+    expect(live).toContain(`data-live="https://media.yyh.moe/${photo.key}/live.mp4"`)
+    expect(live).toContain('data-tall')
+    expect(still).toContain('aria-label="看大图：工位')
+    expect(live).toContain('aria-label="看实况大图：工位')
+  })
 })
 
 describe('exports', () => {

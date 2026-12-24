@@ -84,6 +84,14 @@ export function createPager({ box, track, motion, reducedMotion, displayUrl }: P
     drag,
     settle,
     letGo,
+    isBetween: (y: number) => {
+      if (!box.hasAttribute('data-swiping')) return false
+      const photos = [motion.layout()]
+      for (const peek of [prev, next]) {
+        if (!peek.hidden) photos.push(peek.querySelector('img')!.getBoundingClientRect())
+      }
+      return photos.some(({ top, height }) => y >= top && y <= top + height)
+    },
     stride: () => track.offsetWidth,
   }
 }

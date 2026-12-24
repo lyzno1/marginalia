@@ -1,4 +1,5 @@
 import { REST, swipeOffset, type Point, type Pose } from './geometry'
+import { canScrollX } from './helpers'
 import type { FrameMotion } from './motion'
 import type { Pager } from './pager'
 import { releaseTiming, RETURN } from './spring'
@@ -32,6 +33,7 @@ export function createTrackpadSwipe({
   let from: Pose = REST
   let shown: Pose = REST
   let dragged = 0
+  let zoomed = false
   let peak = 0
   let lastSize = 0
   let lastTime = -Infinity
@@ -44,7 +46,7 @@ export function createTrackpadSwipe({
 
   const letBack = () => {
     spend()
-    if (box.hasAttribute('data-pinching') || box.hasAttribute('data-zoomed')) {
+    if (box.hasAttribute('data-pinching') || box.hasAttribute('data-zoomed') !== zoomed) {
       pager.letGo()
       return
     }
@@ -54,7 +56,8 @@ export function createTrackpadSwipe({
   box.addEventListener(
     'wheel',
     (event) => {
-      if (event.ctrlKey || isPageZoomed() || box.hasAttribute('data-zoomed')) return
+      if (event.ctrlKey || isPageZoomed()) return
+      if (box.hasAttribute('data-zoomed') && canScrollX(box)) return
       const unit = event.deltaMode === 0 ? 1 : LINE_PX
       const dx = event.deltaX * unit
       const size = Math.abs(dx)
@@ -74,6 +77,7 @@ export function createTrackpadSwipe({
           return
         }
         phase = 'swiping'
+        zoomed = box.hasAttribute('data-zoomed')
         from = motion.pin()
         shown = from
         dragged = 0

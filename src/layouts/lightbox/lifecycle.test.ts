@@ -1,0 +1,552 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vite-plus/test'
+import { initLightbox } from './controller'
+
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+
+class FakeElement extends EventTarget {
+  attributes = new Map<string, string>()
+  properties = new Map<string, string>()
+  children: Record<string, unknown> = {}
+  parent: FakeElement | undefined
+  hidden = false
+  isConnected = true
+  textContent = ''
+  alt = ''
+  paused = true
+  readyState = 0
+  clientWidth = 400
+  clientHeight = 800
+  offsetWidth = 380
+  offsetHeight = 285
+  offsetLeft = 10
+  offsetTop = 257
+  scrollWidth = 400
+  scrollHeight = 800
+  scrollLeft = 0
+  scrollTop = 0
+  clientLeft = 0
+  clientTop = 0
+  open = false
+  finishers: (() => void)[] = []
+  dataset = new Proxy({} as Record<string, string>, {
+    get: (_, key) => this.attributes.get(this.nameOf(key)),
+    set: (_, key, value: string) => Boolean(this.attributes.set(this.nameOf(key), value)),
+    deleteProperty: (_, key) => this.attributes.delete(this.nameOf(key)) || true,
+  })
+  style = {
+    transform: '',
+    overflow: '',
+    scrollbarGutter: '',
+    setProperty: (name: string, value: string) => void this.properties.set(name, value),
+    removeProperty: (name: string) => void this.properties.delete(name),
+    getPropertyValue: (name: string) => this.properties.get(name) ?? '',
+  }
+  focus = vi.fn(() => {
+    page.activeElement = this
+  })
+  scrollBy = vi.fn()
+  play = vi.fn(() => Promise.resolve())
+  pause = vi.fn(() => {
+    this.paused = true
+  })
+  load = vi.fn()
+
+  nameOf(key: string | symbol) {
+    return `data-${String(key).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+  }
+  hasAttribute(name: string) {
+    return this.attributes.has(name)
+  }
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null
+  }
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value)
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name)
+  }
+  toggleAttribute(name: string, on: boolean) {
+    if (on) this.attributes.set(name, '')
+    else this.attributes.delete(name)
+  }
+  querySelector(selector: string) {
+    return this.children[selector] ?? null
+  }
+  querySelectorAll(selector: string) {
+    return this.children[selector] ?? []
+  }
+  closest(): FakeElement | undefined {
+    return this.parent
+  }
+  scrollTo(x: number | { top: number }, y = 0) {
+    if (typeof x === 'object') this.scrollTop = x.top
+    else [this.scrollLeft, this.scrollTop] = [x, y]
+  }
+  getBoundingClientRect() {
+    return { left: 10, top: 257, right: 390, bottom: 542, width: 380, height: 285 }
+  }
+  getAnimations(_options?: GetAnimationsOptions): { finished: Promise<unknown> }[] {
+    return []
+  }
+  append() {}
+  remove() {}
+  setPointerCapture() {}
+  requestVideoFrameCallback() {
+    return 1
+  }
+  cancelVideoFrameCallback() {}
+  animate() {
+    let finish!: () => void
+    const finished = new Promise<void>((resolve) => (finish = resolve))
+    this.finishers.push(finish)
+    return { finished, cancel: () => undefined }
+  }
+  showModal() {
+    this.open = true
+  }
+  close = vi.fn(() => {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  })
+}
+
+class FakeImage extends FakeElement {
+  complete = false
+  naturalWidth = 0
+  settle: Record<string, { ok: () => void; fail: () => void }> = {}
+  requests: string[] = []
+  get src() {
+    return this.attributes.get('src') ?? ''
+  }
+  set src(url: string) {
+    this.attributes.set('src', url)
+    this.requests.push(url)
+    this.complete = false
+  }
+  get currentSrc() {
+    return this.src
+  }
+  decode() {
+    const url = this.src
+    return new Promise<void>((resolve, reject) => {
+      this.settle[url] = {
+        ok: () => {
+          this.complete = true
+          this.naturalWidth = 1080
+          resolve()
+        },
+        fail: () => reject(new Error('decode')),
+      }
+    })
+  }
+}
+
+const createPage = () =>
+  Object.assign(new EventTarget(), {
+    documentElement: Object.assign(new FakeElement(), { clientWidth: 400 }),
+    body: new FakeElement(),
+    hidden: false,
+    createElement: () => new FakeElement(),
+    activeElement: undefined as FakeElement | undefined,
+    box: undefined as FakeElement | undefined,
+    querySelector: (selector: string) => (selector === '#lightbox' ? page.box : null),
+  })
+let page: ReturnType<typeof createPage>
+
+interface Photo {
+  width?: number
+  height?: number
+  live?: string
+}
+
+function setup(photos: Photo[] = [{}, {}, {}], { start = true, reduced = false } = {}) {
+  const el = () => new FakeElement()
+  const box = el() as FakeElement & { opener?: FakeElement }
+  const [track, frame, video, liveBtn, zoomBtn, closeBtn] = [el(), el(), el(), el(), el(), el()]
+  const [nav, prev, next, count, status] = [el(), el(), el(), el(), el()]
+  const [thumb, big] = [new FakeImage(), new FakeImage()]
+  const peeks = [el(), el()]
+  for (const peek of peeks) peek.children.img = new FakeImage()
+  track.children['.lightbox-peek'] = peeks
+  frame.children = { '.lightbox-thumb': thumb, '.lightbox-img': big, '.lightbox-video': video }
+  box.children = {
+    '.lightbox-track': track,
+    '.lightbox-frame': frame,
+    '.lightbox-live': liveBtn,
+    '.lightbox-zoom': zoomBtn,
+    '.lightbox-close': closeBtn,
+    '.lightbox-nav': nav,
+    '.lightbox-prev': prev,
+    '.lightbox-next': next,
+    '.lightbox-count': count,
+    '.sr': status,
+  }
+  const gallery = el()
+  const buttons = photos.map(({ width = 2400, height = 1800, live }, i) => {
+    const button = el()
+    const img = new FakeImage()
+    img.src = `/p${i}/w480.webp`
+    Object.assign(img, { complete: true, naturalWidth: 480 })
+    button.children.img = img
+    button.parent = gallery
+    Object.assign(button.dataset, { key: `p${i}`, full: `/p${i}/full.webp` })
+    Object.assign(button.dataset, { width: String(width), height: String(height) })
+    if (live) button.dataset.live = live
+    return button
+  })
+  gallery.children['button[commandfor="lightbox"]'] = buttons
+  page.box = box
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: reduced }))
+  if (start) initLightbox()
+
+  const send = (target: EventTarget, type: string, props: object = {}) => {
+    const event = new Event(type, { cancelable: true })
+    for (const [name, value] of Object.entries(props)) Object.defineProperty(event, name, { value })
+    target.dispatchEvent(event)
+    return event
+  }
+  const openWith = (button: FakeElement, rest = 400) => {
+    send(box, 'command', { command: 'show-modal', source: button })
+    box.showModal()
+    vi.advanceTimersByTime(rest)
+  }
+  return {
+    box,
+    frame,
+    big,
+    video,
+    zoomBtn,
+    next,
+    count,
+    status,
+    buttons,
+    send,
+    openWith,
+    clickPhoto: (clientX = 200, clientY = 400) =>
+      send(box, 'click', { target: big, clientX, clientY, detail: 1 }),
+    key: (key: string) => send(page, 'keydown', { key, target: box }),
+    tapBackdrop: (clientY = 5) => {
+      const at = { target: box, isPrimary: true, button: 0, clientX: 5, clientY }
+      send(box, 'pointerdown', at)
+      send(box, 'pointerup', at)
+    },
+    endClose: async () => {
+      for (const finish of frame.finishers) finish()
+      await flush()
+    },
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  page = createPage()
+  vi.stubGlobal('document', page)
+  vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('navigator', { userAgent: '', platform: '', maxTouchPoints: 0 })
+  vi.stubGlobal('innerWidth', 400)
+  vi.stubGlobal('innerHeight', 800)
+  vi.stubGlobal('devicePixelRatio', 3)
+  vi.stubGlobal('visualViewport', null)
+  vi.stubGlobal('Image', FakeImage)
+  vi.stubGlobal('CSS', { supports: () => true })
+  vi.stubGlobal('HTMLButtonElement', { prototype: { commandForElement: null } })
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 16))
+  vi.stubGlobal('getComputedStyle', (el: FakeElement) => ({
+    transform: el.style.transform,
+    clipPath: 'none',
+    borderRadius: '6px',
+    borderTopLeftRadius: '6px',
+    fontSize: '16px',
+    paddingLeft: '10px',
+    paddingRight: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+  }))
+  vi.stubGlobal(
+    'DOMMatrixReadOnly',
+    class {
+      a = 1
+      e = 0
+      f = 0
+    },
+  )
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('clicking the photo', () => {
+  test('the second click on a thumbnail does nothing to the photo it opened', () => {
+    for (const photo of [{}, { width: 200, height: 150 }]) {
+      const t = setup([photo])
+      if (photo.width) Object.assign(t.frame, { offsetWidth: 200, offsetHeight: 150 })
+      t.openWith(t.buttons[0], 200)
+      t.send(t.box, 'pointerdown', { isPrimary: true, target: t.big })
+      t.clickPhoto()
+      expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+      expect(t.box.hasAttribute('data-closing')).toBe(false)
+    }
+  })
+
+  test('a tap right after a swipe counts, the click of the swipe itself does not', () => {
+    const t = setup()
+    t.openWith(t.buttons[1])
+    const touch = (type: string, x: number) => {
+      const at = [{ clientX: x, clientY: 400 }]
+      const touches = type === 'touchend' ? [] : at
+      t.send(t.box, type, { touches, changedTouches: at, timeStamp: performance.now() })
+      vi.advanceTimersByTime(60)
+    }
+    touch('touchstart', 200)
+    touch('touchmove', 190)
+    touch('touchmove', 180)
+    touch('touchend', 180)
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+    t.send(t.box, 'pointerdown', { isPrimary: true, target: t.big })
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(true)
+  })
+
+  test('a double click zooms in and stays, and a later click zooms out', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.clickPhoto()
+    vi.advanceTimersByTime(180)
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(true)
+    vi.advanceTimersByTime(400)
+    t.clickPhoto()
+    vi.advanceTimersByTime(180)
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+  })
+
+  test('the second click of a double click does not close from beside the photo', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.clickPhoto()
+    vi.advanceTimersByTime(400)
+    t.clickPhoto()
+    vi.advanceTimersByTime(180)
+    t.tapBackdrop()
+    expect(t.box.hasAttribute('data-closing')).toBe(false)
+  })
+
+  test('does nothing during a pinch', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.box.focus.mockClear()
+    t.send(t.box, 'wheel', { ctrlKey: true, deltaY: -20, deltaMode: 0, clientX: 200, clientY: 400 })
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-pinching')).toBe(true)
+    expect(t.box.hasAttribute('data-closing')).toBe(false)
+    expect(t.box.focus).not.toHaveBeenCalled()
+  })
+
+  test('a mouse drag on a photo that is not zoomed is not a click', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    const mouse = { pointerType: 'mouse', button: 0, pointerId: 1, clientY: 400 }
+    t.send(t.frame, 'pointerdown', { ...mouse, clientX: 100 })
+    t.send(t.frame, 'pointermove', { ...mouse, clientX: 340 })
+    t.send(t.frame, 'pointerup', { ...mouse, clientX: 340 })
+    t.clickPhoto(340)
+    expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+  })
+})
+
+describe('tapping between two photos', () => {
+  test('does not close while they slide, but above them or at rest it does', () => {
+    const closes = (y: number, sliding: boolean) => {
+      const t = setup()
+      t.openWith(t.buttons[0])
+      if (sliding) t.box.setAttribute('data-swiping', '')
+      t.tapBackdrop(y)
+      return t.box.hasAttribute('data-closing')
+    }
+    expect(closes(400, true)).toBe(false)
+    expect(closes(5, true)).toBe(true)
+    expect(closes(400, false)).toBe(true)
+  })
+})
+
+describe('loading the large photo', () => {
+  test('a failure is shown, and opening again asks for the photo again', async () => {
+    const t = setup([{}])
+    t.openWith(t.buttons[0])
+    const url = t.big.src
+    t.big.settle[url].fail()
+    await flush()
+    expect(t.box.hasAttribute('data-failed')).toBe(true)
+    expect(t.status.textContent).toBe('大图加载失败')
+    expect(t.big.src).toBe('')
+    t.key('Escape')
+    t.send(t.box, 'cancel')
+    await t.endClose()
+    t.openWith(t.buttons[0])
+    expect(t.box.hasAttribute('data-failed')).toBe(false)
+    expect(t.big.requests).toEqual([url, url])
+    t.big.settle[url].ok()
+    await flush()
+    expect(t.box.hasAttribute('data-loading')).toBe(false)
+  })
+})
+
+describe('opening', () => {
+  test('grows the photo out of its thumbnail, unless motion is reduced', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    expect(t.frame.finishers).toHaveLength(2)
+    expect(t.buttons[0].hasAttribute('data-lifted')).toBe(true)
+    const reduced = setup([{}], { reduced: true })
+    reduced.openWith(reduced.buttons[0])
+    expect(reduced.frame.finishers).toHaveLength(0)
+  })
+
+  test('asks for the photos beside it only once this one is ready, and not to save data', async () => {
+    const asked = async (saveData: boolean) => {
+      vi.stubGlobal('navigator', { userAgent: '', platform: '', connection: { saveData } })
+      const images: FakeImage[] = []
+      vi.stubGlobal('Image', function () {
+        const img = new FakeImage()
+        images.push(img)
+        return img
+      })
+      const t = setup()
+      t.openWith(t.buttons[1])
+      expect(images).toHaveLength(0)
+      t.big.settle[t.big.src].ok()
+      await flush()
+      return images.map((img) => img.src.split('/').at(-2))
+    }
+    expect(await asked(false)).toEqual(['p2', 'p0'])
+    expect(await asked(true)).toEqual([])
+  })
+})
+
+describe('closing', () => {
+  test('a second Esc leaves the photo flying home', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    expect(t.key('Escape').defaultPrevented).toBe(false)
+    t.send(t.box, 'cancel')
+    expect(t.key('Escape').defaultPrevented).toBe(true)
+    const back = new Event('cancel')
+    t.box.dispatchEvent(back)
+    expect(t.box.hasAttribute('data-morph')).toBe(true)
+  })
+
+  test('by a back gesture does not count as the keyboard', async () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.send(t.next, 'click', { detail: 0 })
+    t.send(t.box, 'cancel')
+    await t.endClose()
+    expect(t.buttons[1].focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  test('during a pull lets the backdrop fade instead of cutting it', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.box.setAttribute('data-pulling', '')
+    t.send(t.box, 'cancel')
+    expect(t.box.hasAttribute('data-pulling')).toBe(false)
+  })
+
+  test('waits for its own fade only, not for a photo still sliding', async () => {
+    vi.stubGlobal('CSS', { supports: () => false })
+    const t = setup([{}], { reduced: true })
+    const sliding = { finished: new Promise(() => undefined) }
+    vi.spyOn(t.box, 'getAnimations').mockImplementation((options) =>
+      options?.subtree ? [sliding] : [],
+    )
+    t.openWith(t.buttons[0])
+    t.send(t.box, 'cancel')
+    await flush()
+    expect(t.box.open).toBe(false)
+  })
+
+  test('gives back focus, scrolling and the video, once', async () => {
+    const t = setup([{}, { live: '/live.mp4' }])
+    t.openWith(t.buttons[0])
+    expect(page.documentElement.style.overflow).toBe('hidden')
+    t.key('ArrowRight')
+    t.key('l')
+    expect(t.video.dataset.src).toBe('/live.mp4')
+    t.key('Escape')
+    t.send(t.box, 'cancel')
+    t.send(t.box, 'cancel')
+    const { length } = t.frame.finishers
+    t.send(t.box, 'cancel')
+    expect(t.frame.finishers).toHaveLength(length)
+    await t.endClose()
+    expect(t.box.close).toHaveBeenCalledTimes(1)
+    expect(t.buttons[1].focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true })
+    expect(page.documentElement.style.overflow).toBe('')
+    expect(t.video.dataset.src).toBeUndefined()
+    expect(t.video.load).toHaveBeenCalledTimes(1)
+    expect(t.box.hasAttribute('data-closing')).toBe(false)
+  })
+
+  test('keeps the photo it is closing', () => {
+    const t = setup()
+    t.openWith(t.buttons[0])
+    t.send(t.box, 'cancel')
+    t.send(t.next, 'click', { detail: 1 })
+    t.send(t.next, 'click', { detail: 0 })
+    t.key('ArrowRight')
+    expect(t.count.textContent).toBe('1 / 3')
+  })
+})
+
+describe('a strip more than four times as tall as wide', () => {
+  test('opens at reading size from its top, wherever it is clicked later', () => {
+    const t = setup([{ width: 1080, height: 16000 }])
+    Object.assign(t.frame, { offsetWidth: 45, offsetHeight: 667 })
+    t.openWith(t.buttons[0])
+    expect(t.box.hasAttribute('data-zoomed')).toBe(true)
+    expect(t.box.scrollTop).toBe(0)
+    t.clickPhoto()
+    expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+    vi.advanceTimersByTime(400)
+    t.clickPhoto(200, 700)
+    expect(t.box.hasAttribute('data-zoomed')).toBe(true)
+    expect(t.box.scrollTop).toBe(0)
+  })
+
+  test('loads the full copy, not one that fits forty pixels', () => {
+    const t = setup([{ width: 1080, height: 16000 }])
+    t.openWith(t.buttons[0])
+    expect(t.big.src).toBe('/p0/full.webp')
+  })
+
+  test('an ordinary tall screenshot opens whole', () => {
+    const t = setup([{ width: 1206, height: 2600 }])
+    t.openWith(t.buttons[0])
+    expect(t.box.hasAttribute('data-zoomed')).toBe(false)
+  })
+})
+
+describe('a dialog opened before the script was ready', () => {
+  test('shows the photo that was clicked', () => {
+    const t = setup([{}, {}], { start: false })
+    t.box.opener = t.buttons[1]
+    t.box.showModal()
+    initLightbox()
+    expect(t.count.textContent).toBe('2 / 2')
+    expect(t.big.src).toContain('p1')
+    expect(page.documentElement.style.overflow).toBe('hidden')
+  })
+
+  test('closes when nobody knows which one that was', () => {
+    const t = setup([{}], { start: false })
+    t.box.showModal()
+    initLightbox()
+    expect(t.box.open).toBe(false)
+  })
+})

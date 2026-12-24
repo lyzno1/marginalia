@@ -1,4 +1,4 @@
-<dialog class="lightbox" id="lightbox" aria-label="大图" tabindex="-1">
+<dialog class="lightbox" id="lightbox" aria-label="大图" tabindex="-1" autofocus>
   <button
     type="button"
     class="lightbox-btn lightbox-live"
@@ -32,7 +32,6 @@
       command="close"
       commandfor="lightbox"
       aria-label="关闭"
-      autofocus
     >
       <svg class="icon" aria-hidden="true">
         <use href="#i-x" />
@@ -73,6 +72,9 @@
       </svg>
     </button>
   </div>
+  <p class="lightbox-failed" aria-hidden="true">
+    大图加载失败
+  </p>
   <p class="sr" aria-live="polite" aria-atomic="true"></p>
 </dialog>
 <script>

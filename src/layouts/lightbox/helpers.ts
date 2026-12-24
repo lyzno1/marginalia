@@ -1,5 +1,7 @@
 import { MEDIA_TALL_RATIO } from '../../media'
 
+export const STRIP_RATIO = 4
+
 export interface ZoomState {
   tall: boolean
   zoomWidth: number
@@ -66,6 +68,10 @@ export function canElementScrollY(
   if (scrollHeight <= clientHeight + 1) return false
   if (deltaY > 0) return scrollTop > 0
   return scrollTop < scrollHeight - clientHeight - 1
+}
+
+export function canScrollX(box: Pick<HTMLElement, 'scrollWidth' | 'clientWidth'>): boolean {
+  return box.scrollWidth > box.clientWidth + 2
 }
 
 export function isImageReady(

@@ -1,6 +1,12 @@
 import { mediaBestUrl } from '../../media'
-import { measureFitBounds, type LightboxElements } from './dom'
-import { fitFrameWidth, isImageReady, mediaUrlWidth, targetMediaPixels } from './helpers'
+import { isPageZoomed, measureFitBounds, type LightboxElements } from './dom'
+import {
+  fitFrameWidth,
+  isImageReady,
+  mediaUrlWidth,
+  STRIP_RATIO,
+  targetMediaPixels,
+} from './helpers'
 
 export interface MediaLoaderOptions {
   els: Pick<LightboxElements, 'box' | 'frame' | 'thumb' | 'big'>
@@ -16,6 +22,9 @@ export interface LoadedPhoto {
   naturalW: number
   naturalH: number
 }
+
+const savesData = () =>
+  Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
 
 export function createMediaLoader({ els, root, announce, onReady, onPreload }: MediaLoaderOptions) {
   const { box, frame, thumb, big } = els
@@ -49,10 +58,10 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
 
   const fitUrlFor = (btn: HTMLButtonElement) => {
     const { key, full, width, height } = btn.dataset
-    if (full && (loadedUrls.has(full) || (visualViewport?.scale ?? 1) > 1.01)) return full
+    if (full && (loadedUrls.has(full) || isPageZoomed())) return full
     const w = Number(width)
     const h = Number(height)
-    if (!key || !(w > 0) || !(h > 0)) return full!
+    if (!key || !(w > 0) || !(h > 0) || h / w > STRIP_RATIO) return full!
     const { maxW, maxH } = measureFitBounds(box, root)
     const fitW = fitFrameWidth(w, h, maxW, maxH)
     return mediaBestUrl({ key, w }, targetMediaPixels(fitW, devicePixelRatio))
@@ -68,6 +77,7 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
       big.src = url
       if (wasLoading) {
         box.removeAttribute('data-loading')
+        box.removeAttribute('data-failed')
         scheduleThumbHide(id, false)
         onReady(id)
       }
@@ -95,7 +105,7 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
   }
 
   const preload = (btn: HTMLButtonElement | undefined) => {
-    if (!btn) return
+    if (!btn || savesData()) return
     const url = fitUrlFor(btn)
     if (!url || loadedUrls.has(url) || preloadRequested.has(url)) return
     preloadRequested.add(url)
@@ -144,6 +154,7 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
       thumb.removeAttribute('src')
     }
 
+    box.removeAttribute('data-failed')
     currentFullUrl = full!
     const requestedUrl = fitUrlFor(source)
     currentFitUrl = requestedUrl
@@ -151,6 +162,8 @@ export function createMediaLoader({ els, root, announce, onReady, onPreload }: M
     const shown = (ok: boolean, instant: boolean) => {
       if (showing !== id || currentFitUrl !== requestedUrl) return
       if (!ok) {
+        big.removeAttribute('src')
+        box.setAttribute('data-failed', '')
         announce('大图加载失败')
         return
       }

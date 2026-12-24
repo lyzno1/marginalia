@@ -1,4 +1,5 @@
 import type { CloseModality, LightboxElements } from './dom'
+import { canScrollX } from './helpers'
 
 const SCROLL_KEYS = new Set([
   'ArrowUp',
@@ -35,7 +36,11 @@ export function bindLightboxKeyboard({
   const { box, closeBtn } = els
 
   document.addEventListener('keydown', (event) => {
-    if (!box.open || box.hasAttribute('data-closing')) return
+    if (!box.open) return
+    if (box.hasAttribute('data-closing')) {
+      if (event.key === 'Escape') event.preventDefault()
+      return
+    }
     if (event.key === 'Escape') {
       setCloseModality('keyboard')
       return
@@ -84,10 +89,10 @@ export function bindLightboxKeyboard({
       else if (event.key === 'Home') box.scrollTo({ top: 0 })
       else if (event.key === 'End') box.scrollTo({ top: box.scrollHeight })
       else if (event.key === 'ArrowLeft') {
-        if (box.scrollWidth > box.clientWidth + 2) box.scrollBy({ left: -step })
+        if (canScrollX(box)) box.scrollBy({ left: -step })
         else go(index - 1)
       } else if (event.key === 'ArrowRight') {
-        if (box.scrollWidth > box.clientWidth + 2) box.scrollBy({ left: step })
+        if (canScrollX(box)) box.scrollBy({ left: step })
         else go(index + 1)
       }
       return

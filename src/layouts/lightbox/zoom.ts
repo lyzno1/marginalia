@@ -1,7 +1,7 @@
 import { MEDIA_TALL_RATIO } from '../../media'
 import { measureFitBounds, type ClickSuppressor, type LightboxElements } from './dom'
 import { maxPinchScale, REST, type Point } from './geometry'
-import { computeZoomState, fitFrameWidth } from './helpers'
+import { computeZoomState, fitFrameWidth, STRIP_RATIO } from './helpers'
 import type { FrameMotion } from './motion'
 import type { Timing } from './spring'
 
@@ -40,6 +40,11 @@ export function createZoomController({
   let zoomWidth = 0
   let canZoom = false
   let pan: PanState | undefined
+
+  const isStrip = () => {
+    const { naturalW, naturalH } = getDimensions()
+    return naturalH / naturalW > STRIP_RATIO
+  }
 
   const isZoomed = () => box.hasAttribute('data-zoomed')
 
@@ -143,7 +148,7 @@ export function createZoomController({
     onBeforeZoomIn()
     const { naturalW, naturalH } = getDimensions()
     enterZoom(zoomWidth, '', (seen) => {
-      if (!anchor && naturalH / naturalW > MEDIA_TALL_RATIO) {
+      if (isStrip() || (!anchor && naturalH / naturalW > MEDIA_TALL_RATIO)) {
         box.scrollTo(Math.max(0, (box.scrollWidth - box.clientWidth) / 2), 0)
       } else {
         scrollToAnchor(
@@ -159,7 +164,7 @@ export function createZoomController({
 
   frame.addEventListener('dragstart', (event) => event.preventDefault())
   frame.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || !isZoomed()) return
+    if (event.pointerType !== 'mouse' || event.button !== 0) return
     pan = {
       id: event.pointerId,
       x: event.clientX,
@@ -197,5 +202,8 @@ export function createZoomController({
     collapse,
     expand,
     setZoom,
+    openStrip: () => {
+      if (isStrip()) setZoom(true)
+    },
   }
 }

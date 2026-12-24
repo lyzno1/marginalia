@@ -103,11 +103,13 @@ function setup({
   stride = 400,
   pageZoomed = false,
   reduced = false,
+  overflows = true,
 } = {}) {
   if (pageZoomed) vi.stubGlobal('visualViewport', { scale: 1.5 })
   const fakeBox = element({
     clientWidth: 400,
     clientHeight: 800,
+    scrollWidth: overflows ? 800 : 400,
     scrollTop: 0,
     scrollHeight: 1600,
   })
@@ -115,7 +117,11 @@ function setup({
   const box = fakeBox as unknown as HTMLDialogElement
   const frame = photoFrame()
   const images = [element(), element()].map((img) =>
-    Object.assign(img, { src: '', decode: vi.fn(() => Promise.resolve()) }),
+    Object.assign(img, {
+      src: '',
+      decode: vi.fn(() => Promise.resolve()),
+      getBoundingClientRect: () => ({ top: 200, height: 400 }),
+    }),
   )
   const peeks = images.map((img) => element({ hidden: false, querySelector: () => img }))
   const track = element({ offsetWidth: stride, querySelectorAll: () => peeks })
@@ -163,14 +169,19 @@ function setup({
     pager,
     pinch,
     reducedMotion,
-    clickSuppressor: { suppress, isSuppressed: () => suppress.mock.calls.length > 0 },
+    clickSuppressor: {
+      suppress,
+      guard: () => undefined,
+      press: () => undefined,
+      isSuppressed: () => suppress.mock.calls.length > 0,
+    },
     getGroupState,
     isLiveHolding: () => live.holding,
     onMultiTouch,
     onSwipeCommit,
     onDismiss,
   })
-  createTrackpadSwipe({
+  const trackpad = createTrackpadSwipe({
     box,
     motion,
     pager,
@@ -197,6 +208,7 @@ function setup({
     properties,
     frame,
     track,
+    trackpad,
     peeks,
     images,
     motion,
@@ -272,6 +284,57 @@ afterEach(() => {
 })
 
 describe('pinching', () => {
+  test('zooming in at an edge never leaves a gap that would snap back on release', () => {
+    const t = setup()
+    const at = (spread: number) => [
+      [30, 280 - spread],
+      [30, 280 + spread],
+    ]
+    t.touch('touchstart', at(50))
+    let before = t.pose()
+    for (let spread = 50; spread <= 150; spread += 1) {
+      t.touch('touchmove', at(spread))
+      const now = t.pose()
+      const reach = (length: number, room: number) => Math.max(0, (length * now.scale - room) / 2)
+      expect(Math.abs(now.x)).toBeLessThanOrEqual(reach(380, 380) + 0.01)
+      expect(Math.abs(now.y)).toBeLessThanOrEqual(reach(280, 760) + 0.01)
+      expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(8)
+      before = now
+    }
+    expect(before.x).toBeGreaterThan(300)
+  })
+
+  test('a photo caught away from the middle comes in gradually, without a jump', () => {
+    const t = setup()
+    t.setPose({ x: -60, y: 40, scale: 1 })
+    const at = (spread: number) => [
+      [200 - spread, 400],
+      [200 + spread, 400],
+    ]
+    t.touch('touchstart', at(50))
+    let before = t.pose()
+    for (let spread = 50; spread <= 100; spread += 0.5) {
+      t.touch('touchmove', at(spread))
+      const now = t.pose()
+      expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(8)
+      before = now
+    }
+    expect(before.y).toBe(0)
+  })
+
+  test('shrinking to close still follows the fingers', () => {
+    const t = setup()
+    t.touch('touchstart', [
+      [150, 400],
+      [250, 400],
+    ])
+    t.touch('touchmove', [
+      [180, 500],
+      [220, 500],
+    ])
+    expect(t.pose().y).toBeCloseTo(100, 0)
+  })
+
   test('zooming out from a corner arrives centred, without a jump on the way', () => {
     const t = setup({ zoomedTo: 3 })
     t.touch('touchstart', [
@@ -388,14 +451,14 @@ describe('ending a pinch', () => {
     t.touch('touchend', [[300, 400]], [[100, 400]])
     expect(t.attributes.has('data-pinching')).toBe(true)
     t.touch('touchmove', [[330, 420]])
-    expect(t.pose()).toEqual({ x: 30, y: 20, scale: 2 })
+    expect(t.pose()).toEqual({ x: 30, y: 0, scale: 2 })
     const again = [
       [330, 420],
       [130, 420],
     ]
     t.touch('touchstart', again)
     t.touch('touchmove', again)
-    expect(t.pose()).toEqual({ x: 30, y: 20, scale: 2 })
+    expect(t.pose()).toEqual({ x: 30, y: 0, scale: 2 })
     expect(t.onPinchStart).toHaveBeenCalledTimes(1)
   })
 
@@ -442,7 +505,7 @@ describe('pinching on a trackpad', () => {
   })
 
   test('zooms around the pointer, also after it moved', () => {
-    const t = setup()
+    const t = setup({ zoomedTo: 3 })
     pinchWheel(t, -30)
     const pointer = [300, 500]
     const under = pointOnPhoto(t.pose(), pointer)
@@ -555,7 +618,7 @@ describe('tapping the backdrop', () => {
   })
 
   test.each<[string, object, object?, ((t: Lightbox) => void)?]>([
-    ['a drag', {}, { clientY: 330 }],
+    ['a drag', {}, { clientY: 315 }],
     ['the right button', { button: 2 }],
     ['a second pointer', { isPrimary: false }],
     ['the photo', { target: element() }],
@@ -753,6 +816,27 @@ describe('dragging with one finger', () => {
     expect(prevented([350, 420])).toEqual([false, false])
   })
 
+  test('a zoomed photo with no width to scroll turns the page sideways', () => {
+    const t = setup({ zoomedTo: 2, overflows: false })
+    drag(t, [
+      [300, 400],
+      [280, 402],
+      [100, 404],
+    ])
+    expect(t.pose().x).toBeLessThan(0)
+    t.touch('touchend', [], [[90, 404]])
+    expect(t.onSwipeCommit.mock.calls[0][0]).toBe(1)
+    const reading = setup({ zoomedTo: 2, overflows: false })
+    drag(reading, [
+      [300, 400],
+      [288, 392],
+      [100, 270],
+    ])
+    reading.touch('touchend', [], [[100, 270]])
+    expect(reading.onSwipeCommit).not.toHaveBeenCalled()
+    expect(reading.pose()).toEqual(REST)
+  })
+
   test('a held Live Photo stays still, and so does the finger that was on it', () => {
     const t = setup()
     t.live.holding = true
@@ -801,6 +885,7 @@ describe('dragging with one finger', () => {
       [80, 400],
     ])
     expect(swipe.pose()).toEqual(REST)
+    vi.advanceTimersByTime(150)
     swipe.touch('touchend', [], [[80, 400]])
     expect(swipe.onSwipeCommit).toHaveBeenCalledTimes(1)
   })
@@ -965,6 +1050,31 @@ describe('swiping on a trackpad', () => {
     stream(t, [60, 60, 60, 60])
     expect(t.pager.drag).not.toHaveBeenCalled()
   })
+
+  test('turns the page of a zoomed photo that has no width to scroll, and still scrolls it', () => {
+    const t = setup({ zoomedTo: 2, overflows: false })
+    expect(t.wheel(0, 40).defaultPrevented).toBe(false)
+    vi.advanceTimersByTime(200)
+    stream(t, [40, 60, 60])
+    expect(t.onSwipeCommit.mock.calls[0][0]).toBe(1)
+  })
+
+  test('a short push does not pull back a photo that was zoomed meanwhile', () => {
+    const t = setup()
+    t.wheel(8)
+    t.attributes.set('data-zoomed', '')
+    vi.advanceTimersByTime(500)
+    expect(t.pager.settle).not.toHaveBeenCalled()
+    expect(t.pager.letGo).toHaveBeenCalled()
+  })
+
+  test('a swipe stopped by closing or by the next photo does not come back', () => {
+    const t = setup()
+    t.wheel(8)
+    t.trackpad.cancel()
+    vi.advanceTimersByTime(500)
+    expect(t.pager.settle).not.toHaveBeenCalled()
+  })
 })
 
 describe('turning by button', () => {
@@ -1010,6 +1120,21 @@ describe('turning by button', () => {
 })
 
 describe('landing a swipe', () => {
+  test.each(['a swipe', 'a button'])('showing the next photo does not stop %s', (by) => {
+    const t = setup()
+    t.go.mockImplementation(() => {
+      t.pager.reset()
+      t.motion.clear()
+    })
+    if (by === 'a swipe') t.turn.bySwipe(1, { x: -150, y: 0, scale: 1 }, { x: -1, y: 0 })
+    else t.turn.byButton(1)({ detail: 1 } as MouseEvent)
+    for (const { animations } of [t.track, t.frame]) {
+      expect(animations).toHaveLength(1)
+      expect(animations[0].cancel).not.toHaveBeenCalled()
+    }
+    expect(t.attributes.has('data-swiping')).toBe(true)
+  })
+
   test('the next photo comes in one page behind the finger, faster after a flick', () => {
     const land = (speed: number) => {
       const t = setup()
@@ -1110,13 +1235,21 @@ describe('moving the photo and its neighbours together', () => {
       Object.assign(el.dataset, { url, width: '4', height: '3' })
       return el as unknown as HTMLButtonElement
     }
-    t.pager.fill(button('/a.webp'), button('/b.webp'))
+    const before = button('/a.webp')
+    t.pager.fill(before, button('/b.webp'))
     expect(t.images.map((img) => img.src)).toEqual(['/a.webp', '/b.webp'])
+    before.dataset.url = '/a-sharp.webp'
+    t.pager.refresh()
+    expect(t.images[0].src).toBe('/a-sharp.webp')
     t.images[1].setAttribute('src', '/b.webp')
     t.pager.fill(button('/c.webp'), button(''))
     expect(t.images[1].hasAttribute('src')).toBe(false)
     t.pager.fill(undefined, button('/d.webp'))
     expect(t.peeks.map((peek) => peek.hidden)).toEqual([true, false])
+    expect(['--w', '--h'].map((name) => t.images[0].style.getPropertyValue(name))).toEqual([
+      '4',
+      '3',
+    ])
   })
 })
 
@@ -1159,11 +1292,30 @@ describe('moving the photo', () => {
     expect(reduced.frame.style.transform).toBe('')
   })
 
+  test('a gesture that catches an opening photo lets its crop finish', () => {
+    const t = setup()
+    t.motion.morphFrom(THUMB, 6, false, 300)
+    const [open, openCrop] = t.frame.animations
+    t.motion.pin()
+    expect(open.cancel).toHaveBeenCalled()
+    expect(openCrop.cancel).not.toHaveBeenCalled()
+  })
+
+  test('closing finishes even when the animation never reports its end', async () => {
+    const t = setup()
+    const done = vi.fn<() => void>()
+    void t.motion.morphTo(THUMB, 6, false, 300).then(done)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(done).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+
   test('closing while opening goes on from the shown place and crop, and stays there', async () => {
     const t = setup()
     t.motion.morphFrom(THUMB, 6, false, 300)
     const [open, openCrop] = t.frame.animations
-    expect(parse(open.keyframes.transform[0]).scale).toBe(0.25)
+    expect(parse(open.keyframes.transform[0])).toEqual({ x: -132.5, y: 235, scale: 0.25 })
     t.frame.seen = seen
     t.frame.clip = 'inset(5% round 4px)'
     const closed = t.motion.morphTo(THUMB, 6, false, 300)

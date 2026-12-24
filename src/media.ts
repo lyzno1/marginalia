@@ -3,6 +3,7 @@ export const MEDIA_BUCKET = 'marginalia-media'
 export const MEDIA_QUALITY = 90
 export const MEDIA_FULL_MAX_WIDTH = 2400
 export const MEDIA_THUMB_WIDTHS = [240, 360, 480, 720, 1080] as const
+export const MEDIA_UNDERSIZE = 0.95
 export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 export const MEDIA_TALL_RATIO = 1.8
 export const MEDIA_KEY_RE = /^[a-z0-9]+(?:[/_-][a-z0-9]+)*$/
@@ -37,7 +38,7 @@ export function mediaBestUrl(
   origin?: string,
 ): string {
   if (!(targetPx > 0) || !Number.isFinite(targetPx)) return mediaFullUrl(item, origin)
-  const width = mediaThumbWidths(item.w).find((tw) => tw >= targetPx)
+  const width = mediaThumbWidths(item.w).find((tw) => tw >= targetPx * MEDIA_UNDERSIZE)
   return width ? mediaUrl(item.key, `w${width}.webp`, origin) : mediaFullUrl(item, origin)
 }
 

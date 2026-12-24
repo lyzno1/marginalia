@@ -985,6 +985,7 @@
     overscroll-behavior: contain;
     touch-action: none;
     scrollbar-width: none;
+    outline: none;
     &:where([open]) {
       display: flex;
     }
@@ -1087,7 +1088,9 @@
     scale: 0.97;
     user-select: none;
     -webkit-user-select: none;
-    -webkit-touch-callout: none;
+    &[data-live] {
+      -webkit-touch-callout: none;
+    }
     transition: scale 200ms var(--ease);
     @media (prefers-reduced-motion: reduce) {
       scale: none;
@@ -1109,9 +1112,6 @@
   }
   dialog.lightbox[data-zoomed] .lightbox-frame {
     width: calc(var(--zoom-w) * 1px);
-  }
-  dialog.lightbox[data-zoomed=''][data-tall] .lightbox-frame {
-    width: min(var(--w) * 1px, 60rem, 100%);
   }
   .lightbox-thumb {
     position: absolute;
@@ -1159,6 +1159,24 @@
   dialog.lightbox[data-loading] .lightbox-img {
     opacity: 0;
     transition-property: none;
+  }
+  .lightbox-failed {
+    position: fixed;
+    z-index: 1;
+    top: max(var(--gutter), env(safe-area-inset-top, 0px));
+    inset-inline: 0;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-control);
+    background: var(--scrim-photo);
+    color: var(--on-scrim);
+    font-size: var(--fs-small);
+    line-height: 1rem;
+    pointer-events: none;
+    dialog.lightbox:not([data-failed]) > & {
+      display: none;
+    }
   }
   .lightbox-btn {
     appearance: none;
@@ -1270,7 +1288,8 @@
       display: none;
     }
   }
-  :where(dialog.lightbox) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+  :where(dialog.lightbox)
+    > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
     opacity: calc(1 - 2 * var(--pull, 0));
     transition:
       opacity 200ms ease,
@@ -1280,16 +1299,21 @@
       opacity: 0;
     }
   }
-  :where(dialog.lightbox[data-closing]) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+  :where(dialog.lightbox[data-closing])
+    > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
     opacity: 0;
   }
-  :where(dialog.lightbox[data-pulling]) > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+  :where(dialog.lightbox[data-pulling])
+    > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
     transition-property: none;
   }
   dialog.lightbox:is([data-zoomed], [data-pinching]) :is(.lightbox-actions, .lightbox-nav) {
     background: var(--scrim-photo);
   }
-  :where(dialog.lightbox:is([data-zoomed], [data-pinching])) .lightbox-live {
+  dialog.lightbox:is([data-zoomed], [data-pinching]) .lightbox-btn {
+    --focus-offset: -4px;
+  }
+  dialog.lightbox:is([data-zoomed], [data-pinching]) .lightbox-live {
     background: var(--scrim-photo);
   }
   .lightbox-count {
@@ -2172,7 +2196,8 @@
       transition-property: opacity, color, background-color, display, overlay;
     }
     dialog.lightbox[data-loading] .lightbox-img,
-    dialog.lightbox[data-pulling] > :is(.lightbox-actions, .lightbox-nav, .lightbox-live) {
+    dialog.lightbox[data-pulling]
+      > :is(.lightbox-actions, .lightbox-nav, .lightbox-live, .lightbox-failed) {
       transition-property: none;
     }
     [data-starting-style],

@@ -3,6 +3,7 @@ import {
   createClickSuppressor,
   createScrollLock,
   fadesOut,
+  isPageZoomed,
   queryLightboxElements,
   type CloseModality,
   type Command,
@@ -22,6 +23,7 @@ import { createZoomController } from './zoom'
 
 const OPEN_MS = 340
 const CLOSE_MS = 280
+const DOUBLE_CLICK_MS = 300
 
 export function initLightbox() {
   const els = queryLightboxElements()
@@ -48,7 +50,11 @@ export function initLightbox() {
     els,
     root,
     announce,
-    onReady: (id) => live.triggerAutoPreview(() => media.isCurrent(id)),
+    onReady: (id) => {
+      live.triggerAutoPreview(() => media.isCurrent(id))
+      media.preload(group[index + 1])
+      media.preload(group[index - 1])
+    },
     onPreload: () => pager.refresh(),
   })
 
@@ -83,11 +89,10 @@ export function initLightbox() {
     onBeforeZoomIn: () => {
       live.cancelHold()
       live.stop()
+      pager.reset()
     },
     onZoomedIn: () => media.upgradeToFull(),
   })
-
-  const isPageZoomed = () => (visualViewport?.scale ?? 1) > 1.01
 
   const pinch = createPinch({
     box,
@@ -145,8 +150,6 @@ export function initLightbox() {
       next.setAttribute('aria-disabled', String(index === group.length - 1))
       box.setAttribute('aria-label', `大图，${pos}`)
       if (shouldAnnounce) announce(alt ? `${pos}，${alt}` : pos)
-      media.preload(group[index + 1])
-      media.preload(group[index - 1])
     } else {
       box.setAttribute('aria-label', '大图')
       announce('')
@@ -158,6 +161,7 @@ export function initLightbox() {
 
   const show = (source: HTMLButtonElement) => {
     feedLive.stop(false)
+    clickSuppressor.guard(OPEN_MS)
     box.removeAttribute('data-closing')
     syncPageZoom()
     scrollLock.lock()
@@ -172,11 +176,12 @@ export function initLightbox() {
     render(false)
     const morphs = canMorph(source, reducedMotion)
     box.toggleAttribute('data-morph', morphs)
-    if (!morphs) return
-    lift.set(source)
+    if (morphs) lift.set(source)
     requestAnimationFrame(() => {
       if (!box.open || box.hasAttribute('data-closing')) return
-      motion.morphFrom(...thumbBox(source), OPEN_MS)
+      box.focus({ preventScroll: true })
+      zoom.openStrip()
+      if (morphs) motion.morphFrom(...thumbBox(source), OPEN_MS)
     })
   }
 
@@ -200,6 +205,7 @@ export function initLightbox() {
     live.pause()
     pinch.cancel()
     trackpad.cancel()
+    box.removeAttribute('data-pulling')
     const target = group[index]
     if (canMorph(target, reducedMotion)) {
       lift.set(target)
@@ -217,7 +223,7 @@ export function initLightbox() {
     lift.clear()
     if (!fadesOut()) {
       box.setAttribute('data-closing', '')
-      const fades = box.getAnimations({ subtree: true })
+      const fades = box.getAnimations()
       if (fades.length > 0) {
         await Promise.race([
           Promise.allSettled(fades.map((a) => a.finished)),
@@ -305,9 +311,8 @@ export function initLightbox() {
   })
 
   box.addEventListener('cancel', (event) => {
-    closeModality ??= 'keyboard'
     if (!event.cancelable) {
-      box.removeAttribute('data-morph')
+      if (!box.hasAttribute('data-closing')) box.removeAttribute('data-morph')
       return
     }
     event.preventDefault()
@@ -338,7 +343,7 @@ export function initLightbox() {
         live.teardownVideo()
         scrollLock.unlock()
       }
-      const exitAnims = box.getAnimations({ subtree: true })
+      const exitAnims = box.getAnimations()
       if (exitAnims.length > 0) {
         void Promise.race([
           Promise.allSettled(exitAnims.map((a) => a.finished)),
@@ -350,14 +355,23 @@ export function initLightbox() {
     }
   })
 
+  box.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.isPrimary) clickSuppressor.press()
+    },
+    { capture: true },
+  )
   box.addEventListener('click', (event) => {
     if ((event.target !== frame && event.target !== big) || clickSuppressor.isSuppressed()) return
     if (pinch.isActive()) return
     if (zoom.isZoomed()) {
       zoom.setZoom(false)
+      clickSuppressor.guard(DOUBLE_CLICK_MS)
       box.focus({ preventScroll: true })
     } else if (zoom.canZoom()) {
       zoom.setZoom(true, { x: event.clientX, y: event.clientY })
+      clickSuppressor.guard(DOUBLE_CLICK_MS)
       box.focus({ preventScroll: true })
     } else {
       void close('pointer')
@@ -384,5 +398,10 @@ export function initLightbox() {
         box.showModal()
       } else void close()
     })
+  }
+
+  if (box.open) {
+    if (box.opener) show(box.opener)
+    else box.close()
   }
 }

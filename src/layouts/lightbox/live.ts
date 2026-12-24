@@ -142,7 +142,7 @@ export function createLiveController({
   }
 
   const toggle = (shouldAnnounce = false) => {
-    if (!liveUrl || box.hasAttribute('data-closing')) return
+    if (!liveUrl || box.hasAttribute('data-closing') || box.hasAttribute('data-pinching')) return
     const autoPlaying =
       !liveTouched && liveBtn.getAttribute('aria-pressed') === 'true' && video.muted
     liveTouched = true

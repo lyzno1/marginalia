@@ -94,7 +94,9 @@ const speculation = JSON.stringify({
 })
 // ADR-0006: passive touchstart listener makes iOS Safari fire :active
 const touch = "document.body.addEventListener('touchstart', () => {}, { passive: true })"
-for (const script of [transitions, speculation, touch]) {
+const opener =
+  "document.getElementById('lightbox').addEventListener('command', (event) => { event.currentTarget.opener = event.source })"
+for (const script of [transitions, speculation, touch, ...(lightbox ? [opener] : [])]) {
   Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(script).digest('base64')}`)
 }
 ---
@@ -343,7 +345,12 @@ for (const script of [transitions, speculation, touch]) {
       <slot />
     </div>
 
-    {lightbox && <Lightbox />}
+    {lightbox && (
+      <>
+        <Lightbox />
+        <script is:inline set:html={opener} />
+      </>
+    )}
     {music && <MusicScript />}
     <script>
       const text =
