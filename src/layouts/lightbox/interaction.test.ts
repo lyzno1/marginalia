@@ -1202,7 +1202,7 @@ describe('buttons and keys during a pinch or while closing', () => {
       onBeforeZoomIn,
       onZoomedIn: () => undefined,
     } as unknown as ZoomControllerOptions)
-    return { attributes: t.attributes, zoom, onBeforeZoomIn }
+    return { attributes: t.attributes, zoom, zoomBtn, onBeforeZoomIn }
   }
 
   test('do not zoom', () => {
@@ -1215,6 +1215,20 @@ describe('buttons and keys during a pinch or while closing', () => {
       zoom.setZoom(true)
       expect(onBeforeZoomIn).not.toHaveBeenCalled()
     }
+  })
+
+  test('the zoom button waits for a pinch to end before it changes', () => {
+    const { attributes, zoom, zoomBtn } = zoomable()
+    const pressed = () => zoomBtn.getAttribute('aria-pressed')
+    zoom.expand(760, MIDDLE)
+    expect(pressed()).toBe('true')
+    zoom.collapse()
+    attributes.set('data-pinching', '')
+    zoom.sync()
+    expect(pressed()).toBe('true')
+    attributes.delete('data-pinching')
+    zoom.sync()
+    expect(pressed()).toBe('false')
   })
 
   const playable = () => {

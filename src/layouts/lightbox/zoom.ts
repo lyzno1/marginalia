@@ -46,7 +46,6 @@ export function createZoomController({
   const leaveZoom = () => {
     box.removeAttribute('data-zoomed')
     box.scrollTo(0, 0)
-    zoomBtn.setAttribute('aria-pressed', 'false')
   }
 
   const reset = () => {
@@ -64,6 +63,7 @@ export function createZoomController({
   const resetForRender = () => {
     motion.clear()
     leaveZoom()
+    zoomBtn.setAttribute('aria-pressed', 'false')
     canZoom = false
     if (!box.open) zoomBtn.hidden = true
     box.removeAttribute('data-tall')
@@ -71,7 +71,7 @@ export function createZoomController({
 
   const sync = () => {
     const { naturalW, naturalH } = getDimensions()
-    if (!box.open || !naturalW || !naturalH) return
+    if (!box.open || !naturalW || !naturalH || box.hasAttribute('data-pinching')) return
     const zoomed = isZoomed()
     const { availW, maxTallW, maxW, maxH } = measureFitBounds(box, root)
     const fitW = zoomed ? fitFrameWidth(naturalW, naturalH, maxW, maxH) : frame.offsetWidth
@@ -96,6 +96,7 @@ export function createZoomController({
     } else if (zoomed) reset()
     if (!canZoom && document.activeElement === zoomBtn) closeBtn.focus({ preventScroll: true })
     zoomBtn.hidden = !canZoom
+    zoomBtn.setAttribute('aria-pressed', 'false')
   }
 
   const enterZoom = (
