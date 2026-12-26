@@ -523,7 +523,7 @@
   }
   @container stage (width < 20rem) {
     .Console {
-      grid-template-columns: 4.75rem minmax(0, 1fr);
+      grid-template-columns: minmax(4.75rem, max-content) minmax(0, 1fr);
       gap: 0.5rem;
     }
   }

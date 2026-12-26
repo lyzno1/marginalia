@@ -31,7 +31,9 @@ Styling and sizes are in [0021](0021-demo-styling.md); reduced motion in [0019](
 - Models Next.js `loading.tsx`: navigation runs in `startTransition`, and the versions differ only in the Suspense boundary. "loading.tsx" keys it by route, so each navigation mounts a new boundary and React shows its fallback; "页面里的 Suspense" keeps one boundary, so the transition holds the old page.
 - `DELAY` is 100ms, well under React's 300ms fallback throttle, so the keyed version visibly holds its skeleton about three times longer than the data takes. Above 300ms the skeleton would be justified and the point is lost.
 - The request is made in the click handler, never during render (which would refetch every render). The first page uses `settled()`, a promise already marked fulfilled, which `use` reads without suspending.
+- The status is the measured time from the click to the new page's commit (about 305ms against 104ms): the skeleton is gone too fast to judge by eye. `PageView` reports it from a layout effect, which does not run while it is suspended, so the number changes in the same frame as the page. It stays until the next page arrives and clears when the version changes.
 - The skeleton draws a page's two lines as grey bars, so swapping moves nothing below.
+- On a narrow stage the menu column is at least 4.75rem and grows to its longest label: "Knowledge" in English is wider and ran over the page box.
 
 ## Where
 
