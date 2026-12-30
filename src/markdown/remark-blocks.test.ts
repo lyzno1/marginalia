@@ -283,6 +283,28 @@ describe('remarkBlocks', () => {
     )
   })
 
+  test('loads the first gallery early only when a little text comes before it', async () => {
+    const fence = (): MdNode => ({
+      type: 'code',
+      lang: 'gallery',
+      value: 'images:\n  - key: posts/a-a1b2c3d4\n    w: 1600\n    h: 1200',
+    })
+    const words = (length: number): MdNode => ({
+      type: 'paragraph',
+      children: [{ type: 'text', value: '字'.repeat(length) }],
+    })
+    const eager = async (children: MdNode[], path?: string) =>
+      (await run(children, path))
+        .map((node) => node.value ?? node.attributes?.[0].value ?? '')
+        .filter((html) => html.includes('class="gallery'))
+        .map((html) => html.includes('fetchpriority="high"') && !html.includes('loading="lazy"'))
+
+    expect(await eager([words(300), fence(), fence()])).toEqual([true, false])
+    expect(await eager([{ type: 'mdxjsEsm' }, words(10), fence()], 'posts/a.mdx')).toEqual([true])
+    expect(await eager([words(301), fence()])).toEqual([false])
+    expect(await eager([{ type: 'code', lang: 'ts', value: 'a' }, fence()])).toEqual([false])
+  })
+
   test('rejects music blocks inside quotes or lists, and in notes', async () => {
     await expect(
       run([{ type: 'blockquote', children: [musicFence()] }], 'posts/x.md'),

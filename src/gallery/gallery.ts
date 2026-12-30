@@ -152,9 +152,12 @@ export function renderGalleryHtml(
   return `<div${box}>${buttons.join('')}</div>`
 }
 
-export function renderGalleryFigure({ images, caption }: GalleryBlock) {
+export function renderGalleryFigure(
+  { images, caption }: GalleryBlock,
+  { eager = false }: { eager?: boolean } = {},
+) {
   const text = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''
-  return `<figure class="media">${renderGalleryHtml(images, { variant: 'post' })}${text}</figure>`
+  return `<figure class="media">${renderGalleryHtml(images, { variant: 'post', eager })}${text}</figure>`
 }
 
 export function renderGalleryMarkdown({ images, caption }: GalleryBlock) {

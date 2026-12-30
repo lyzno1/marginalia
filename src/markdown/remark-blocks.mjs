@@ -175,6 +175,20 @@ function rawHtmlNode(html, mdx) {
     : { type: 'html', value: html }
 }
 
+const LEAD_CHARS = 300
+const LEAD_TYPES = new Set(['paragraph', 'heading', 'mdxjsEsm'])
+
+function leadGallery(tree) {
+  let chars = 0
+  for (const node of tree.children) {
+    if (node.type === 'code' && node.lang === 'gallery') return node
+    if (!LEAD_TYPES.has(node.type)) return undefined
+    if (node.type !== 'mdxjsEsm') chars += plainText(node).length
+    if (chars > LEAD_CHARS) return undefined
+  }
+  return undefined
+}
+
 const NOTE_FIELDS = { music: 'music', gallery: 'images' }
 
 function embedBlocks(tree, file) {
@@ -193,8 +207,10 @@ function embedBlocks(tree, file) {
         id: fileTag ? `p-${fileTag}-${++index}` : undefined,
       }),
     contributions: (value, where) => renderContributionsHtml(parseContributions(value, where)),
-    gallery: (value, where) => renderGalleryFigure(parseGalleryYaml(value, where)),
+    gallery: (value, where, eager) =>
+      renderGalleryFigure(parseGalleryYaml(value, where), { eager }),
   }
+  const lead = leadGallery(tree)
   const visit = (parent) => {
     const kids = parent.children
     if (!kids) return
@@ -207,7 +223,7 @@ function embedBlocks(tree, file) {
           throw new Error(`${rel}: a note puts this in ${NOTE_FIELDS[lang]}: in its frontmatter`)
         if (parent !== tree)
           throw new Error(`${where}: a ${lang} block must not sit inside a quote or list`)
-        kids[i] = rawHtmlNode(embedHtml[lang](value, where), mdx)
+        kids[i] = rawHtmlNode(embedHtml[lang](value, where, node === lead), mdx)
         continue
       }
       visit(node)
