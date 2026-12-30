@@ -2,7 +2,7 @@ export const MEDIA_ORIGIN = 'https://media.yyh.moe'
 export const MEDIA_BUCKET = 'marginalia-media'
 export const MEDIA_QUALITY = 90
 export const MEDIA_FULL_MAX_WIDTH = 2400
-export const MEDIA_THUMB_WIDTHS = [240, 360, 480, 720, 1080] as const
+export const MEDIA_THUMB_WIDTHS = [240, 360, 480, 720, 1080, 1440] as const
 export const MEDIA_UNDERSIZE = 0.95
 export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 export const MEDIA_TALL_RATIO = 1.8

@@ -18,7 +18,8 @@ describe('media helpers', () => {
     expect(mediaThumbWidths(600)).toEqual([240, 360, 480])
     expect(mediaThumbWidths(1080)).toEqual([240, 360, 480, 720])
     expect(mediaThumbWidths(1081)).toEqual([240, 360, 480, 720, 1080])
-    expect(mediaThumbWidths(2400)).toEqual([240, 360, 480, 720, 1080])
+    expect(mediaThumbWidths(1440)).toEqual([240, 360, 480, 720, 1080])
+    expect(mediaThumbWidths(2400)).toEqual([240, 360, 480, 720, 1080, 1440])
   })
 
   test('mediaThumbUrl picks w1080.webp only when wider than 1080', () => {
@@ -36,7 +37,8 @@ describe('media helpers', () => {
     expect(mediaBestUrl({ key, w: 2400 }, 1074)).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
     expect(mediaBestUrl({ key, w: 2400 }, 1083)).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
     expect(mediaBestUrl({ key, w: 2400 }, 1110)).toBe(`${MEDIA_ORIGIN}/${key}/w1080.webp`)
-    expect(mediaBestUrl({ key, w: 2400 }, 1187)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 1187)).toBe(`${MEDIA_ORIGIN}/${key}/w1440.webp`)
+    expect(mediaBestUrl({ key, w: 2400 }, 1516)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
     expect(mediaBestUrl({ key, w: 900 }, 720)).toBe(`${MEDIA_ORIGIN}/${key}/w720.webp`)
     expect(mediaBestUrl({ key, w: 900 }, 800)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
     expect(mediaBestUrl({ key, w: 2400 }, 0)).toBe(`${MEDIA_ORIGIN}/${key}/full.webp`)
@@ -63,6 +65,7 @@ describe('media helpers', () => {
         `https://cdn.example/${key}/w480.webp 480w`,
         `https://cdn.example/${key}/w720.webp 720w`,
         `https://cdn.example/${key}/w1080.webp 1080w`,
+        `https://cdn.example/${key}/w1440.webp 1440w`,
         `https://cdn.example/${key}/full.webp 1920w`,
       ].join(', '),
     )
