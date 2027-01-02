@@ -39,7 +39,7 @@ export const resume = {
         },
         {
           name: '控制台首屏',
-          text: '拆除阻塞全局渲染的初始化层，将鉴权前移至服务端路由边界，结合服务端预取与 TanStack Query hydration 消除首屏等待，LCP 从 1.6s 降至 0.4s（本地生产构建）。',
+          text: '拆除阻塞全局渲染的初始化层，将鉴权前移至服务端路由边界，结合服务端预取与 TanStack Query hydration 缩短首屏等待，LCP 从 1.6s 降至 0.4s（本地生产构建）。',
         },
         {
           name: 'Workflow',
