@@ -31,11 +31,11 @@ export const resume = {
       entries: [
         {
           name: '组件库 dify-ui',
-          text: '从零搭建基于 Base UI 的组件库，沉淀 50+ 组件，[发布至 npm](https://www.npmjs.com/package/@langgenius/dify-ui) 并上线[文档站](https://ui.langgenius.app)；统一浮层层级、焦点管理、表单与无障碍行为，主导旧组件迁移，现已接入 1,700+ 个前端文件。',
+          text: '从零搭建基于 Base UI 的组件库，沉淀 50+ 组件，[发布至 npm](https://www.npmjs.com/package/@langgenius/dify-ui) 并上线[文档站](https://ui.langgenius.app)；统一浮层层级、焦点管理、表单与无障碍行为，主导 Dify 前端从旧组件迁移至 dify-ui。',
         },
         {
           name: 'AI Coding Harness',
-          text: '与团队共建由自定义 lint 规则、Agent 指南和 CI 组成的约束体系，将组件选型、状态归属等架构决策固化为自动检查，让 AI 生成的代码也遵循同一套架构；在业务持续迭代、代码量近乎翻倍的同时，完成多次跨数百文件的架构迁移。',
+          text: '与团队共建由自定义 lint 规则、Agent 指南和 CI 组成的约束体系，将组件选型、状态归属等架构决策固化为自动检查，让 AI 生成的代码也遵循同一套架构；在业务持续迭代的同时，完成多次跨数百文件的架构迁移。',
         },
         {
           name: '控制台首屏',
@@ -56,7 +56,7 @@ export const resume = {
       entries: [
         {
           name: 'Base UI',
-          text: '[合并 28 个 PR](https://github.com/mui/base-ui/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1)，涉及焦点恢复、浮层关闭、Toast 计时和 Shadow DOM；定位 Escape 连续关闭多层弹窗的事件传播问题，与维护者[共同完成修复](https://github.com/mui/base-ui/pull/5992)。',
+          text: '[合并 20+ 个 PR](https://github.com/mui/base-ui/pulls?q=is%3Apr+is%3Amerged+author%3Alyzno1)，涉及焦点恢复、浮层关闭、Toast 计时和 Shadow DOM；定位 Escape 连续关闭多层弹窗的事件传播问题，与维护者[共同完成修复](https://github.com/mui/base-ui/pull/5992)。',
         },
         {
           name: '前端工具链',
