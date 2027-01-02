@@ -25,7 +25,7 @@ export const resume = {
       job: {
         name: 'Dify',
         about: '前端工程师（实习） · 16 万+ Star 开源 LLM 应用平台',
-        period: '2025.09 – 2027.03',
+        period: '2025.09 – 至今',
         lead: '负责组件库 dify-ui、控制台首屏性能，以及 Workflow / Agent 核心交互；[GitHub 贡献者排名第一](https://github.com/langgenius/dify/graphs/contributors)。',
       },
       entries: [
