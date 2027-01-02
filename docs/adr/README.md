@@ -32,3 +32,4 @@ This folder records the implementation decisions behind the site, so the code ca
 - [0030. Music cards: R2 covers, native popover links, and on-demand Apple 30s previews](0030-music-cards.md)
 - [0031. Selected posts get an English translation at /en/<slug>/](0031-english-translations-of-selected-posts.md)
 - [0032. A year of GitHub contributions as a static figure in a post](0032-contributions-block.md)
+- [0033. The résumé is one page whose print layout is the PDF](0033-resume-page-and-pdf.md)

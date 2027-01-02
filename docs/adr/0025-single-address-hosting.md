@@ -14,7 +14,7 @@ The site is a static Astro build deployed to Cloudflare Workers static assets. A
 - `assets.html_handling: "auto-trailing-slash"` is the default but is stated explicitly because it matches `trailingSlash: 'always'`: `foo/index.html` is served at `/foo/`, and `/foo` redirects there.
 - `public/_headers` and `public/_redirects` are copied to `dist/`; Wrangler reads them and does not serve them ([0026](0026-response-headers.md)).
 - `public/_redirects` sends `/posts/*` to `/:splat` with a 301, so old post links keep working.
-- The sitemap lists every page except the 404 page; `public/robots.txt` points at it.
+- The sitemap lists every page except the 404 page and the résumé ([0033](0033-resume-page-and-pdf.md)); `public/robots.txt` points at it.
 
 ## Consequences
 

@@ -229,6 +229,12 @@ importers:
       '@fontsource-variable/noto-sans-sc':
         specifier: 5.3.2
         version: 5.3.2
+      '@fontsource/inter':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/noto-sans-sc':
+        specifier: 5.3.2
+        version: 5.3.2
       '@pierre/diffs':
         specifier: 1.7.3
         version: 1.7.3(@shikijs/themes@4.8.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -811,6 +817,12 @@ packages:
 
   '@fontsource-variable/noto-sans-sc@5.3.2':
     resolution: {integrity: sha512-mb8U97YKhpQdxfVJMRQr0jVWtP5yXObNSHzKTQ4NzwOd/A20pi0cOl1UFX1ZffqQ+HkBu/WplAZtMN/yjh4P8A==}
+
+  '@fontsource/inter@5.3.2':
+    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+
+  '@fontsource/noto-sans-sc@5.3.2':
+    resolution: {integrity: sha512-xtDKISO6CeW/gY7TlhAl6DGonszf4cxSqUyqeEOev+JjnKyJBVvnGq9ldXCyypcO3np86qI48Y8EYSwQ++sj2w==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3892,6 +3904,10 @@ snapshots:
   '@fontsource-variable/inter@5.3.2': {}
 
   '@fontsource-variable/noto-sans-sc@5.3.2': {}
+
+  '@fontsource/inter@5.3.2': {}
+
+  '@fontsource/noto-sans-sc@5.3.2': {}
 
   '@img/colour@1.1.0': {}
 

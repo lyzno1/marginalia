@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro'
+import Inline from '../resume/Inline.astro'
+import { resume } from '../resume/resume'
+import { site } from '../site'
+---
+
+<Base title={`${resume.name} · ${resume.role}`} description={resume.role} noindex>
+  <a class="back" href="/">
+    <svg class="icon" aria-hidden="true" focusable="false">
+      <use href="#i-arrow-left" />
+    </svg>
+    {site.name}
+  </a>
+
+  <main class="resume">
+    <header class="resume-row resume-head" id="fold">
+      <div>
+        <h1>{resume.name}</h1>
+        <p class="resume-role">{resume.role}</p>
+        <p class="resume-sub">{resume.education}</p>
+      </div>
+      <ul class="resume-sub" role="list">
+        {resume.contact.map((c) => (
+          <li>
+            <a href={c.href}>{c.label}</a>
+          </li>
+        ))}
+        <li class="resume-pdf">
+          <a href="/resume.pdf" download={`${resume.name}-${resume.role}.pdf`}>
+            下载 PDF
+          </a>
+        </li>
+      </ul>
+    </header>
+
+    {resume.sections.map((s) => {
+      const Entry = s.job ? 'h4' : 'h3'
+      return (
+        <section class="resume-row">
+          <h2>{s.title}</h2>
+          <div>
+            {s.text && (
+              <p>
+                <Inline text={s.text} />
+              </p>
+            )}
+            {s.job && (
+              <>
+                <div class="resume-job">
+                  <h3>{s.job.name}</h3>
+                  <span>
+                    {s.job.about.split(' · ').map((part, i) => (
+                      <>
+                        {i > 0 && ' · '}
+                        <span>{part}</span>
+                      </>
+                    ))}
+                  </span>
+                  <span class="resume-period">{s.job.period}</span>
+                </div>
+                <p>
+                  <Inline text={s.job.lead} />
+                </p>
+              </>
+            )}
+            {s.entries?.map((e) => (
+              <div class="resume-entry">
+                <Entry>{e.name}</Entry>
+                <p>
+                  <Inline text={e.text} />
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )
+    })}
+  </main>
+</Base>

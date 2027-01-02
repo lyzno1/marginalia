@@ -43,7 +43,7 @@ export default defineConfig({
   integrations: [
     react(),
     mdx(),
-    sitemap({ filter: (page) => !page.endsWith('/404/') }),
+    sitemap({ filter: (page) => !/\/(404|resume)\/$/.test(page) }),
     sameStylesheets(),
   ],
   markdown: {

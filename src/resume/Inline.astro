@@ -1,0 +1,10 @@
+---
+import { inline } from './resume'
+
+interface Props {
+  text: string
+}
+const parts = inline(Astro.props.text)
+---
+
+{parts.map((p) => (p.href ? <a href={p.href}>{p.text}</a> : p.text))}

@@ -107,6 +107,8 @@ export const RESERVED_NAMES = [
   'links',
   'friends',
   'now',
+  'resume',
+  'resume.pdf',
   'rss.xml',
   '404',
   'img',

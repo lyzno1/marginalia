@@ -1700,6 +1700,163 @@
     margin-top: 0.625rem;
   }
 
+  .resume {
+    --label: 6.5em;
+    margin-top: var(--space-start);
+    & :is(h1, h2, h3, h4) {
+      font-size: inherit;
+      font-weight: 600;
+    }
+    & h1 {
+      font-size: var(--fs-title);
+      line-height: 1.4;
+    }
+    & h2 {
+      color: var(--tx-3);
+      font-weight: 400;
+    }
+    & section {
+      margin-top: calc(var(--line-h) * 1.75);
+    }
+  }
+  .resume-row {
+    display: grid;
+    gap: var(--flow-tight) 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: baseline;
+    @media (width >= 40rem) {
+      grid-template-columns: var(--label) minmax(0, 1fr);
+    }
+  }
+  .resume-entry + .resume-entry,
+  p + .resume-entry {
+    margin-top: var(--flow);
+  }
+  .resume-head {
+    & > * {
+      @media (width >= 40rem) {
+        grid-column: 2;
+      }
+    }
+    & ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.25em;
+    }
+    & a {
+      display: block;
+      overflow-wrap: anywhere;
+      text-decoration: none;
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          color: var(--tx);
+        }
+      }
+      &:active {
+        color: var(--tx);
+      }
+    }
+    & .resume-pdf a {
+      text-decoration: underline;
+      text-decoration-color: var(--tx-faint);
+    }
+  }
+  .resume-role {
+    font-weight: 500;
+  }
+  .resume-sub {
+    color: var(--tx-3);
+    font-size: var(--fs-small);
+  }
+  .resume-job {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.625em;
+    & span {
+      color: var(--tx-3);
+      font-size: var(--fs-small);
+      & > span {
+        display: inline-block;
+      }
+    }
+  }
+  .resume-period {
+    font-variant-numeric: tabular-nums;
+    @media (width >= 46rem) {
+      margin-inline-start: auto;
+    }
+  }
+
+  @page resume {
+    size: A4;
+    margin: 18mm 16mm 16mm;
+  }
+  @media print {
+    :root:has(.resume) {
+      --bg: #fff;
+      --fs: 10pt;
+      --lh: 1.75;
+      color-scheme: light;
+    }
+    .page:has(> .resume) {
+      max-width: none;
+      padding: 0;
+      & > .back {
+        display: none;
+      }
+    }
+    .resume {
+      --label: 27mm;
+      page: resume;
+      margin-top: 0;
+      & h1 {
+        font-size: 22pt;
+        line-height: 28pt;
+        letter-spacing: 0.04em;
+      }
+      & section {
+        margin-top: 28pt;
+      }
+      & p a {
+        white-space: nowrap;
+      }
+    }
+    .resume-row {
+      grid-template-columns: var(--label) minmax(0, 1fr);
+      gap: 0;
+    }
+    .resume-entry + .resume-entry,
+    p + .resume-entry {
+      margin-top: 9pt;
+    }
+    .resume-head {
+      grid-template-columns: var(--label) minmax(0, 1fr) auto;
+      align-items: last baseline;
+      & ul {
+        display: block;
+        grid-column: 3;
+        text-align: end;
+      }
+      & :is(p, li) {
+        line-height: 16pt;
+      }
+    }
+    .resume-role {
+      margin-top: 4pt;
+    }
+    .resume-job h3 {
+      font-size: 12.5pt;
+      line-height: 17.5pt;
+    }
+    .resume-period {
+      margin-inline-start: auto;
+    }
+    .resume-pdf {
+      display: none;
+    }
+  }
+
   .sources {
     margin-top: var(--space-section);
   }

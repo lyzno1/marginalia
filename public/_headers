@@ -16,3 +16,6 @@
 
 /*.md
   Content-Type: text/markdown; charset=utf-8
+
+/resume.pdf
+  X-Robots-Tag: noindex
